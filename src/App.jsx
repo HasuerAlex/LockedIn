@@ -10,6 +10,7 @@ import WeekSummary from './components/WeekSummary'
 import { HabitHistory } from './components/HabitHistory'
 import TabBar, { TABS } from './components/TabBar'
 import FoodTracker from './components/FoodTracker'
+import FuelingCalculator from './components/FuelingCalculator'
 import SettingsSheet from './components/SettingsSheet'
 import { weekSessions, weekSummary } from './lib/week'
 import { useAuth, useSyncedState } from './lib/sync'
@@ -73,6 +74,21 @@ export default function App() {
   const [profile, setProfile] = useSyncedState('profile', {}, user, onSyncError)
   const [food, setFood] = useSyncedState('food', {}, user, onSyncError)
   const [foodFavorites, setFoodFavorites] = useSyncedState('foodFavorites', [], user, onSyncError)
+  const [fuelSettings, setFuelSettings] = useSyncedState('fuelSettings', {}, user, onSyncError)
+
+  /** Ausdauer-Einheiten der nächsten 14 Tage (für den Fueling-Rechner) */
+  const upcomingSessions = () => {
+    const list = []
+    for (let i = 0; i < 14; i++) {
+      const date = addDays(today, i)
+      for (const s of sessionsFor(date)) {
+        if (s.sport === 'strength' || s.done) continue
+        const when = i === 0 ? 'Heute' : i === 1 ? 'Morgen' : date.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' })
+        list.push({ ...s, key: `${toKey(date)}-${s.id}`, when })
+      }
+    }
+    return list
+  }
 
   /** Einheiten eines bestimmten Tages (für Ernährung) */
   const sessionsFor = (date) => {
@@ -184,6 +200,16 @@ export default function App() {
             setFavorites={setFoodFavorites}
             sessionsFor={sessionsFor}
             onDeleted={onDeleted}
+            openSettings={() => setSettingsOpen(true)}
+          />
+        )}
+
+        {tab === 'fueling' && (
+          <FuelingCalculator
+            profile={profile}
+            sessions={upcomingSessions()}
+            settings={fuelSettings}
+            setSettings={setFuelSettings}
             openSettings={() => setSettingsOpen(true)}
           />
         )}

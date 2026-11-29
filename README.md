@@ -45,6 +45,10 @@ Die Suche liest `public/foods-de.json`: rund 7.150 Lebensmittel mit Werten pro 1
 
 Dazu kommt `public/foods-extra.json` mit 58 Ergänzungen, erzeugt von `node scripts/build-food-extras.mjs`. Österreichische Namen wie Semmel, Topfen, Schlagobers, Paradeiser oder Stelze tragen die Werte des passenden BLS-Eintrags. Proteinpulver, Proteinriegel, Energydrinks und Sportgetränk stammen aus USDA FoodData Central (über das Paket `tempo-food-db`). Kaspressknödel, Marillenknödel, Topfenknödel, Eiernockerl und Liptauer gibt es im BLS nicht; das Skript rechnet sie aus BLS-Zutaten nach einem typischen Rezept aus, und die App kennzeichnet sie als geschätzt. Markenprodukte wie Manner Schnitten oder Almdudler fehlen bewusst, weil ihre Werte nur auf der Packung stehen.
 
+## Fueling-Rechner
+
+Der Tab „Fueling“ (`src/components/FuelingCalculator.jsx`, Rechenlogik in `src/lib/fueling.js`) plant Kohlenhydrate, Flüssigkeit und Natrium für eine Einheit oder ein Rennen, Stunde für Stunde und als Plan alle 20 Minuten. Er orientiert sich am Ablauf des Nduranz Fueling Calculator (Art, Intensität, Temperatur, Gewicht, Dauer), rechnet aber mit eigenen Richtwerten und dem genauen Gewicht aus dem Profil. Dazu kommen Darm-Training als Obergrenze (60, 90 oder 120 g/h), salziger Schweiß, Koffein für Wettkämpfe, eigene Produkte mit ihren Grammangaben sowie Empfehlungen für davor und danach. Produkte und Einstellungen liegen synchronisiert unter `fuelSettings`.
+
 ## Veröffentlichen
 
 Jeder Push auf `main` baut die App und stellt sie auf Firebase Hosting und GitHub Pages. Dafür braucht das Repo das Secret `FIREBASE_SERVICE_ACCOUNT`, den privaten Schlüssel eines Dienstkontos aus den Firebase-Projekteinstellungen. Der Stand vom 28.11.2026 liegt zusätzlich im Branch `backup/2026-11-28`.
