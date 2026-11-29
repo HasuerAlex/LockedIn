@@ -57,8 +57,9 @@ export function calcFueling(input) {
     const carbs = round5(perHour * share)
     const fluid = Math.round((fluidPerHour * share) / 50) * 50
     const sodium = Math.round((fluid / 1000) * sodiumPerL / 50) * 50
-    rows.push({ hour: i + 1, share, carbs, fluid, sodium, items: pack(carbs, fluid, products, use, i) })
+    rows.push({ hour: i + 1, share, carbs, fluid, sodium })
   }
+  const drink = distribute(rows, products, use)
   const total = rows.reduce((a, r) => ({ carbs: a.carbs + r.carbs, fluid: a.fluid + r.fluid, sodium: a.sodium + r.sodium }), { carbs: 0, fluid: 0, sodium: 0 })
 
   // Vorher und nachher (g pro kg Körpergewicht)
@@ -72,34 +73,45 @@ export function calcFueling(input) {
   const after = hours >= 1.5 ? { carbs: round5(1.2 * w), protein: round5(0.3 * w) } : { carbs: round5(0.6 * w), protein: round5(0.3 * w) }
   const caf = race && caffeine ? { total: round5(3 * w), before: round5(1.5 * w), during: hours >= 2.5 ? round5(1.5 * w) : 0 } : null
 
-  return { target, max, fluidPerHour, sodiumPerL, sodiumPerHour, rows, total, loading: { ...loading, grams: loading.perKg.map((g) => round5(g * w)) }, before, after, caffeine: caf, capped: target === max && baseTarget(input) * weightFactor(w) > max }
+  return { target, max, fluidPerHour, sodiumPerL, sodiumPerHour, rows, total, drink, loading: { ...loading, grams: loading.perKg.map((g) => round5(g * w)) }, before, after, caffeine: caf, capped: target === max && baseTarget(input) * weightFactor(w) > max }
 }
 
 /**
- * Kohlenhydrate einer Stunde auf Produkte verteilen:
- * zuerst das Getränk (deckt Flüssigkeit), dann höchstens ein Riegel, Rest mit Gels.
+ * Produkte über die ganze Einheit verteilen statt jede Stunde gleich:
+ * - Das Getränk läuft nebenher (Flüssigkeit) und zählt mit seinen Kohlenhydraten; es steht nur als Summe da.
+ * - Gels und Riegel kommen in ganzen Stück. Was in einer Stunde fehlt oder zu viel ist, wandert in die nächste.
+ * - Die Stunden wechseln sich ab, womit sie beginnen (z. B. Riegel + Gel, dann 2 Gels), Riegel höchstens 1 pro Stunde
+ *   und nicht in der ersten.
  */
-function pack(carbs, fluid, products, use, hourIndex) {
-  if (carbs <= 0) return []
-  const items = []
-  let rest = carbs
-  if (use.drink && products.drink.ml > 0) {
-    const bottles = Math.round((fluid / products.drink.ml) * 2) / 2 // halbe Flaschen
-    const fromDrink = Math.min(rest, bottles * products.drink.carbs)
-    if (bottles > 0) items.push({ kind: 'drink', count: bottles, carbs: bottles * products.drink.carbs })
-    rest -= fromDrink
+function distribute(rows, products, use) {
+  const ratio = use.drink && products.drink.ml > 0 ? products.drink.carbs / products.drink.ml : 0
+  const solids = ['bar', 'gel'].filter((k) => use[k])
+  let deficit = 0
+  let turn = 0
+  let fluid = 0
+  for (const r of rows) {
+    const needsCarbs = r.carbs > 0
+    r.sip = Boolean(use.drink && needsCarbs)
+    r.drinkCarbs = r.sip ? Math.round(r.fluid * ratio) : 0
+    if (r.sip) fluid += r.fluid
+    deficit += r.carbs - r.drinkCarbs
+    const order = solids.map((_, i) => solids[(turn + i) % solids.length])
+    const counts = {}
+    for (let guard = 0; guard < 12; guard++) {
+      const k = order.find((kind) => {
+        if (kind === 'bar' && (r.hour === 1 || counts.bar)) return false
+        return deficit >= products[kind].carbs * 0.6
+      })
+      if (!k) break
+      counts[k] = (counts[k] ?? 0) + 1
+      deficit -= products[k].carbs
+    }
+    r.items = Object.entries(counts).map(([kind, count]) => ({ kind, count, carbs: count * products[kind].carbs }))
+    r.solidCarbs = r.items.reduce((a, it) => a + it.carbs, 0)
+    if (r.items.length) turn++
   }
-  // Riegel nicht in der ersten Stunde und nur, wenn noch genug fehlt
-  if (use.bar && hourIndex > 0 && rest >= products.bar.carbs * 0.75) {
-    items.push({ kind: 'bar', count: 1, carbs: products.bar.carbs })
-    rest -= products.bar.carbs
-  }
-  if (use.gel && rest > products.gel.carbs * 0.4) {
-    const gels = Math.max(1, Math.round(rest / products.gel.carbs))
-    items.push({ kind: 'gel', count: gels, carbs: gels * products.gel.carbs })
-    rest -= gels * products.gel.carbs
-  }
-  return items
+  const bottles = ratio ? Math.round((fluid / products.drink.ml) * 2) / 2 : 0
+  return { bottles, ml: products.drink.ml, carbs: rows.reduce((a, r) => a + r.drinkCarbs, 0) }
 }
 
 /** Einnahmeplan alle 20 Minuten (0:20, 0:40, 1:00 …): verteilt die Produkte jeder Stunde auf ihre Zeitpunkte */
@@ -108,10 +120,10 @@ export function schedule(rows, hours) {
   const slots = []
   rows.forEach((r) => {
     const times = [20, 40, 60].map((m) => (r.hour - 1) * 60 + m).filter((t) => t <= end)
-    if (!times.length || !r.items.length) return
+    if (!times.length || (!r.items.length && !r.sip)) return
     const pieces = []
-    for (const it of r.items) if (it.kind !== 'drink') for (let i = 0; i < it.count; i++) pieces.push(it.kind)
-    const sip = r.items.some((it) => it.kind === 'drink')
+    for (const it of r.items) for (let i = 0; i < it.count; i++) pieces.push(it.kind)
+    const sip = r.sip
     times.forEach((t, i) => slots.push({ minute: t, pieces: pieces.filter((_, j) => j % times.length === i), sip }))
   })
   return slots

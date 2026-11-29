@@ -85,8 +85,16 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
     setHours(Math.max(0.5, Math.round((Number(sess.duration) / 60) * 2) / 2))
   }
 
-  const itemText = (items) =>
-    items.length ? items.map((it) => `${it.count.toLocaleString('de-AT')} × ${labels[it.kind]}`).join(' + ') : 'nichts nötig'
+  // Pro Stunde nur das Essen; das Getränk steht als Summe unter der Tabelle
+  const itemText = (r) =>
+    r.items.length
+      ? r.items.map((it) => `${it.count} × ${labels[it.kind]}`).join(' + ')
+      : r.sip
+        ? `nur ${labels.drink}`
+        : r.carbs > 0
+          ? 'nichts, kommt in der nächsten Stunde'
+          : 'nichts nötig'
+  const coveredCarbs = result.rows.reduce((a, r) => a + r.solidCarbs + r.drinkCarbs, 0)
 
   return (
     <div className="space-y-8">
@@ -242,7 +250,6 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
               </thead>
               <tbody className="divide-y divide-separator">
                 {result.rows.map((r) => {
-                  const fromProducts = r.items.reduce((a, it) => a + it.carbs, 0)
                   return (
                     <tr key={r.hour} className="align-top">
                       <td className="px-5 py-2.5 tabular-nums">
@@ -252,16 +259,26 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
                       <td className="py-2.5 pl-3 text-right whitespace-nowrap tabular-nums">{fmt(r.fluid)} ml</td>
                       <td className="hidden py-2.5 pl-3 text-right whitespace-nowrap tabular-nums sm:table-cell">{fmt(r.sodium)} mg</td>
                       <td className="px-5 py-2.5">
-                        {itemText(r.items)}
-                        {r.items.length > 0 && Math.abs(fromProducts - r.carbs) >= 10 && (
-                          <span className="block text-footnote text-label-2">ergibt {fromProducts} g</span>
-                        )}
+                        {itemText(r)}
                       </td>
                     </tr>
                   )
                 })}
               </tbody>
             </table>
+            {(result.drink.bottles > 0 || coveredCarbs > 0) && (
+              <div className="space-y-0.5 border-t border-separator px-5 py-3 text-subhead">
+                {result.drink.bottles > 0 && (
+                  <p>
+                    <span className="font-semibold">Laufend trinken:</span> insgesamt {result.drink.bottles.toLocaleString('de-AT')}{' '}
+                    {result.drink.bottles === 1 ? 'Flasche' : 'Flaschen'} {labels.drink} (je {result.drink.ml} ml, zusammen ≈ {result.drink.carbs} g KH)
+                  </p>
+                )}
+                <p className="text-footnote text-label-2">
+                  Deine Produkte ergeben ≈ {fmt(coveredCarbs)} g von {fmt(result.total.carbs)} g. Was in einer Stunde fehlt, gleicht die nächste aus.
+                </p>
+              </div>
+            )}
             {result.capped && (
               <p className="border-t border-separator px-5 py-3 text-footnote text-label-2">
                 Begrenzt auf {result.max} g/h durch dein Darm-Training. Mit mehr Übung im Training verträgst du mehr.
