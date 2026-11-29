@@ -14,7 +14,7 @@ import FuelingCalculator from './components/FuelingCalculator'
 import SettingsSheet from './components/SettingsSheet'
 import { weekSessions, weekSummary } from './lib/week'
 import { useAuth, useSyncedState } from './lib/sync'
-import { mondayOf, addDays, toKey, fmtDate, isoWeek, startOfDay } from './lib/utils'
+import { mondayOf, addDays, toKey, fmtDate, isoWeek, startOfDay, WEEKDAYS_LONG } from './lib/utils'
 
 function useToday() {
   const [today, setToday] = useState(() => startOfDay(new Date()))
@@ -76,15 +76,14 @@ export default function App() {
   const [foodFavorites, setFoodFavorites] = useSyncedState('foodFavorites', [], user, onSyncError)
   const [fuelSettings, setFuelSettings] = useSyncedState('fuelSettings', {}, user, onSyncError)
 
-  /** Ausdauer-Einheiten der nächsten 14 Tage (für den Fueling-Rechner) */
-  const upcomingSessions = () => {
+  /** Ausdauer-Einheiten der gewählten Woche, Mo–So (für den Fueling-Rechner) */
+  const fuelingSessions = () => {
     const list = []
-    for (let i = 0; i < 14; i++) {
-      const date = addDays(today, i)
+    for (let i = 0; i < 7; i++) {
+      const date = addDays(weekStart, i)
       for (const s of sessionsFor(date)) {
-        if (s.sport === 'strength' || s.done) continue
-        const when = i === 0 ? 'Heute' : i === 1 ? 'Morgen' : date.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' })
-        list.push({ ...s, key: `${toKey(date)}-${s.id}`, when })
+        if (s.sport === 'strength') continue
+        list.push({ ...s, key: `${toKey(date)}-${s.id}`, dayName: WEEKDAYS_LONG[i], dateLabel: fmtDate(date) })
       }
     }
     return list
@@ -207,7 +206,8 @@ export default function App() {
         {tab === 'fueling' && (
           <FuelingCalculator
             profile={profile}
-            sessions={upcomingSessions()}
+            sessions={fuelingSessions()}
+            weekNav={weekNav}
             settings={fuelSettings}
             setSettings={setFuelSettings}
             openSettings={() => setSettingsOpen(true)}

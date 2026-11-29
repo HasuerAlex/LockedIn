@@ -52,7 +52,7 @@ function Toggle({ label, hint, checked, onChange }) {
   )
 }
 
-export default function FuelingCalculator({ profile, sessions, settings, setSettings, openSettings, goToTraining }) {
+export default function FuelingCalculator({ profile, sessions, weekNav, settings, setSettings, openSettings, goToTraining }) {
   const s = settings ?? {}
   const products = { ...DEFAULT_PRODUCTS, ...s.products }
   const use = { gel: true, drink: true, bar: false, ...s.use }
@@ -95,6 +95,8 @@ export default function FuelingCalculator({ profile, sessions, settings, setSett
         <p className="text-subhead text-label-2">Was du vor, während und nach einer langen Einheit oder einem Rennen brauchst.</p>
       </div>
 
+      {weekNav}
+
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[380px_minmax(0,1fr)]">
         {/* Eingaben */}
         <section aria-labelledby="fuel-input-title" className="space-y-5 rounded-3xl bg-surface p-5">
@@ -104,8 +106,8 @@ export default function FuelingCalculator({ profile, sessions, settings, setSett
 
           {sessions.length === 0 ? (
             <div className="rounded-2xl bg-bg p-4 text-subhead">
-              <p className="font-semibold">Keine Einheit in den nächsten 14 Tagen</p>
-              <p className="text-label-2">Der Rechner arbeitet mit einer geplanten Einheit. Leg zuerst eine im Training an.</p>
+              <p className="font-semibold">Keine Ausdauer-Einheit in dieser Woche</p>
+              <p className="text-label-2">Der Rechner arbeitet mit einer geplanten Einheit. Blättere zu einer anderen Woche oder leg eine im Training an.</p>
               <button
                 type="button"
                 onClick={goToTraining}
@@ -125,12 +127,21 @@ export default function FuelingCalculator({ profile, sessions, settings, setSett
                 <option value="" disabled>
                   Einheit aus dem Plan wählen
                 </option>
-                {sessions.map((x) => (
-                  <option key={x.key} value={x.key}>
-                    {x.when}: {x.title} · {SPORTS[x.sport]?.label} · {fmtDuration(x.duration)}
-                    {x.intensity === 'high' ? ' · intensiv' : x.intensity === 'low' ? ' · locker' : ''}
-                  </option>
-                ))}
+                {/* nach Wochentag gruppiert, Mo–So */}
+                {[...new Set(sessions.map((x) => x.dayName))].map((day) => {
+                  const ofDay = sessions.filter((x) => x.dayName === day)
+                  return (
+                    <optgroup key={day} label={`${day}, ${ofDay[0].dateLabel}`}>
+                      {ofDay.map((x) => (
+                        <option key={x.key} value={x.key}>
+                          {x.title} · {SPORTS[x.sport]?.label} · {fmtDuration(x.duration)}
+                          {x.intensity === 'high' ? ' · intensiv' : x.intensity === 'low' ? ' · locker' : ''}
+                          {x.done ? ' · erledigt' : ''}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )
+                })}
               </select>
               {session && (
                 <span className="mt-1.5 flex items-center gap-1 text-footnote">
