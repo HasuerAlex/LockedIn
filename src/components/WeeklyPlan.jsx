@@ -12,6 +12,8 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
   const sessions = weekSessions({ plans, recurring, recurringState }, weekKey)
   const [sheetDay, setSheetDay] = useState(null) // null = Sheet geschlossen
   const [deleting, setDeleting] = useState(null) // wiederkehrende Einheit, für die gerade gefragt wird
+  const [editing, setEditing] = useState(null) // Einheit im Bearbeiten-Fenster
+  const [pendingEdit, setPendingEdit] = useState(null) // { session, changes } – Rückfrage bei wiederkehrenden Einheiten
   const [expanded, setExpanded] = useState(() => new Set()) // aufgeklappte Tage (Datum)
   const toggleExpanded = (key) =>
     setExpanded((set) => {
@@ -50,6 +52,55 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
     repeat
       ? setRecurring((list) => [...list, { ...session, id: uid(), since: weekKey }])
       : updateWeek((list) => [...list, { ...session, id: uid(), done: false }])
+
+  /* ---------- Bearbeiten ---------- */
+
+  // Einmalige Einheit ändern (oder mit „Jede Woche wiederholen“ zu einer wiederkehrenden machen)
+  const editOneOff = (session, { repeat, ...changes }) => {
+    const before = plans[weekKey] ?? []
+    const restoreWeek = () => setPlans((p) => ({ ...p, [weekKey]: before }))
+    if (repeat) {
+      const newId = uid()
+      updateWeek((list) => list.filter((s) => s.id !== session.id))
+      setRecurring((list) => [...list, { ...changes, id: newId, since: weekKey }])
+      if (session.done) setWeekState(newId, 'done')
+      onDeleted(`„${changes.title}“ wiederholt sich jetzt`, () => {
+        restoreWeek()
+        setRecurring((list) => list.filter((r) => r.id !== newId))
+        setWeekState(newId, null)
+      })
+    } else {
+      updateWeek((list) => list.map((s) => (s.id === session.id ? { ...s, ...changes } : s)))
+      onDeleted(`„${changes.title}“ geändert`, restoreWeek)
+    }
+  }
+
+  // Wiederkehrend, nur diese Woche: Original hier auslassen, geänderte Kopie als einmalige Einheit
+  const editRecurringThisWeek = (session, changes) => {
+    const prevState = weekState[session.id] ?? null
+    const newId = uid()
+    setWeekState(session.id, 'skipped')
+    updateWeek((list) => [...list, { ...changes, id: newId, done: session.done }])
+    onDeleted(`„${changes.title}“ diese Woche geändert`, () => {
+      setWeekState(session.id, prevState)
+      updateWeek((list) => list.filter((s) => s.id !== newId))
+    })
+  }
+
+  // Wiederkehrend, ab dieser Woche: altes Muster endet hier, neues beginnt (frühere Wochen bleiben)
+  const editRecurringFromNow = (session, changes) => {
+    const original = recurring.find((r) => r.id === session.id)
+    const newId = uid()
+    setRecurring((list) => {
+      const rest = original.since >= weekKey ? list.filter((r) => r.id !== original.id) : list.map((r) => (r.id === original.id ? { ...r, until: weekKey } : r))
+      return [...rest, { ...changes, id: newId, since: weekKey }]
+    })
+    if (session.done) setWeekState(newId, 'done')
+    onDeleted(`„${changes.title}“ ab dieser Woche geändert`, () => {
+      setRecurring((list) => [...list.filter((r) => r.id !== newId && r.id !== original.id), original])
+      setWeekState(newId, null)
+    })
+  }
 
   // Wiederkehrend: nur in dieser Woche auslassen …
   const skipThisWeek = (session) => {
@@ -235,7 +286,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
               ) : (
                 <ul className="pb-2">
                   {daySessions.map((s) => (
-                    <SessionRow key={s.id} s={s} onToggle={() => toggle(s)} onDelete={() => remove(s)} />
+                    <SessionRow key={s.id} s={s} onToggle={() => toggle(s)} onEdit={() => setEditing(s)} onDelete={() => remove(s)} />
                   ))}
                 </ul>
               )}
@@ -263,6 +314,32 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
             add(s)
             setSheetDay(null)
           }}
+        />
+      )}
+
+      {editing && (
+        <AddSessionSheet
+          initial={editing}
+          defaultDay={editing.day}
+          onClose={() => setEditing(null)}
+          onAdd={(data) => {
+            if (editing.recurring) {
+              const { repeat, ...changes } = data // eslint-disable-line no-unused-vars
+              setPendingEdit({ session: editing, changes })
+            } else editOneOff(editing, data)
+            setEditing(null)
+          }}
+        />
+      )}
+
+      {pendingEdit && (
+        <ActionSheet
+          title={`„${pendingEdit.session.title}“ wiederholt sich jede Woche. Wofür gilt die Änderung?`}
+          onClose={() => setPendingEdit(null)}
+          actions={[
+            { label: 'Nur diese Woche', onSelect: () => editRecurringThisWeek(pendingEdit.session, pendingEdit.changes) },
+            { label: 'Ab dieser Woche', onSelect: () => editRecurringFromNow(pendingEdit.session, pendingEdit.changes) },
+          ]}
         />
       )}
 
@@ -354,7 +431,7 @@ function DayDetails({ id, dayName, hasTraining, entry, onRate, onNote }) {
   )
 }
 
-function SessionRow({ s, onToggle, onDelete }) {
+function SessionRow({ s, onToggle, onEdit, onDelete }) {
   const sport = SPORTS[s.sport] ?? SPORTS.run
   const Icon = sport.icon
   return (
@@ -375,9 +452,14 @@ function SessionRow({ s, onToggle, onDelete }) {
         </span>
       </button>
 
-      <div className="min-w-0 flex-1 py-1.5">
-        <p className={`text-body ${s.done ? 'text-label-2 line-through' : ''}`}>{s.title}</p>
-        <p className="flex flex-wrap items-center gap-x-1.5 text-footnote text-label-2">
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label={`${s.title} bearbeiten`}
+        className="min-w-0 flex-1 rounded-xl px-1 py-1.5 text-left transition-colors hover:bg-fill/60 active:bg-fill"
+      >
+        <span className={`block text-body ${s.done ? 'text-label-2 line-through' : ''}`}>{s.title}</span>
+        <span className="flex flex-wrap items-center gap-x-1.5 text-footnote text-label-2">
           <span className={`inline-flex items-center gap-1 font-semibold ${sport.text}`}>
             <Icon className="size-3.5" aria-hidden />
             {sport.label}
@@ -410,8 +492,8 @@ function SessionRow({ s, onToggle, onDelete }) {
               </span>
             </>
           )}
-        </p>
-      </div>
+        </span>
+      </button>
 
       <button
         onClick={onDelete}
@@ -424,8 +506,22 @@ function SessionRow({ s, onToggle, onDelete }) {
   )
 }
 
-function AddSessionSheet({ defaultDay, onClose, onAdd }) {
-  const [form, setForm] = useState({ day: defaultDay, sport: 'run', intensity: 'low', title: '', duration: '60', distance: '', start: '', repeat: false })
+function AddSessionSheet({ initial, defaultDay, onClose, onAdd }) {
+  const editMode = Boolean(initial)
+  const [form, setForm] = useState(() =>
+    initial
+      ? {
+          day: initial.day,
+          sport: initial.sport,
+          intensity: initial.intensity ?? 'low',
+          title: initial.title ?? '',
+          duration: String(initial.duration ?? 60),
+          distance: initial.distance ? String(initial.distance).replace('.', ',') : '',
+          start: initial.start ?? '',
+          repeat: Boolean(initial.recurring),
+        }
+      : { day: defaultDay, sport: 'run', intensity: 'low', title: '', duration: '60', distance: '', start: '', repeat: false },
+  )
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
@@ -477,14 +573,14 @@ function AddSessionSheet({ defaultDay, onClose, onAdd }) {
             Abbrechen
           </button>
           <h3 id="sheet-title" className="text-headline font-semibold">
-            Neue Einheit
+            {editMode ? 'Einheit bearbeiten' : 'Neue Einheit'}
           </h3>
           <button
             type="submit"
             disabled={!valid}
             className="h-11 justify-self-end rounded-full px-3 text-body font-semibold hover:bg-fill disabled:opacity-30"
           >
-            Hinzufügen
+            {editMode ? 'Speichern' : 'Hinzufügen'}
           </button>
         </div>
 
@@ -625,6 +721,12 @@ function AddSessionSheet({ defaultDay, onClose, onAdd }) {
             </p>
           )}
 
+          {initial?.recurring ? (
+            <p className="flex items-center gap-3 rounded-2xl bg-bg px-4 py-3 text-footnote text-label-2">
+              <Repeat className="size-5 shrink-0" aria-hidden />
+              Wiederholt sich jede Woche. Beim Speichern fragt LockedIn, ob die Änderung nur für diese Woche gilt.
+            </p>
+          ) : (
           <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-bg px-4 py-2">
             <Repeat className="size-5 shrink-0 text-label-2" aria-hidden />
             <span className="flex-1">
@@ -648,6 +750,7 @@ function AddSessionSheet({ defaultDay, onClose, onAdd }) {
               />
             </button>
           </label>
+          )}
         </div>
       </form>
     </div>
