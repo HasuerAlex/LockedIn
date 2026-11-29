@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Minus, Plus, Clock, Utensils, Coffee, Droplets, Info } from 'lucide-react'
+import { Minus, Plus, Clock, Utensils, Coffee, Droplets, Info, CalendarRange, Zap } from 'lucide-react'
 import { SPORTS, fmtDuration } from '../lib/utils'
-import { DEFAULT_PRODUCTS, GUT, INTENSITY, TEMPS, calcFueling, fmtClock, schedule } from '../lib/fueling'
+import { DEFAULT_PRODUCTS, GUT, TEMPS, calcFueling, fmtClock, schedule } from '../lib/fueling'
 
 const fmt = (v) => Math.round(v).toLocaleString('de-AT')
 const liters = (ml) => `${(ml / 1000).toLocaleString('de-AT', { maximumFractionDigits: 1 })} l`
@@ -52,7 +52,7 @@ function Toggle({ label, hint, checked, onChange }) {
   )
 }
 
-export default function FuelingCalculator({ profile, sessions, settings, setSettings, openSettings }) {
+export default function FuelingCalculator({ profile, sessions, settings, setSettings, openSettings, goToTraining }) {
   const s = settings ?? {}
   const products = { ...DEFAULT_PRODUCTS, ...s.products }
   const use = { gel: true, drink: true, bar: false, ...s.use }
@@ -61,7 +61,6 @@ export default function FuelingCalculator({ profile, sessions, settings, setSett
   const saveSetting = (patch) => setSettings({ ...s, ...patch })
 
   const [race, setRace] = useState(false)
-  const [intensity, setIntensity] = useState('high')
   const [temp, setTemp] = useState('mild')
   const [hours, setHours] = useState(2)
   const [caffeine, setCaffeine] = useState(false)
@@ -71,6 +70,9 @@ export default function FuelingCalculator({ profile, sessions, settings, setSett
     if (profile?.weight) setWeight((w) => (w === '' ? profile.weight : w))
   }, [profile?.weight])
 
+  // Die Einheit bestimmt Dauer und Intensität; ohne gewählte Einheit gibt es kein Ergebnis
+  const session = sessions.find((x) => x.key === fromSession) ?? null
+  const intensity = session?.intensity ?? 'low' // ältere Einheiten ohne Angabe gelten als locker
   const w = Number(String(weight).replace(',', '.')) || 0
   const result = calcFueling({ race, intensity, temp, hours, weight: w || 70, gut, salty, caffeine, products, use })
   const slots = schedule(result.rows, hours)
@@ -81,11 +83,6 @@ export default function FuelingCalculator({ profile, sessions, settings, setSett
     const sess = sessions.find((x) => x.key === id)
     if (!sess) return
     setHours(Math.max(0.5, Math.round((Number(sess.duration) / 60) * 2) / 2))
-    // Intensität aus dem Plan übernehmen (ältere Einheiten haben keine Angabe)
-    if (sess.intensity) {
-      setRace(false)
-      setIntensity(sess.intensity)
-    }
   }
 
   const itemText = (items) =>
@@ -105,15 +102,29 @@ export default function FuelingCalculator({ profile, sessions, settings, setSett
             Eingaben
           </h2>
 
-          {sessions.length > 0 && (
+          {sessions.length === 0 ? (
+            <div className="rounded-2xl bg-bg p-4 text-subhead">
+              <p className="font-semibold">Keine Einheit in den nächsten 14 Tagen</p>
+              <p className="text-label-2">Der Rechner arbeitet mit einer geplanten Einheit. Leg zuerst eine im Training an.</p>
+              <button
+                type="button"
+                onClick={goToTraining}
+                className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-label px-4 font-semibold text-on-label hover:opacity-85"
+              >
+                <CalendarRange className="size-4" aria-hidden /> Zum Training
+              </button>
+            </div>
+          ) : (
             <label className="block text-subhead text-label-2">
-              Aus dem Trainingsplan
+              Einheit
               <select
-                value={fromSession}
+                value={session ? fromSession : ''}
                 onChange={(e) => pickSession(e.target.value)}
                 className="mt-1.5 block h-11 w-full rounded-xl bg-fill px-3 text-body text-label outline-none focus:ring-2 focus:ring-label"
               >
-                <option value="">Einheit wählen (optional)</option>
+                <option value="" disabled>
+                  Einheit aus dem Plan wählen
+                </option>
                 {sessions.map((x) => (
                   <option key={x.key} value={x.key}>
                     {x.when}: {x.title} · {SPORTS[x.sport]?.label} · {fmtDuration(x.duration)}
@@ -121,11 +132,16 @@ export default function FuelingCalculator({ profile, sessions, settings, setSett
                   </option>
                 ))}
               </select>
+              {session && (
+                <span className="mt-1.5 flex items-center gap-1 text-footnote">
+                  {intensity === 'high' ? <Zap className="size-3.5" aria-hidden /> : null}
+                  {session.intensity === 'high' ? 'Intensiv geplant' : session.intensity === 'low' ? 'Locker geplant' : 'Ohne Intensität geplant, zählt als locker'}
+                </span>
+              )}
             </label>
           )}
 
           <Segments label="Art" value={race ? 'race' : 'training'} options={{ training: 'Training', race: 'Wettkampf' }} onChange={(v) => setRace(v === 'race')} />
-          {!race && <Segments label="Intensität" value={intensity} options={INTENSITY} onChange={setIntensity} />}
           <Segments label="Temperatur" value={temp} options={TEMPS} onChange={setTemp} />
 
           <div>
@@ -184,6 +200,14 @@ export default function FuelingCalculator({ profile, sessions, settings, setSett
           <h2 id="fuel-result-title" className="sr-only">
             Ergebnis
           </h2>
+          {!session ? (
+            <div className="rounded-3xl bg-surface p-6 text-center">
+              <CalendarRange className="mx-auto size-8 text-label-2" aria-hidden />
+              <p className="mt-2 text-headline font-semibold">Wähl eine Einheit</p>
+              <p className="text-subhead text-label-2">Dauer und Intensität kommen aus deinem Trainingsplan. Danach siehst du hier, was du wann brauchst.</p>
+            </div>
+          ) : (
+          <>
 
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat label="Kohlenhydrate" value={result.target ? `${result.target} g/h` : 'keine nötig'} sub={result.target ? 'ab der 2. Stunde' : 'Wasser reicht'} />
@@ -280,6 +304,8 @@ export default function FuelingCalculator({ profile, sessions, settings, setSett
               nichts im Wasser: Plane die erste Einnahme für den Wechsel aufs Rad.
             </span>
           </p>
+          </>
+          )}
         </section>
       </div>
     </div>

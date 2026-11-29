@@ -211,6 +211,7 @@ export default function App() {
             settings={fuelSettings}
             setSettings={setFuelSettings}
             openSettings={() => setSettingsOpen(true)}
+            goToTraining={() => setTab('training')}
           />
         )}
 
