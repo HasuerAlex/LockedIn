@@ -7,7 +7,7 @@ import AccountBar from './components/AccountBar'
 import Brand from './components/Brand'
 import PainLabCard from './components/PainLabCard'
 import WeekSummary from './components/WeekSummary'
-import HabitHistory from './components/HabitHistory'
+import { HabitHistory } from './components/HabitHistory'
 import TabBar, { TABS } from './components/TabBar'
 import FoodTracker from './components/FoodTracker'
 import SettingsSheet from './components/SettingsSheet'
@@ -121,6 +121,44 @@ export default function App() {
   const previousSummary = summary ? weekSummary(summaryData, toKey(addDays(weekStart, -7)), todayKey) : null
   const lastUndo = undoStack.at(-1)
 
+  // Wochenwahl: gleiche Woche im Training- und im Habits-Tab
+  const weekNav = (
+    <nav aria-label="Woche wählen" className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-1">
+        <button
+          onClick={() => setWeekStart(addDays(weekStart, -7))}
+          aria-label="Vorherige Woche"
+          className="grid size-11 place-items-center rounded-full bg-surface hover:bg-fill"
+        >
+          <ChevronLeft className="size-5" />
+        </button>
+        <button
+          onClick={() => setWeekStart(addDays(weekStart, 7))}
+          aria-label="Nächste Woche"
+          className="grid size-11 place-items-center rounded-full bg-surface hover:bg-fill"
+        >
+          <ChevronRight className="size-5" />
+        </button>
+        <p className="ml-2" aria-live="polite">
+          <span className="block text-headline font-semibold">
+            {isCurrentWeek ? 'Diese Woche' : `KW ${isoWeek(weekStart)}`}
+          </span>
+          <span className="block text-footnote text-label-2">
+            {fmtDate(weekStart)} – {fmtDate(weekEnd, { day: '2-digit', month: '2-digit', year: 'numeric' })}
+          </span>
+        </p>
+      </div>
+      {!isCurrentWeek && (
+        <button
+          onClick={() => setWeekStart(currentMonday)}
+          className="h-11 rounded-full bg-surface px-4 text-subhead font-semibold hover:bg-fill"
+        >
+          Heute
+        </button>
+      )}
+    </nav>
+  )
+
   if (!authReady) return <div className="min-h-dvh" aria-busy="true" />
 
   return (
@@ -157,83 +195,56 @@ export default function App() {
         )}
 
         {tab === 'training' && (
-        <>
-        <GoalBanner goal={goal} setGoal={setGoal} today={today} />
-
-        {/* Woche – gilt für Training und Habits */}
-        <nav aria-label="Woche wählen" className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setWeekStart(addDays(weekStart, -7))}
-              aria-label="Vorherige Woche"
-              className="grid size-11 place-items-center rounded-full bg-surface hover:bg-fill"
-            >
-              <ChevronLeft className="size-5" />
-            </button>
-            <button
-              onClick={() => setWeekStart(addDays(weekStart, 7))}
-              aria-label="Nächste Woche"
-              className="grid size-11 place-items-center rounded-full bg-surface hover:bg-fill"
-            >
-              <ChevronRight className="size-5" />
-            </button>
-            <p className="ml-2" aria-live="polite">
-              <span className="block text-headline font-semibold">
-                {isCurrentWeek ? 'Diese Woche' : `KW ${isoWeek(weekStart)}`}
-              </span>
-              <span className="block text-footnote text-label-2">
-                {fmtDate(weekStart)} – {fmtDate(weekEnd, { day: '2-digit', month: '2-digit', year: 'numeric' })}
-              </span>
-            </p>
-          </div>
-          {!isCurrentWeek && (
-            <button
-              onClick={() => setWeekStart(currentMonday)}
-              className="h-11 rounded-full bg-surface px-4 text-subhead font-semibold hover:bg-fill"
-            >
-              Heute
-            </button>
-          )}
-        </nav>
-
-        {summary && !summary.isEmpty && (
-          <WeekSummary
-            summary={summary}
-            previous={previousSummary}
-            isCurrent={isCurrentWeek}
-            weekLabel={`KW ${isoWeek(weekStart)} · ${fmtDate(weekStart)} – ${fmtDate(weekEnd)}`}
-          />
-        )}
-
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
-          <WeeklyPlan
-            weekStart={weekStart}
-            today={today}
-            plans={plans}
-            setPlans={setPlans}
-            recurring={recurring}
-            setRecurring={setRecurring}
-            recurringState={recurringState}
-            setRecurringState={setRecurringState}
-            dayNotes={dayNotes}
-            setDayNotes={setDayNotes}
-            onDeleted={onDeleted}
-          />
-          <div className="space-y-4">
-            <HabitTracker
+          <>
+            <GoalBanner goal={goal} setGoal={setGoal} today={today} />
+            {weekNav}
+            {summary && !summary.isEmpty && (
+              <WeekSummary
+                summary={summary}
+                previous={previousSummary}
+                isCurrent={isCurrentWeek}
+                weekLabel={`KW ${isoWeek(weekStart)} · ${fmtDate(weekStart)} – ${fmtDate(weekEnd)}`}
+              />
+            )}
+            <WeeklyPlan
               weekStart={weekStart}
               today={today}
-              habits={habits}
-              setHabits={setHabits}
-              log={habitLog}
-              setLog={setHabitLog}
+              plans={plans}
+              setPlans={setPlans}
+              recurring={recurring}
+              setRecurring={setRecurring}
+              recurringState={recurringState}
+              setRecurringState={setRecurringState}
+              dayNotes={dayNotes}
+              setDayNotes={setDayNotes}
               onDeleted={onDeleted}
             />
-            <HabitHistory today={today} habits={habits} log={habitLog} />
-          </div>
-        </div>
+          </>
+        )}
 
-        </>
+        {tab === 'habits' && (
+          <>
+            {weekNav}
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[400px_minmax(0,1fr)]">
+              <HabitTracker
+                weekStart={weekStart}
+                today={today}
+                habits={habits}
+                setHabits={setHabits}
+                log={habitLog}
+                setLog={setHabitLog}
+                onDeleted={onDeleted}
+              />
+              {habits.length > 0 && (
+                <section aria-labelledby="history-title" className="space-y-4">
+                  <h2 id="history-title" className="px-1 text-title-2 font-bold">
+                    Verlauf
+                  </h2>
+                  <HabitHistory today={today} habits={habits} log={habitLog} />
+                </section>
+              )}
+            </div>
+          </>
         )}
 
               </main>

@@ -19,7 +19,7 @@ const pct = (v) => `${Math.round(v * 100)} %`
 const fmtDay = (d) => d.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 const fmtMonth = (d, long) => d.toLocaleDateString('de-AT', { month: long ? 'long' : 'short' })
 
-function HabitHistory({ today, habits, log }) {
+export function HabitHistory({ today, habits, log }) {
   const [period, setPeriod] = useState('month')
   const [habitId, setHabitId] = useState('all')
   const [showTable, setShowTable] = useState(false)
