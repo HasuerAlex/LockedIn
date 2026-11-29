@@ -498,6 +498,7 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
                             <span className="block text-footnote tabular-nums text-label-2">
                               pro 100 g · P {fmt1(f.protein)} · KH {fmt1(f.carbs)} · F {fmt1(f.fat)}
                             </span>
+                            {f.note && <span className="block truncate text-caption text-label-2">{f.note}</span>}
                           </span>
                           <span className="shrink-0 text-subhead font-semibold tabular-nums">{f.kcal} kcal</span>
                         </button>

@@ -6,24 +6,31 @@
 
 let cache = null
 
+const fetchJson = (url) =>
+  fetch(url).then((r) => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+    return r.json()
+  })
+
+const toFood = (extra) => ([name, kcal, protein, carbs, fat, note]) => ({
+  name,
+  kcal,
+  protein,
+  carbs,
+  fat,
+  note: note || null, // Herkunft bei Ergänzungen: „BLS: …“, „USDA: …“ oder „geschätzt aus Rezept“
+  extra,
+  key: normalize(name),
+  words: normalize(name, true).split(/[\s,/()-]+/).filter(Boolean),
+})
+
 export function loadFoodDb() {
   if (!cache) {
-    cache = fetch('foods-de.json')
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`)
-        return r.json()
-      })
-      .then(({ attribution, foods }) => ({
-        attribution,
-        foods: foods.map(([name, kcal, protein, carbs, fat]) => ({
-          name,
-          kcal,
-          protein,
-          carbs,
-          fat,
-          key: normalize(name),
-          words: normalize(name, true).split(/[\s,/()-]+/).filter(Boolean),
-        })),
+    // Basis (BLS u. a.) + Ergänzungen (österreichische Namen, Sportprodukte, Gerichte); siehe scripts/build-food-extras.mjs
+    cache = Promise.all([fetchJson('foods-de.json'), fetchJson('foods-extra.json').catch(() => ({ foods: [] }))])
+      .then(([base, extra]) => ({
+        attribution: [base.attribution, extra.attribution].filter(Boolean).join(' '),
+        foods: [...extra.foods.map(toFood(true)), ...base.foods.map(toFood(false))],
       }))
       .catch((e) => {
         cache = null // beim nächsten Öffnen erneut versuchen
@@ -72,16 +79,26 @@ const SYNONYMS = {
   porridge: ['haferflocken', 'haferbrei'],
   oatmeal: ['haferflocken'],
   müsliriegel: ['müsliriegel', 'müsli-riegel'],
-  iso: ['isotonisch'],
-  sportgetränk: ['isotonisch'],
+  iso: ['isotonisch', 'sportgetränk'],
+  sportgetränk: ['sportgetränk', 'isotonisch'],
+  marmelade: ['marmelade', 'konfitüre'],
+  whey: ['proteinpulver'],
+  protein: ['protein'],
+  eiweiß: ['protein', 'eiweiß'],
+  eiweißpulver: ['proteinpulver'],
+  redbull: ['energydrink'],
+  weckerl: ['weckerl', 'brötchen', 'semmel'],
+  brötchen: ['brötchen', 'semmel'],
+  schwammerl: ['eierschwammerl', 'pilz', 'champignon'],
 }
 
+// Liefert [Suchbegriff, ist Synonym?]; ein direkter Treffer zählt mehr als einer über ein Synonym
 const alternatives = (token) => {
   const t = normalize(token)
-  const syn = (SYNONYMS[t] ?? []).map((s) => normalize(s))
-  // Sehr kurze Wörter („ei“, „iso“) nur über ihre Synonyme suchen – sonst passt „iso“ auch auf „Risotto“
-  if (syn.length && t.length <= 3) return syn
-  return [t, ...syn.filter((x) => x !== t)]
+  const syn = (SYNONYMS[t] ?? []).map((s) => normalize(s)).filter((x) => x !== t)
+  // Sehr kurze Wörter („ei“, „iso“) nur über ihre Synonyme suchen, sonst passt „iso“ auch auf „Risotto“
+  if (syn.length && t.length <= 3) return syn.map((a) => [a, false])
+  return [[t, false], ...syn.map((a) => [a, true])]
 }
 
 /** Suche: jedes Wort der Anfrage muss vorkommen; Treffer am Anfang und kurze Namen zuerst */
@@ -95,7 +112,7 @@ export function searchFoods(db, query, limit = 40) {
     let ok = true
     for (let i = 0; i < alts.length; i++) {
       let best = -1
-      for (const a of alts[i]) {
+      for (const [a, isSynonym] of alts[i]) {
         if (!food.key.includes(a)) continue
         // genauer Name > erstes Wort > ganzes Wort > Namensanfang > Wortanfang > irgendwo drin
         const after = food.key[a.length]
@@ -111,7 +128,8 @@ export function searchFoods(db, query, limit = 40) {
                   : food.words.some((w) => w.startsWith(a))
                     ? 2
                     : 1
-        if (s > best) best = s
+        const sc = isSynonym ? s - 3 : s
+        if (sc > best) best = sc
       }
       if (best < 0) {
         ok = false
@@ -122,6 +140,7 @@ export function searchFoods(db, query, limit = 40) {
     if (!ok) continue
     score -= food.name.length * 0.6
     if (/beikost|säugling/i.test(food.name)) score -= 60
+    if (food.extra) score += 6
     if (/\b(roh|natur|gekocht)\b/.test(food.name)) score += 4
     // Weiterverarbeitetes nur oben, wenn danach gesucht wird
     const processed = food.name.match(/\b(mehl|grieß|kleie|pulver|sirup|stärke|grütze)\b/i)
