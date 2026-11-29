@@ -93,7 +93,7 @@ export function fuelPlan(session, weight) {
 
   let during = null
   if (d >= 75) {
-    const carbsPerHour = d > 150 ? 75 : 45
+    const carbsPerHour = d > 150 ? 75 : session.intensity === 'high' ? 60 : 45
     const fluidPerHour = 600
     // Erste ~20 min brauchen noch nichts → Bedarf ab dann rechnen
     const fuelHours = Math.max(0, hours - 1 / 3)

@@ -81,6 +81,11 @@ export default function FuelingCalculator({ profile, sessions, settings, setSett
     const sess = sessions.find((x) => x.key === id)
     if (!sess) return
     setHours(Math.max(0.5, Math.round((Number(sess.duration) / 60) * 2) / 2))
+    // Intensität aus dem Plan übernehmen (ältere Einheiten haben keine Angabe)
+    if (sess.intensity) {
+      setRace(false)
+      setIntensity(sess.intensity)
+    }
   }
 
   const itemText = (items) =>
@@ -112,6 +117,7 @@ export default function FuelingCalculator({ profile, sessions, settings, setSett
                 {sessions.map((x) => (
                   <option key={x.key} value={x.key}>
                     {x.when}: {x.title} · {SPORTS[x.sport]?.label} · {fmtDuration(x.duration)}
+                    {x.intensity === 'high' ? ' · intensiv' : x.intensity === 'low' ? ' · locker' : ''}
                   </option>
                 ))}
               </select>

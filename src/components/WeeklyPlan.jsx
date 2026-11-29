@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, Check, Trash2, Copy, Repeat, ChevronDown, Star, NotebookPen } from 'lucide-react'
+import { Plus, Check, Trash2, Copy, Repeat, ChevronDown, Star, NotebookPen, Zap } from 'lucide-react'
 import { SPORTS, WEEKDAYS, WEEKDAYS_LONG, addDays, fmtDate, fmtDuration, fmtHours, toKey, uid } from '../lib/utils'
 
 import { weekSessions } from '../lib/week'
@@ -386,6 +386,15 @@ function SessionRow({ s, onToggle, onDelete }) {
           {s.start && <span className="tabular-nums">{s.start}</span>}
           {s.start && <span aria-hidden>·</span>}
           <span>{fmtDuration(s.duration)}</span>
+          {s.intensity === 'high' && (
+            <>
+              <span aria-hidden>·</span>
+              <span className="inline-flex items-center gap-0.5 font-semibold text-label">
+                <Zap className="size-3.5" aria-hidden />
+                intensiv
+              </span>
+            </>
+          )}
           {s.distance ? (
             <>
               <span aria-hidden>·</span>
@@ -416,7 +425,7 @@ function SessionRow({ s, onToggle, onDelete }) {
 }
 
 function AddSessionSheet({ defaultDay, onClose, onAdd }) {
-  const [form, setForm] = useState({ day: defaultDay, sport: 'run', title: '', duration: '60', distance: '', start: '', repeat: false })
+  const [form, setForm] = useState({ day: defaultDay, sport: 'run', intensity: 'low', title: '', duration: '60', distance: '', start: '', repeat: false })
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
@@ -445,6 +454,7 @@ function AddSessionSheet({ defaultDay, onClose, onAdd }) {
       duration,
       distance: form.sport === 'strength' ? null : distance,
       start: form.start || null,
+      intensity: form.intensity,
       repeat: form.repeat,
     })
   }
@@ -500,6 +510,29 @@ function AddSessionSheet({ defaultDay, onClose, onAdd }) {
                   </button>
                 )
               })}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="text-subhead text-label-2">Intensität</legend>
+            <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-2xl bg-fill p-1">
+              {[
+                ['low', 'Locker', 'Grundlage, ruhig, Erholung'],
+                ['high', 'Intensiv', 'Intervalle, Tempo, Wettkampf'],
+              ].map(([key, label, hint]) => (
+                <button
+                  type="button"
+                  key={key}
+                  aria-pressed={form.intensity === key}
+                  onClick={() => setForm({ ...form, intensity: key })}
+                  className={`flex min-h-12 flex-col items-center justify-center rounded-xl px-2 transition-colors ${
+                    form.intensity === key ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label'
+                  }`}
+                >
+                  <span className="text-footnote font-semibold">{label}</span>
+                  <span className="text-caption">{hint}</span>
+                </button>
+              ))}
             </div>
           </fieldset>
 
