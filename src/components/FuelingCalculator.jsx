@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Minus, Plus, Clock, Utensils, Coffee, Droplets, Info, CalendarRange, Zap } from 'lucide-react'
+import { Minus, Plus, Clock, Coffee, Info, CalendarRange, Zap } from 'lucide-react'
 import { SPORTS, fmtDuration } from '../lib/utils'
 import { DEFAULT_PRODUCTS, GUT, TEMPS, calcFueling, fmtClock, schedule } from '../lib/fueling'
 
@@ -306,24 +306,15 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
             </div>
           )}
 
-          {/* Vorher, nachher, Koffein */}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Card icon={Utensils} title={race ? 'Kohlenhydrate laden' : 'Rund um die Einheit'}>
-              {result.loading.perKg.join('–')} g KH pro kg {result.loading.text}, bei {w || 70} kg also {result.loading.grams.map(fmt).join('–')} g pro Tag.
-            </Card>
-            <Card icon={Utensils} title="Letzte Mahlzeit">
-              {result.before.hoursBefore}: {result.before.carbs.join('–')} g KH, wenig Fett und Ballaststoffe. Gewohntes essen, nichts Neues.
-            </Card>
-            <Card icon={Droplets} title="Danach">
-              In der ersten Stunde {result.after.carbs} g KH und {result.after.protein} g Protein. Trinken, bis der Urin wieder hell ist.
-            </Card>
-            {result.caffeine && (
+          {/* Koffein (vorher/nachher-Karten vorerst ausgeblendet; Werte rechnet calcFueling weiter mit) */}
+          {result.caffeine && (
+            <div className="grid gap-3 sm:grid-cols-2">
               <Card icon={Coffee} title="Koffein">
                 Rund {result.caffeine.total} mg (3 mg/kg): {result.caffeine.before} mg etwa 45 min vor dem Start
                 {result.caffeine.during ? `, ${result.caffeine.during} mg in der zweiten Hälfte` : ''}. Nicht mehr als im Training ausprobiert.
               </Card>
-            )}
-          </div>
+            </div>
+          )}
 
           <p className="flex gap-2 px-1 text-footnote text-label-2">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
