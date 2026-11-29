@@ -703,17 +703,6 @@ function AddSessionSheet({ initial, defaultDay, onClose, onAdd }) {
               </button>
             ))}
           </div>
-          <label className="flex items-center justify-between gap-3 text-subhead text-label-2">
-            <span>
-              Startzeit <span className="text-footnote">(optional, für den Verpflegungsplan)</span>
-            </span>
-            <input
-              type="time"
-              value={form.start}
-              onChange={(e) => setForm({ ...form, start: e.target.value })}
-              className="h-11 rounded-xl border border-separator bg-bg px-3 text-body text-label outline-none focus:border-label"
-            />
-          </label>
 
           {(durationError || distanceError) && (
             <p className="text-subhead text-label-2" role="alert">
