@@ -34,21 +34,48 @@ function useToday() {
   return today
 }
 
-/** Aktiver Bereich steht im URL-Hash (#training, #ernaehrung, #painlab) → Neuladen und Zurück-Taste funktionieren */
+/**
+ * Aktiver Bereich – ohne Anzeige in der Adresse.
+ * Der Verlauf merkt sich den Bereich im history.state (Zurück-Taste funktioniert),
+ * sessionStorage hält ihn beim Neuladen. Alte Links mit #fueling usw. öffnen noch den richtigen Bereich.
+ */
+const TAB_KEY = 'lockedin:tab'
+const isTab = (id) => TABS.some((t) => t.id === id)
+
 function useTab() {
-  const read = () => {
-    const id = window.location.hash.slice(1)
-    return TABS.some((t) => t.id === id) ? id : 'training'
-  }
-  const [tab, setTabState] = useState(read)
+  const [tab, setTabState] = useState(() => {
+    const fromHash = window.location.hash.slice(1)
+    if (isTab(fromHash)) return fromHash
+    if (isTab(window.history.state?.tab)) return window.history.state.tab
+    try {
+      const saved = sessionStorage.getItem(TAB_KEY)
+      if (isTab(saved)) return saved
+    } catch {
+      /* Speicher nicht verfügbar */
+    }
+    return 'training'
+  })
+
   useEffect(() => {
-    const onHash = () => setTabState(read())
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
-  }, [])
+    // Adresse ohne #… und aktuellen Bereich im Verlaufseintrag hinterlegen
+    window.history.replaceState({ ...window.history.state, tab }, '', window.location.pathname + window.location.search)
+    const onPop = (e) => setTabState(isTab(e.state?.tab) ? e.state.tab : 'training')
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(TAB_KEY, tab)
+    } catch {
+      /* egal */
+    }
+  }, [tab])
+
   const setTab = (id) => {
     if (id === tab) return
-    window.location.hash = id
+    window.history.pushState({ tab: id }, '', window.location.pathname + window.location.search)
+    setTabState(id)
     window.scrollTo({ top: 0 })
   }
   return [tab, setTab]
