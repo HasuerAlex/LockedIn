@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Table2, BarChart3, ChevronRight, X } from 'lucide-react'
+import { Table2, BarChart3, ChevronRight, X, LineChart as LineIcon, CalendarDays } from 'lucide-react'
 import { addDays, mondayOf, toKey } from '../lib/utils'
 
 /*
@@ -23,8 +23,12 @@ export function HabitHistory({ today, habits, log }) {
   const [period, setPeriod] = useState('month')
   const [habitId, setHabitId] = useState('all')
   const [showTable, setShowTable] = useState(false)
-  const selected = habits.filter((h) => habitId === 'all' || h.id === habitId)
-  const single = habitId !== 'all'
+  const [view, setView] = useState('calendar') // 'calendar' | 'line'
+  const [lineMode, setLineMode] = useState('all') // 'all' = ein Strich, 'each' = je Habit
+  // In der Linien-Ansicht zählen die Kennzahlen immer alle Habits
+  const effectiveId = view === 'line' ? 'all' : habitId
+  const selected = habits.filter((h) => effectiveId === 'all' || h.id === effectiveId)
+  const single = effectiveId !== 'all'
 
   const data = useMemo(() => {
     const { weeks, bucket } = PERIODS[period]
@@ -69,7 +73,9 @@ export function HabitHistory({ today, habits, log }) {
     const done = past.reduce((a, d) => a + d.done, 0)
     const total = past.reduce((a, d) => a + d.total, 0)
     return { days, buckets, weeks, done, total, fullDays: past.filter(isFull).length, pastDays: past.length, longest, current }
-  }, [period, today, log, habits, habitId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [period, today, log, habits, effectiveId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const lines = useMemo(() => lineData(period, today, habits, log, lineMode), [period, today, habits, log, lineMode])
 
   const level = (d) => (d.future || d.total === 0 ? null : single ? (d.done ? 4 : 0) : d.done === 0 ? 0 : Math.max(1, Math.ceil(d.share * 4)))
   const habitName = single ? selected[0]?.name : 'alle Habits'
@@ -94,6 +100,41 @@ export function HabitHistory({ today, habits, log }) {
             </button>
           ))}
         </div>
+        <div role="radiogroup" aria-label="Darstellung" className="inline-flex gap-1 rounded-2xl bg-fill p-1">
+          {[
+            ['calendar', 'Kalender', CalendarDays],
+            ['line', 'Linie', LineIcon],
+          ].map(([key, label, Icon]) => (
+            <button
+              key={key}
+              role="radio"
+              aria-checked={view === key}
+              onClick={() => setView(key)}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-footnote font-semibold ${view === key ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label'}`}
+            >
+              <Icon className="size-4" aria-hidden />
+              {label}
+            </button>
+          ))}
+        </div>
+        {view === 'line' ? (
+          <div role="radiogroup" aria-label="Linien" className="inline-flex gap-1 rounded-2xl bg-fill p-1">
+            {[
+              ['all', 'Ein Strich'],
+              ['each', 'Je Habit'],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                role="radio"
+                aria-checked={lineMode === key}
+                onClick={() => setLineMode(key)}
+                className={`h-9 rounded-xl px-3 text-footnote font-semibold ${lineMode === key ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : (
         <label className="flex items-center gap-2 text-footnote text-label-2">
           <span className="sr-only">Habit</span>
           <select
@@ -109,6 +150,7 @@ export function HabitHistory({ today, habits, log }) {
             ))}
           </select>
         </label>
+        )}
       </div>
 
       <div className="rounded-3xl bg-surface p-5">
@@ -123,7 +165,9 @@ export function HabitHistory({ today, habits, log }) {
         </dl>
 
         <div className="mt-5 flex items-center justify-between gap-3">
-          <h3 className="text-footnote font-semibold text-label-2">Pro Tag: {habitName}</h3>
+          <h3 className="text-footnote font-semibold text-label-2">
+            {view === 'line' ? `${lines.caption}: ${lineMode === 'all' ? 'alle Habits zusammen' : 'je Habit'}` : `Pro Tag: ${habitName}`}
+          </h3>
           <button
             onClick={() => setShowTable(!showTable)}
             aria-pressed={showTable}
@@ -134,7 +178,9 @@ export function HabitHistory({ today, habits, log }) {
           </button>
         </div>
 
-        {showTable ? (
+        {view === 'line' ? (
+          showTable ? <LineTable lines={lines} /> : <LineChartView lines={lines} />
+        ) : showTable ? (
           <BucketTable buckets={data.buckets} bucket={PERIODS[period].bucket} />
         ) : (
           <>
@@ -307,7 +353,7 @@ function Bars({ buckets, bucket }) {
       <div className="relative flex h-[96px] items-end gap-[2px] border-b border-separator" style={{ height: h }}>
         {/* Hilfslinien 50 % / 100 % */}
         {[0.5, 1].map((g) => (
-          <div key={g} className="pointer-events-none absolute inset-x-0 border-t border-dashed border-separator" style={{ bottom: g * h }} aria-hidden>
+          <div key={g} className="pointer-events-none absolute inset-x-0 border-t border-separator" style={{ bottom: g * h }} aria-hidden>
             <span className="absolute -top-2 left-0 bg-surface pr-1 text-caption leading-none text-label-2">{g * 100} %</span>
           </div>
         ))}
@@ -371,6 +417,244 @@ function BucketTable({ buckets, bucket }) {
         ))}
       </tbody>
     </table>
+  )
+}
+
+/* ---------- Linien-Diagramm ---------- */
+
+// Ausgeschrieben, damit Tailwind die Farb-Variablen in den Build übernimmt
+const SERIES = [
+  'var(--color-series-1)',
+  'var(--color-series-2)',
+  'var(--color-series-3)',
+  'var(--color-series-4)',
+  'var(--color-series-5)',
+  'var(--color-series-6)',
+  'var(--color-series-7)',
+  'var(--color-series-8)',
+]
+
+/**
+ * Datenpunkte für die Linien:
+ * Monat → jeder Tag als 7-Tage-Schnitt (sonst springt ein einzelnes Habit nur zwischen 0 und 100 %),
+ * 6 Monate / Jahr → Quote pro Woche.
+ */
+function lineData(period, today, habits, log, mode) {
+  const todayKey = toKey(today)
+  const done = (h, key) => (log[h.id]?.[key] ? 1 : 0)
+  const groups = mode === 'all' ? [{ id: 'all', name: 'Alle Habits', habits }] : habits.slice(0, SERIES.length).map((h) => ({ id: h.id, name: h.name, habits: [h] }))
+  const points = []
+  if (period === 'month') {
+    for (let i = 34; i >= 0; i--) {
+      const date = addDays(today, -i)
+      const keys = Array.from({ length: 7 }, (_, j) => toKey(addDays(date, -j)))
+      points.push({
+        date,
+        label: `${fmtDay(date)} (7-Tage-Schnitt)`,
+        values: groups.map((g) => {
+          const total = g.habits.length * keys.length
+          return total ? g.habits.reduce((a, h) => a + keys.reduce((b, k) => b + done(h, k), 0), 0) / total : null
+        }),
+      })
+    }
+  } else {
+    const weeks = PERIODS[period].weeks
+    const start = addDays(mondayOf(today), -(weeks - 1) * 7)
+    for (let w = 0; w < weeks; w++) {
+      const monday = addDays(start, w * 7)
+      const keys = Array.from({ length: 7 }, (_, j) => toKey(addDays(monday, j))).filter((k) => k <= todayKey)
+      if (!keys.length) continue
+      points.push({
+        date: monday,
+        label: `Woche ab ${monday.toLocaleDateString('de-AT', { day: 'numeric', month: 'short', year: 'numeric' })}`,
+        values: groups.map((g) => {
+          const total = g.habits.length * keys.length
+          return total ? g.habits.reduce((a, h) => a + keys.reduce((b, k) => b + done(h, k), 0), 0) / total : null
+        }),
+      })
+    }
+  }
+  return {
+    series: groups.map((g, i) => ({ id: g.id, name: g.name, color: mode === 'all' ? 'var(--color-label)' : SERIES[i] })),
+    points,
+    caption: period === 'month' ? '7-Tage-Schnitt' : 'Quote pro Woche',
+    perDay: period === 'month',
+    capped: mode === 'each' && habits.length > SERIES.length,
+  }
+}
+
+function LineChartView({ lines }) {
+  const [boxRef, width] = useWidth()
+  const [hover, setHover] = useState(null) // Index des Punkts unter dem Zeiger
+  const { series, points } = lines
+  const h = 200
+  const padL = 46 // Platz für 0 / 50 / 100 %
+  const padR = 44 // Platz für den Endwert
+  const padT = 10
+  const padB = 24 // Platz für die Zeitachse
+  const w = Math.max(240, width)
+  const innerW = w - padL - padR
+  const innerH = h - padT - padB
+  const x = (i) => padL + (points.length > 1 ? (i / (points.length - 1)) * innerW : innerW / 2)
+  const y = (v) => padT + (1 - v) * innerH
+  // Linienzug; fehlende Werte unterbrechen die Linie
+  const path = (si) => {
+    let d = ''
+    let pen = false
+    points.forEach((p, i) => {
+      const v = p.values[si]
+      if (v == null) return void (pen = false)
+      d += `${pen ? 'L' : 'M'}${x(i)},${y(v)}`
+      pen = true
+    })
+    return d
+  }
+
+  // Achsenbeschriftung: Monatsanfänge (Wochen) bzw. jeder 7. Tag, nur mit genug Abstand
+  const ticks = []
+  points.forEach((p, i) => {
+    const isTick = lines.perDay ? (points.length - 1 - i) % 7 === 0 : i === 0 || p.date.getMonth() !== points[i - 1].date.getMonth()
+    if (!isTick) return
+    if (ticks.length && x(i) - x(ticks.at(-1).i) < 40) return
+    ticks.push({ i, text: lines.perDay ? p.date.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' }) : fmtMonth(p.date) })
+  })
+
+  const pickIndex = (clientX) => {
+    const box = boxRef.current.getBoundingClientRect()
+    const rel = clientX - box.left - padL
+    const i = Math.round((rel / innerW) * (points.length - 1))
+    setHover(Math.max(0, Math.min(points.length - 1, i)))
+  }
+  const last = points.length - 1
+  const active = hover ?? null
+  const tipLeft = active != null ? Math.max(70, Math.min(x(active), w - 70)) : 0
+
+  if (!points.length) return <p className="py-6 text-center text-subhead text-label-2">Noch keine Daten in diesem Zeitraum.</p>
+
+  return (
+    <div className="mt-2">
+      {/* Legende (ab 2 Linien), Strich-Symbol wie die Linie */}
+      {series.length > 1 && (
+        <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-footnote text-label-2" aria-label="Legende">
+          {series.map((s) => (
+            <li key={s.id} className="inline-flex items-center gap-1.5">
+              <span className="h-0.5 w-4 rounded-full" style={{ background: s.color }} aria-hidden />
+              {s.name}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div ref={boxRef} className="relative" onPointerLeave={() => setHover(null)}>
+        <svg
+          width={w}
+          height={h}
+          className="block touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-label"
+          role="img"
+          tabIndex={0}
+          aria-label={`Liniendiagramm ${lines.caption}. Mit Pfeiltasten durch die Punkte gehen, Werte auch in der Tabelle.`}
+          onPointerMove={(e) => pickIndex(e.clientX)}
+          onPointerDown={(e) => pickIndex(e.clientX)}
+          onFocus={() => setHover(last)}
+          onBlur={() => setHover(null)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft') setHover((i) => Math.max(0, (i ?? last) - 1))
+            if (e.key === 'ArrowRight') setHover((i) => Math.min(last, (i ?? last) + 1))
+          }}
+        >
+          {/* Hilfslinien: Haarlinie, durchgezogen */}
+          {[0, 0.5, 1].map((g) => (
+            <g key={g}>
+              <line x1={padL} x2={w - padR} y1={y(g)} y2={y(g)} stroke="var(--color-separator)" strokeWidth="1" />
+              <text x={padL - 6} y={y(g) + 4} textAnchor="end" fontSize="12" fill="var(--color-label-2)">
+                {g * 100} %
+              </text>
+            </g>
+          ))}
+          {ticks.map((t) => (
+            <text key={t.i} x={x(t.i)} y={h - 6} textAnchor={t.i === 0 ? 'start' : 'middle'} fontSize="12" fill="var(--color-label-2)">
+              {t.text}
+            </text>
+          ))}
+          {/* Fadenkreuz */}
+          {active != null && <line x1={x(active)} x2={x(active)} y1={padT} y2={padT + innerH} stroke="var(--color-label-2)" strokeWidth="1" />}
+          {series.map((s, si) => (
+            <path key={s.id} d={path(si)} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+          ))}
+          {/* Endpunkte mit Wert (bis 4 Linien), sonst nur Punkte */}
+          {series.map((s, si) => {
+            const v = points[last].values[si]
+            if (v == null) return null
+            return (
+              <g key={s.id}>
+                <circle cx={x(last)} cy={y(v)} r="4" fill={s.color} stroke="var(--color-surface)" strokeWidth="2" />
+                {series.length <= 4 && (
+                  <text x={x(last) + 8} y={y(v) + 4} fontSize="12" fontWeight="600" fill="var(--color-label)">
+                    {pct(v)}
+                  </text>
+                )}
+              </g>
+            )
+          })}
+          {active != null &&
+            series.map((s, si) => {
+              const v = points[active].values[si]
+              return v == null ? null : <circle key={s.id} cx={x(active)} cy={y(v)} r="4" fill={s.color} stroke="var(--color-surface)" strokeWidth="2" />
+            })}
+        </svg>
+        {active != null && (
+          <div
+            role="status"
+            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-xl bg-label px-3 py-2 text-on-label shadow-lg"
+            style={{ left: tipLeft }}
+          >
+            <p className="text-caption whitespace-nowrap opacity-80">{points[active].label}</p>
+            <ul className="mt-0.5 space-y-0.5">
+              {series.map((s, si) => (
+                <li key={s.id} className="flex items-center gap-2 text-footnote whitespace-nowrap">
+                  {series.length > 1 && <span className="h-0.5 w-3 rounded-full" style={{ background: s.color }} aria-hidden />}
+                  <span className="font-semibold tabular-nums">{points[active].values[si] == null ? '–' : pct(points[active].values[si])}</span>
+                  {series.length > 1 && <span className="opacity-80">{s.name}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+      {lines.capped && <p className="mt-2 text-footnote text-label-2">Es sind nur die ersten 8 Habits zu sehen, damit die Linien unterscheidbar bleiben.</p>}
+    </div>
+  )
+}
+
+function LineTable({ lines }) {
+  return (
+    <div className="mt-2 overflow-x-auto">
+      <table className="w-full text-subhead">
+        <thead>
+          <tr className="text-left text-footnote text-label-2">
+            <th className="py-1.5 pr-3 font-semibold">{lines.perDay ? 'Tag' : 'Woche'}</th>
+            {lines.series.map((s) => (
+              <th key={s.id} className="py-1.5 pl-3 text-right font-semibold whitespace-nowrap">
+                {s.name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-separator">
+          {[...lines.points].reverse().map((p) => (
+            <tr key={p.label}>
+              <td className="py-1.5 pr-3 whitespace-nowrap">
+                {p.date.toLocaleDateString('de-AT', lines.perDay ? { weekday: 'short', day: 'numeric', month: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' })}
+              </td>
+              {p.values.map((v, i) => (
+                <td key={i} className="py-1.5 pl-3 text-right tabular-nums">
+                  {v == null ? '–' : pct(v)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
