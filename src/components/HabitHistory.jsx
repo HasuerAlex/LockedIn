@@ -435,53 +435,55 @@ const SERIES = [
 ]
 
 /**
- * Datenpunkte für die Linien:
- * Monat → jeder Tag als 7-Tage-Schnitt (sonst springt ein einzelnes Habit nur zwischen 0 und 100 %),
- * 6 Monate / Jahr → Quote pro Woche.
+ * Verlaufskurve, ein Punkt pro Tag, eckig von Tag zu Tag:
+ * Jeder Tag verschiebt die Kurve – erledigt +1, verpasst −1.
+ * „Ein Strich“: Anteil der Habits zählt (alle +1, keins −1, 2 von 3 = +⅓).
+ * Die Kurve beginnt am ersten Tag des Zeitraums bei 0; heute zählt erst, wenn schon etwas erledigt ist.
  */
+const PERIOD_DAYS = { month: 30, half: 182, year: 365 }
+
 function lineData(period, today, habits, log, mode) {
-  const todayKey = toKey(today)
-  const done = (h, key) => (log[h.id]?.[key] ? 1 : 0)
   const groups = mode === 'all' ? [{ id: 'all', name: 'Alle Habits', habits }] : habits.slice(0, SERIES.length).map((h) => ({ id: h.id, name: h.name, habits: [h] }))
+  const days = PERIOD_DAYS[period]
+  const sums = groups.map(() => 0)
   const points = []
-  if (period === 'month') {
-    for (let i = 34; i >= 0; i--) {
-      const date = addDays(today, -i)
-      const keys = Array.from({ length: 7 }, (_, j) => toKey(addDays(date, -j)))
-      points.push({
-        date,
-        label: `${fmtDay(date)} (7-Tage-Schnitt)`,
-        values: groups.map((g) => {
-          const total = g.habits.length * keys.length
-          return total ? g.habits.reduce((a, h) => a + keys.reduce((b, k) => b + done(h, k), 0), 0) / total : null
-        }),
-      })
-    }
-  } else {
-    const weeks = PERIODS[period].weeks
-    const start = addDays(mondayOf(today), -(weeks - 1) * 7)
-    for (let w = 0; w < weeks; w++) {
-      const monday = addDays(start, w * 7)
-      const keys = Array.from({ length: 7 }, (_, j) => toKey(addDays(monday, j))).filter((k) => k <= todayKey)
-      if (!keys.length) continue
-      points.push({
-        date: monday,
-        label: `Woche ab ${monday.toLocaleDateString('de-AT', { day: 'numeric', month: 'short', year: 'numeric' })}`,
-        values: groups.map((g) => {
-          const total = g.habits.length * keys.length
-          return total ? g.habits.reduce((a, h) => a + keys.reduce((b, k) => b + done(h, k), 0), 0) / total : null
-        }),
-      })
-    }
+  for (let i = days - 1; i >= 0; i--) {
+    const date = addDays(today, -i)
+    const key = toKey(date)
+    const counts = groups.map((g) => g.habits.filter((h) => log[h.id]?.[key]).length)
+    // heute noch nichts abgehakt → nicht als verpasst werten
+    if (i === 0 && counts.every((c) => c === 0)) break
+    const steps = groups.map((g, gi) => (g.habits.length ? (2 * counts[gi]) / g.habits.length - 1 : 0))
+    steps.forEach((st, gi) => (sums[gi] += st))
+    points.push({
+      date,
+      label: fmtDay(date),
+      values: sums.map((v) => Math.round(v * 10) / 10),
+      details: groups.map((g, gi) => (g.habits.length === 1 ? (counts[gi] ? 'erledigt' : 'verpasst') : `${counts[gi]} von ${g.habits.length} erledigt`)),
+    })
   }
+  // y-Bereich: immer mit 0, etwas Luft, auf „schöne“ Schritte gerundet
+  const all = points.flatMap((p) => p.values)
+  let lo = Math.min(0, ...all)
+  let hi = Math.max(0, ...all)
+  if (hi - lo < 4) hi = lo + 4
+  const step = [1, 2, 5, 10, 20, 25, 50, 100].find((st) => (hi - lo) / st <= 4) ?? 100
+  lo = Math.floor(lo / step) * step
+  hi = Math.ceil(hi / step) * step
+  const ticks = []
+  for (let v = lo; v <= hi + 1e-9; v += step) ticks.push(v)
   return {
     series: groups.map((g, i) => ({ id: g.id, name: g.name, color: mode === 'all' ? 'var(--color-label)' : SERIES[i] })),
     points,
-    caption: period === 'month' ? '7-Tage-Schnitt' : 'Quote pro Woche',
-    perDay: period === 'month',
+    domain: [lo, hi],
+    ticks,
+    caption: 'Verlauf pro Tag (erledigt +1, verpasst −1)',
+    perDay: true,
     capped: mode === 'each' && habits.length > SERIES.length,
   }
 }
+
+const signed = (v) => (v > 0 ? `+${v.toLocaleString('de-AT')}` : v.toLocaleString('de-AT'))
 
 function LineChartView({ lines }) {
   const [boxRef, width] = useWidth()
@@ -496,7 +498,8 @@ function LineChartView({ lines }) {
   const innerW = w - padL - padR
   const innerH = h - padT - padB
   const x = (i) => padL + (points.length > 1 ? (i / (points.length - 1)) * innerW : innerW / 2)
-  const y = (v) => padT + (1 - v) * innerH
+  const [lo, hi] = lines.domain
+  const y = (v) => padT + ((hi - v) / (hi - lo)) * innerH
   // Linienzug; fehlende Werte unterbrechen die Linie
   const path = (si) => {
     let d = ''
@@ -513,10 +516,12 @@ function LineChartView({ lines }) {
   // Achsenbeschriftung: Monatsanfänge (Wochen) bzw. jeder 7. Tag, nur mit genug Abstand
   const ticks = []
   points.forEach((p, i) => {
-    const isTick = lines.perDay ? (points.length - 1 - i) % 7 === 0 : i === 0 || p.date.getMonth() !== points[i - 1].date.getMonth()
+    // bis ~1 Monat: jeder 7. Tag als Datum; länger: Monatsanfänge als Monatsname
+    const short = points.length <= 40
+    const isTick = short ? (points.length - 1 - i) % 7 === 0 : i === 0 || p.date.getMonth() !== points[i - 1].date.getMonth()
     if (!isTick) return
     if (ticks.length && x(i) - x(ticks.at(-1).i) < 40) return
-    ticks.push({ i, text: lines.perDay ? p.date.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' }) : fmtMonth(p.date) })
+    ticks.push({ i, text: short ? p.date.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' }) : fmtMonth(p.date) })
   })
 
   const pickIndex = (clientX) => {
@@ -562,11 +567,11 @@ function LineChartView({ lines }) {
           }}
         >
           {/* Hilfslinien: Haarlinie, durchgezogen */}
-          {[0, 0.5, 1].map((g) => (
+          {lines.ticks.map((g) => (
             <g key={g}>
-              <line x1={padL} x2={w - padR} y1={y(g)} y2={y(g)} stroke="var(--color-separator)" strokeWidth="1" />
+              <line x1={padL} x2={w - padR} y1={y(g)} y2={y(g)} stroke={g === 0 ? 'var(--color-label-2)' : 'var(--color-separator)'} strokeWidth="1" />
               <text x={padL - 6} y={y(g) + 4} textAnchor="end" fontSize="12" fill="var(--color-label-2)">
-                {g * 100} %
+                {signed(g)}
               </text>
             </g>
           ))}
@@ -589,7 +594,7 @@ function LineChartView({ lines }) {
                 <circle cx={x(last)} cy={y(v)} r="4" fill={s.color} stroke="var(--color-surface)" strokeWidth="2" />
                 {series.length <= 4 && (
                   <text x={x(last) + 8} y={y(v) + 4} fontSize="12" fontWeight="600" fill="var(--color-label)">
-                    {pct(v)}
+                    {signed(v)}
                   </text>
                 )}
               </g>
@@ -612,8 +617,11 @@ function LineChartView({ lines }) {
               {series.map((s, si) => (
                 <li key={s.id} className="flex items-center gap-2 text-footnote whitespace-nowrap">
                   {series.length > 1 && <span className="h-0.5 w-3 rounded-full" style={{ background: s.color }} aria-hidden />}
-                  <span className="font-semibold tabular-nums">{points[active].values[si] == null ? '–' : pct(points[active].values[si])}</span>
-                  {series.length > 1 && <span className="opacity-80">{s.name}</span>}
+                  <span className="font-semibold tabular-nums">{signed(points[active].values[si])}</span>
+                  <span className="opacity-80">
+                    {series.length > 1 ? `${s.name}: ` : ''}
+                    {points[active].details[si]}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -647,7 +655,7 @@ function LineTable({ lines }) {
               </td>
               {p.values.map((v, i) => (
                 <td key={i} className="py-1.5 pl-3 text-right tabular-nums">
-                  {v == null ? '–' : pct(v)}
+                  {signed(v)} <span className="text-footnote text-label-2">({p.details[i]})</span>
                 </td>
               ))}
             </tr>
