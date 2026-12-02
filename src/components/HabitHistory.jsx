@@ -435,50 +435,57 @@ const SERIES = [
 ]
 
 /**
- * Verlaufskurve, ein Punkt pro Tag, eckig von Tag zu Tag:
- * Jeder Tag verschiebt die Kurve – erledigt +1, verpasst −1, aber nie unter 0.
- * „Ein Strich“: Anteil der Habits zählt (alle +1, keins −1, 2 von 3 = +⅓).
- * Die Kurve beginnt am ersten Tag des Zeitraums bei 0; heute zählt erst, wenn schon etwas erledigt ist.
+ * Verlaufskurve, ein Punkt pro Tag, eckig von Tag zu Tag. Jeder Punkt zeigt nur diesen Tag:
+ * „Ein Strich“: wie viele Habits an dem Tag erledigt sind (0 bis alle).
+ * „Je Habit“: die Serie an dem Tag – steigt mit jedem erledigten Tag, fällt auf 0, wenn einer verpasst ist.
+ * Heute erscheint erst, wenn schon etwas abgehakt ist; eine offene Serie reißt heute noch nicht.
  */
 const PERIOD_DAYS = { month: 30, half: 182, year: 365 }
 
 function lineData(period, today, habits, log, mode) {
-  const groups = mode === 'all' ? [{ id: 'all', name: 'Alle Habits', habits }] : habits.slice(0, SERIES.length).map((h) => ({ id: h.id, name: h.name, habits: [h] }))
+  const all = mode === 'all'
+  const groups = all ? [{ id: 'all', name: 'Alle Habits', habits }] : habits.slice(0, SERIES.length).map((h) => ({ id: h.id, name: h.name, habits: [h] }))
   const days = PERIOD_DAYS[period]
-  const sums = groups.map(() => 0)
+  const done = (h, key) => Boolean(log[h.id]?.[key])
+  // Serie am Tag vor dem Zeitraum, damit eine laufende Serie nicht bei 0 beginnt
+  const streaks = groups.map((g) => {
+    let n = 0
+    while (n < 2000 && done(g.habits[0], toKey(addDays(today, -days - n)))) n++
+    return n
+  })
   const points = []
   for (let i = days - 1; i >= 0; i--) {
     const date = addDays(today, -i)
     const key = toKey(date)
-    const counts = groups.map((g) => g.habits.filter((h) => log[h.id]?.[key]).length)
-    // heute noch nichts abgehakt → nicht als verpasst werten
+    const counts = groups.map((g) => g.habits.filter((h) => done(h, key)).length)
+    // heute noch nichts abgehakt → Tag weglassen statt als verpasst werten
     if (i === 0 && counts.every((c) => c === 0)) break
-    const steps = groups.map((g, gi) => (g.habits.length ? (2 * counts[gi]) / g.habits.length - 1 : 0))
-    // nie unter 0: verpasste Tage ziehen runter, aber höchstens bis zur Nulllinie
-    steps.forEach((st, gi) => (sums[gi] = Math.max(0, sums[gi] + st)))
+    if (!all) groups.forEach((_, gi) => (streaks[gi] = counts[gi] ? streaks[gi] + 1 : i === 0 ? streaks[gi] : 0))
     points.push({
       date,
       label: fmtDay(date),
-      values: sums.map((v) => Math.round(v * 10) / 10),
-      details: groups.map((g, gi) => (g.habits.length === 1 ? (counts[gi] ? 'erledigt' : 'verpasst') : `${counts[gi]} von ${g.habits.length} erledigt`)),
+      values: all ? counts : [...streaks],
+      details: groups.map((g, gi) =>
+        all ? `${counts[gi]} von ${g.habits.length} erledigt` : counts[gi] ? 'erledigt' : i === 0 ? 'noch offen' : 'verpasst',
+      ),
     })
   }
   // y-Bereich: immer mit 0, etwas Luft, auf „schöne“ Schritte gerundet
-  const all = points.flatMap((p) => p.values)
-  let lo = Math.min(0, ...all)
-  let hi = Math.max(0, ...all)
-  if (hi - lo < 4) hi = lo + 4
-  const step = [1, 2, 5, 10, 20, 25, 50, 100].find((st) => (hi - lo) / st <= 4) ?? 100
+  const vals = points.flatMap((p) => p.values)
+  let lo = 0
+  let hi = Math.max(all ? habits.length : 0, ...vals)
+  if (hi < (all ? 1 : 4)) hi = all ? 1 : 4
+  const step = [1, 2, 5, 10, 20, 25, 50, 100].find((st) => (hi - lo) / st <= (all ? 6 : 4)) ?? 100
   lo = Math.floor(lo / step) * step
   hi = Math.ceil(hi / step) * step
   const ticks = []
   for (let v = lo; v <= hi + 1e-9; v += step) ticks.push(v)
   return {
-    series: groups.map((g, i) => ({ id: g.id, name: g.name, color: mode === 'all' ? 'var(--color-label)' : SERIES[i] })),
+    series: groups.map((g, i) => ({ id: g.id, name: g.name, color: all ? 'var(--color-label)' : SERIES[i] })),
     points,
     domain: [lo, hi],
     ticks,
-    caption: 'Verlauf pro Tag (erledigt +1, verpasst −1, nie unter 0)',
+    caption: all ? 'Erledigte Habits pro Tag' : 'Serie in Tagen',
     perDay: true,
     capped: mode === 'each' && habits.length > SERIES.length,
   }
