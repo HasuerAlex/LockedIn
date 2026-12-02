@@ -436,7 +436,7 @@ const SERIES = [
 
 /**
  * Verlaufskurve, ein Punkt pro Tag, eckig von Tag zu Tag:
- * Jeder Tag verschiebt die Kurve – erledigt +1, verpasst −1.
+ * Jeder Tag verschiebt die Kurve – erledigt +1, verpasst −1, aber nie unter 0.
  * „Ein Strich“: Anteil der Habits zählt (alle +1, keins −1, 2 von 3 = +⅓).
  * Die Kurve beginnt am ersten Tag des Zeitraums bei 0; heute zählt erst, wenn schon etwas erledigt ist.
  */
@@ -454,7 +454,8 @@ function lineData(period, today, habits, log, mode) {
     // heute noch nichts abgehakt → nicht als verpasst werten
     if (i === 0 && counts.every((c) => c === 0)) break
     const steps = groups.map((g, gi) => (g.habits.length ? (2 * counts[gi]) / g.habits.length - 1 : 0))
-    steps.forEach((st, gi) => (sums[gi] += st))
+    // nie unter 0: verpasste Tage ziehen runter, aber höchstens bis zur Nulllinie
+    steps.forEach((st, gi) => (sums[gi] = Math.max(0, sums[gi] + st)))
     points.push({
       date,
       label: fmtDay(date),
@@ -477,13 +478,13 @@ function lineData(period, today, habits, log, mode) {
     points,
     domain: [lo, hi],
     ticks,
-    caption: 'Verlauf pro Tag (erledigt +1, verpasst −1)',
+    caption: 'Verlauf pro Tag (erledigt +1, verpasst −1, nie unter 0)',
     perDay: true,
     capped: mode === 'each' && habits.length > SERIES.length,
   }
 }
 
-const signed = (v) => (v > 0 ? `+${v.toLocaleString('de-AT')}` : v.toLocaleString('de-AT'))
+const signed = (v) => v.toLocaleString('de-AT')
 
 function LineChartView({ lines }) {
   const [boxRef, width] = useWidth()
