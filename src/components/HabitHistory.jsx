@@ -438,8 +438,9 @@ const SERIES = [
 /**
  * Verlaufskurve, ein Punkt pro Tag, eckig von Tag zu Tag. Jeder Punkt zeigt nur diesen Tag:
  * „Ein Strich“: wie viele Habits an dem Tag erledigt sind (0 bis alle).
- * „Je Habit“: die Serie an dem Tag – steigt mit jedem erledigten Tag, fällt auf 0, wenn einer verpasst ist.
- * Heute erscheint erst, wenn schon etwas abgehakt ist; eine offene Serie reißt heute noch nicht.
+ * „Je Habit“: pro Habit eine Linie zwischen „nein“ (0) und „ja“ (1) – an dem Tag gemacht oder nicht.
+ *   Damit die Linien sich nicht verdecken, liegt jede leicht versetzt (nur in der Zeichnung, nicht im Wert).
+ * Heute erscheint erst, wenn schon etwas abgehakt ist.
  */
 const PERIOD_DAYS = { month: 30, half: 182, year: 365 }
 
@@ -448,12 +449,6 @@ function lineData(period, today, habits, log, mode) {
   const groups = all ? [{ id: 'all', name: t('Alle Habits'), habits }] : habits.slice(0, SERIES.length).map((h) => ({ id: h.id, name: t(h.name), habits: [h] }))
   const days = PERIOD_DAYS[period]
   const done = (h, key) => Boolean(log[h.id]?.[key])
-  // Serie am Tag vor dem Zeitraum, damit eine laufende Serie nicht bei 0 beginnt
-  const streaks = groups.map((g) => {
-    let n = 0
-    while (n < 2000 && done(g.habits[0], toKey(addDays(today, -days - n)))) n++
-    return n
-  })
   const points = []
   for (let i = days - 1; i >= 0; i--) {
     const date = addDays(today, -i)
@@ -461,34 +456,47 @@ function lineData(period, today, habits, log, mode) {
     const counts = groups.map((g) => g.habits.filter((h) => done(h, key)).length)
     // heute noch nichts abgehakt → Tag weglassen statt als verpasst werten
     if (i === 0 && counts.every((c) => c === 0)) break
-    if (!all) groups.forEach((_, gi) => (streaks[gi] = counts[gi] ? streaks[gi] + 1 : i === 0 ? streaks[gi] : 0))
     points.push({
       date,
       label: fmtDay(date),
-      values: all ? counts : [...streaks],
+      values: counts,
       details: groups.map((g, gi) =>
         all ? t('{n} von {total} erledigt', { n: counts[gi], total: g.habits.length }) : counts[gi] ? t('erledigt') : i === 0 ? t('noch offen') : t('verpasst'),
       ),
     })
   }
+  if (!all) {
+    const n = groups.length
+    return {
+      series: groups.map((g, i) => ({ id: g.id, name: g.name, color: SERIES[i], offset: n > 1 ? (i - (n - 1) / 2) * Math.min(0.07, 0.5 / n) : 0 })),
+      points,
+      domain: [-0.35, 1.35],
+      ticks: [0, 1],
+      tickLabel: (v) => (v ? t('ja') : t('nein')),
+      format: (v) => (v ? '✓' : '✗'),
+      endLabels: false,
+      caption: t('Pro Tag gemacht oder nicht'),
+      perDay: true,
+      capped: habits.length > SERIES.length,
+    }
+  }
   // y-Bereich: immer mit 0, etwas Luft, auf „schöne“ Schritte gerundet
   const vals = points.flatMap((p) => p.values)
   let lo = 0
-  let hi = Math.max(all ? habits.length : 0, ...vals)
-  if (hi < (all ? 1 : 4)) hi = all ? 1 : 4
-  const step = [1, 2, 5, 10, 20, 25, 50, 100].find((st) => (hi - lo) / st <= (all ? 6 : 4)) ?? 100
+  let hi = Math.max(habits.length, 1, ...vals)
+  const step = [1, 2, 5, 10, 20, 25, 50, 100].find((st) => (hi - lo) / st <= 6) ?? 100
   lo = Math.floor(lo / step) * step
   hi = Math.ceil(hi / step) * step
   const ticks = []
   for (let v = lo; v <= hi + 1e-9; v += step) ticks.push(v)
   return {
-    series: groups.map((g, i) => ({ id: g.id, name: g.name, color: all ? 'var(--color-label)' : SERIES[i] })),
+    series: groups.map((g) => ({ id: g.id, name: g.name, color: 'var(--color-label)' })),
     points,
     domain: [lo, hi],
     ticks,
-    caption: all ? t('Erledigte Habits pro Tag') : t('Serie in Tagen'),
+    caption: t('Erledigte Habits pro Tag'),
     perDay: true,
-    capped: mode === 'each' && habits.length > SERIES.length,
+    capped: false,
   }
 }
 
@@ -516,7 +524,7 @@ function LineChartView({ lines }) {
     points.forEach((p, i) => {
       const v = p.values[si]
       if (v == null) return void (pen = false)
-      d += `${pen ? 'L' : 'M'}${x(i)},${y(v)}`
+      d += `${pen ? 'L' : 'M'}${x(i)},${y(v + (series[si].offset ?? 0))}`
       pen = true
     })
     return d
@@ -580,13 +588,13 @@ function LineChartView({ lines }) {
             <g key={g}>
               <line x1={padL} x2={w - padR} y1={y(g)} y2={y(g)} stroke={g === 0 ? 'var(--color-label-2)' : 'var(--color-separator)'} strokeWidth="1" />
               <text x={padL - 6} y={y(g) + 4} textAnchor="end" fontSize="12" fill="var(--color-label-2)">
-                {signed(g)}
+                {lines.tickLabel ? lines.tickLabel(g) : signed(g)}
               </text>
             </g>
           ))}
-          {ticks.map((t) => (
-            <text key={t.i} x={x(t.i)} y={h - 6} textAnchor={t.i === 0 ? 'start' : 'middle'} fontSize="12" fill="var(--color-label-2)">
-              {t.text}
+          {ticks.map((tick) => (
+            <text key={tick.i} x={x(tick.i)} y={h - 6} textAnchor={tick.i === 0 ? 'start' : 'middle'} fontSize="12" fill="var(--color-label-2)">
+              {tick.text}
             </text>
           ))}
           {/* Fadenkreuz */}
@@ -600,8 +608,8 @@ function LineChartView({ lines }) {
             if (v == null) return null
             return (
               <g key={s.id}>
-                <circle cx={x(last)} cy={y(v)} r="4" fill={s.color} stroke="var(--color-surface)" strokeWidth="2" />
-                {series.length <= 4 && (
+                <circle cx={x(last)} cy={y(v + (s.offset ?? 0))} r="4" fill={s.color} stroke="var(--color-surface)" strokeWidth="2" />
+                {series.length <= 4 && lines.endLabels !== false && (
                   <text x={x(last) + 8} y={y(v) + 4} fontSize="12" fontWeight="600" fill="var(--color-label)">
                     {signed(v)}
                   </text>
@@ -612,7 +620,7 @@ function LineChartView({ lines }) {
           {active != null &&
             series.map((s, si) => {
               const v = points[active].values[si]
-              return v == null ? null : <circle key={s.id} cx={x(active)} cy={y(v)} r="4" fill={s.color} stroke="var(--color-surface)" strokeWidth="2" />
+              return v == null ? null : <circle key={s.id} cx={x(active)} cy={y(v + (s.offset ?? 0))} r="4" fill={s.color} stroke="var(--color-surface)" strokeWidth="2" />
             })}
         </svg>
         {active != null && (
@@ -626,7 +634,7 @@ function LineChartView({ lines }) {
               {series.map((s, si) => (
                 <li key={s.id} className="flex items-center gap-2 text-footnote whitespace-nowrap">
                   {series.length > 1 && <span className="h-0.5 w-3 rounded-full" style={{ background: s.color }} aria-hidden />}
-                  <span className="font-semibold tabular-nums">{signed(points[active].values[si])}</span>
+                  <span className="font-semibold tabular-nums">{(lines.format ?? signed)(points[active].values[si])}</span>
                   <span className="opacity-80">
                     {series.length > 1 ? `${s.name}: ` : ''}
                     {points[active].details[si]}
@@ -664,7 +672,7 @@ function LineTable({ lines }) {
               </td>
               {p.values.map((v, i) => (
                 <td key={i} className="py-1.5 pl-3 text-right tabular-nums">
-                  {signed(v)} <span className="text-footnote text-label-2">({p.details[i]})</span>
+                  {(lines.format ?? signed)(v)} <span className="text-footnote text-label-2">({p.details[i]})</span>
                 </td>
               ))}
             </tr>

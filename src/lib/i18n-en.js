@@ -3,6 +3,9 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "ja": "yes",
+  "nein": "no",
+  "Pro Tag gemacht oder nicht": "Done or not, per day",
   "„{note}“": "“{note}”",
   " tippen, dann": ", then",
   ", {n} mg in der zweiten Hälfte": ", {n} mg in the second half",
@@ -310,7 +313,6 @@ export const EN = {
   "Schließen": "Close",
   "Schritte": "Steps",
   "Schwimmen": "Swim",
-  "Serie in Tagen": "Streak in days",
   "Serie: {days} in Folge": "Streak: {days} in a row",
   "Sitzend, Büro, Schule": "Sitting, office, school",
   "Snack": "Snack",
