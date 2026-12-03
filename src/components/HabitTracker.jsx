@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Check, Flame, Plus, Trash2 } from 'lucide-react'
 import { WEEKDAYS, WEEKDAYS_LONG, addDays, fmtDate, toKey, uid } from '../lib/utils'
 import { HABIT_ICONS, iconKeyOf, suggestIcon } from '../lib/habitIcons'
+import { t } from '../lib/i18n'
 
 /** Tage in Folge bis heute. Ist heute noch offen, zählt die Serie ab gestern – sie ist ja noch nicht gerissen. */
 function streakOf(isDone, today) {
@@ -14,15 +15,15 @@ function streakOf(isDone, today) {
   return count
 }
 
-const days = (n) => `${n} ${n === 1 ? 'Tag' : 'Tage'}`
+const days = (n) => (n === 1 ? t('1 Tag') : t('{n} Tage', { n }))
 
 export default function HabitTracker({ weekStart, today, habits, setHabits, log, setLog, onDeleted }) {
   const [newHabit, setNewHabit] = useState('')
   const [newIcon, setNewIcon] = useState(null) // null = Vorschlag nach Name
   const [iconPickerFor, setIconPickerFor] = useState(null) // Habit-ID, deren Icon gerade geändert wird
   const [adding, setAdding] = useState(false) // Eingabefeld aktiv → Vorschläge zeigen
-  const existing = new Set(habits.map((h) => h.name.trim().toLowerCase()))
-  const suggestions = HABIT_SUGGESTIONS.filter((sug) => !existing.has(sug.name.toLowerCase()))
+  const existing = new Set(habits.flatMap((h) => [h.name.trim().toLowerCase(), t(h.name).toLowerCase()]))
+  const suggestions = HABIT_SUGGESTIONS.map((sug) => ({ ...sug, name: t(sug.name) })).filter((sug) => !existing.has(sug.name.toLowerCase()))
   const newIconKey = newIcon ?? suggestIcon(newHabit)
   const NewIcon = HABIT_ICONS[newIconKey].icon
   const todayKey = toKey(today)
@@ -63,7 +64,7 @@ export default function HabitTracker({ weekStart, today, habits, setHabits, log,
       const { [habit.id]: _, ...rest } = l
       return rest
     })
-    onDeleted(`„${habit.name}“ gelöscht`, () => {
+    onDeleted(t('„{name}“ gelöscht', { name: t(habit.name) }), () => {
       setHabits((list) => {
         const next = [...list]
         next.splice(index, 0, habit)
@@ -86,13 +87,13 @@ export default function HabitTracker({ weekStart, today, habits, setHabits, log,
 
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-3xl bg-surface p-4">
-          <p className="text-subhead text-label-2">Heute erledigt</p>
+          <p className="text-subhead text-label-2">{t('Heute erledigt')}</p>
           <p className="text-title-2 font-bold tabular-nums">
-            {doneToday} <span className="font-semibold text-label-2">von {habits.length}</span>
+            {doneToday} <span className="font-semibold text-label-2">{t('von {n}', { n: habits.length })}</span>
           </p>
         </div>
         <div className="rounded-3xl bg-surface p-4">
-          <p className="text-subhead text-label-2">Perfekte Tage</p>
+          <p className="text-subhead text-label-2">{t('Perfekte Tage')}</p>
           <p className="text-title-2 font-bold tabular-nums">{days(perfectStreak)}</p>
         </div>
       </div>
@@ -112,7 +113,7 @@ export default function HabitTracker({ weekStart, today, habits, setHabits, log,
         </div>
 
         {habits.length === 0 ? (
-          <p className="py-6 text-center text-subhead text-label-2">Noch keine Habits. Leg unten deine erste Routine an.</p>
+          <p className="py-6 text-center text-subhead text-label-2">{t('Noch keine Habits. Leg unten deine erste Routine an.')}</p>
         ) : (
           <ul className="mt-2 divide-y divide-separator">
             {habits.map((h) => {
@@ -124,7 +125,7 @@ export default function HabitTracker({ weekStart, today, habits, setHabits, log,
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setIconPickerFor(picking ? null : h.id)}
-                      aria-label={`Symbol für ${h.name} ändern`}
+                      aria-label={t('Symbol für {name} ändern', { name: t(h.name) })}
                       aria-expanded={picking}
                       className="-ml-1 grid size-11 shrink-0 place-items-center rounded-full"
                     >
@@ -132,19 +133,19 @@ export default function HabitTracker({ weekStart, today, habits, setHabits, log,
                         <Icon className="size-5" aria-hidden />
                       </span>
                     </button>
-                    <p className="min-w-0 flex-1 text-headline font-semibold [overflow-wrap:anywhere]">{h.name}</p>
+                    <p className="min-w-0 flex-1 text-headline font-semibold [overflow-wrap:anywhere]">{t(h.name)}</p>
                     <span
                       className={`inline-flex items-center gap-1 text-subhead tabular-nums ${
                         streak > 0 ? 'font-semibold text-label' : 'text-label-2'
                       }`}
-                      aria-label={`Serie: ${days(streak)} in Folge`}
+                      aria-label={t('Serie: {days} in Folge', { days: days(streak) })}
                     >
                       <Flame className="size-4" aria-hidden />
                       {days(streak)}
                     </span>
                     <button
                       onClick={() => removeHabit(h)}
-                      aria-label={`${h.name} löschen`}
+                      aria-label={t('{name} löschen', { name: t(h.name) })}
                       className="-mr-2 grid size-11 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label"
                     >
                       <Trash2 className="size-[18px]" />
@@ -153,7 +154,7 @@ export default function HabitTracker({ weekStart, today, habits, setHabits, log,
 
                   {picking && (
                     <IconPicker
-                      label={`Symbol für ${h.name}`}
+                      label={t('Symbol für {name}', { name: t(h.name) })}
                       value={iconKeyOf(h)}
                       onChange={(icon) => setIcon(h.id, icon)}
                       className="mt-2 mb-3"
@@ -171,7 +172,7 @@ export default function HabitTracker({ weekStart, today, habits, setHabits, log,
                           <button
                             role="checkbox"
                             aria-checked={done}
-                            aria-label={`${h.name}, ${WEEKDAYS_LONG[i]} ${fmtDate(d)}`}
+                            aria-label={`${t(h.name)}, ${WEEKDAYS_LONG[i]} ${fmtDate(d)}`}
                             onClick={() => toggle(h.id, key)}
                             disabled={future}
                             className={`grid aspect-square w-full max-w-11 place-items-center rounded-full border-2 transition-colors ${
@@ -206,33 +207,33 @@ export default function HabitTracker({ weekStart, today, habits, setHabits, log,
             <NewIcon className="size-5" />
           </span>
           <label className="sr-only" htmlFor="new-habit">
-            Neue Routine
+            {t('Neue Routine')}
           </label>
           <input
             id="new-habit"
             value={newHabit}
             onChange={(e) => setNewHabit(e.target.value)}
             onFocus={() => setAdding(true)}
-            placeholder="Neue Routine"
+            placeholder={t('Neue Routine')}
             enterKeyHint="done"
             className="min-w-0 flex-1 rounded-xl border border-separator bg-bg px-3 py-2.5 text-body outline-none focus:border-label"
           />
           <button
             type="submit"
             disabled={!newHabit.trim()}
-            aria-label="Routine hinzufügen"
+            aria-label={t('Routine hinzufügen')}
             className="grid size-11 shrink-0 place-items-center rounded-full bg-label text-on-label hover:opacity-85 disabled:opacity-30"
           >
             <Plus className="size-5" />
           </button>
           </div>
           {newHabit.trim() ? (
-            <IconPicker label="Symbol für die neue Routine" value={newIconKey} onChange={setNewIcon} className="mt-3" />
+            <IconPicker label={t('Symbol für die neue Routine')} value={newIconKey} onChange={setNewIcon} className="mt-3" />
           ) : (
             adding &&
             suggestions.length > 0 && (
               <div className="mt-3">
-                <p className="text-footnote text-label-2">Vorschläge</p>
+                <p className="text-footnote text-label-2">{t('Vorschläge')}</p>
                 <ul className="mt-1.5 flex flex-wrap gap-2">
                   {suggestions.map((sug) => {
                     const Icon = HABIT_ICONS[sug.icon].icon
@@ -243,7 +244,7 @@ export default function HabitTracker({ weekStart, today, habits, setHabits, log,
                           // Fokus im Eingabefeld lassen, damit die Vorschläge offen bleiben
                           onPointerDown={(e) => e.preventDefault()}
                           onClick={() => addSuggestion(sug)}
-                          aria-label={`${sug.name} hinzufügen`}
+                          aria-label={t('{name} hinzufügen', { name: sug.name })}
                           className="inline-flex h-11 items-center gap-2 rounded-full bg-fill pr-4 pl-3 text-subhead font-semibold hover:opacity-80"
                         >
                           <Icon className="size-[18px]" aria-hidden />

@@ -13,8 +13,9 @@ import {
   sessionKcal,
   totals,
 } from '../lib/nutrition'
+import { locale, t } from '../lib/i18n'
 
-const fmt = (v) => Math.round(v).toLocaleString('de-AT')
+const fmt = (v) => Math.round(v).toLocaleString(locale())
 
 export default function FoodTracker({ today, profile, food, setFood, favorites, setFavorites, sessionsFor, onDeleted, openSettings }) {
   const [day, setDay] = useState(today)
@@ -47,7 +48,7 @@ export default function FoodTracker({ today, profile, food, setFood, favorites, 
       else delete next[dateKey]
       return next
     })
-    onDeleted(`„${entry.name}“ gelöscht`, () =>
+    onDeleted(t('„{name}“ gelöscht', { name: entry.name }), () =>
       setFood((all) => {
         const list = [...(all[dateKey] ?? [])]
         list.splice(index, 0, entry)
@@ -57,22 +58,22 @@ export default function FoodTracker({ today, profile, food, setFood, favorites, 
   }
 
   const dayLabel = isToday
-    ? 'Heute'
+    ? t('Heute')
     : dateKey === toKey(addDays(today, -1))
-      ? 'Gestern'
+      ? t('Gestern')
       : dateKey === toKey(addDays(today, 1))
-        ? 'Morgen'
-        : day.toLocaleDateString('de-AT', { weekday: 'long' })
+        ? t('Morgen')
+        : day.toLocaleDateString(locale(), { weekday: 'long' })
 
   return (
     <div className="space-y-8">
       {/* Tag wählen */}
-      <nav aria-label="Tag wählen" className="flex items-center justify-between gap-2">
+      <nav aria-label={t('Tag wählen')} className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1">
-          <button onClick={() => setDay(addDays(day, -1))} aria-label="Vorheriger Tag" className="grid size-11 place-items-center rounded-full bg-surface hover:bg-fill">
+          <button onClick={() => setDay(addDays(day, -1))} aria-label={t('Vorheriger Tag')} className="grid size-11 place-items-center rounded-full bg-surface hover:bg-fill">
             <ChevronLeft className="size-5" />
           </button>
-          <button onClick={() => setDay(addDays(day, 1))} aria-label="Nächster Tag" className="grid size-11 place-items-center rounded-full bg-surface hover:bg-fill">
+          <button onClick={() => setDay(addDays(day, 1))} aria-label={t('Nächster Tag')} className="grid size-11 place-items-center rounded-full bg-surface hover:bg-fill">
             <ChevronRight className="size-5" />
           </button>
           <p className="ml-2" aria-live="polite">
@@ -82,7 +83,7 @@ export default function FoodTracker({ today, profile, food, setFood, favorites, 
         </div>
         {!isToday && (
           <button onClick={() => setDay(today)} className="h-11 rounded-full bg-surface px-4 text-subhead font-semibold hover:bg-fill">
-            Heute
+            {t('Heute')}
           </button>
         )}
       </nav>
@@ -93,11 +94,11 @@ export default function FoodTracker({ today, profile, food, setFood, favorites, 
             <UserRound className="size-6" />
           </span>
           <div className="min-w-0 flex-1 basis-56">
-            <p className="text-headline font-semibold">Profil ausfüllen</p>
-            <p className="text-subhead text-label-2">Mit Gewicht, Größe und Alter berechnet LockedIn dein Tagesziel und die Verpflegung fürs Training.</p>
+            <p className="text-headline font-semibold">{t('Profil ausfüllen')}</p>
+            <p className="text-subhead text-label-2">{t('Mit Gewicht, Größe und Alter berechnet LockedIn dein Tagesziel und die Verpflegung fürs Training.')}</p>
           </div>
           <button onClick={openSettings} className="h-11 w-full rounded-full bg-label px-5 text-headline font-semibold text-on-label hover:opacity-85 sm:w-auto">
-            Zum Profil
+            {t('Zum Profil')}
           </button>
         </div>
       )}
@@ -160,10 +161,10 @@ function Targets({ target, eaten }) {
   return (
     <section aria-labelledby="targets-title" className="rounded-3xl bg-surface p-5">
       <h2 id="targets-title" className="text-subhead text-label-2">
-        Kalorien
+        {t('Kalorien')}
       </h2>
       <p className="mt-0.5 text-title-2 font-bold tabular-nums">
-        {fmt(eaten.kcal)} {target && <span className="font-semibold text-label-2">von {fmt(target.kcal)} kcal</span>}
+        {fmt(eaten.kcal)} {target && <span className="font-semibold text-label-2">{t('von {n} kcal', { n: fmt(target.kcal) })}</span>}
         {!target && <span className="font-semibold text-label-2">kcal</span>}
       </p>
       {target && (
@@ -172,15 +173,15 @@ function Targets({ target, eaten }) {
             <div className="h-full rounded-full bg-label transition-[width] duration-500" style={{ width: `${Math.min(100, (eaten.kcal / target.kcal) * 100)}%` }} />
           </div>
           <p className="mt-2 text-footnote text-label-2">
-            {left >= 0 ? `Noch ${fmt(left)} kcal` : `${fmt(-left)} kcal über dem Ziel`} · Grundbedarf {fmt(target.base)}
-            {target.trainingKcal > 0 && ` + Training ≈ ${fmt(target.trainingKcal)}`} kcal
+            {left >= 0 ? t('Noch {n} kcal', { n: fmt(left) }) : t('{n} kcal über dem Ziel', { n: fmt(-left) })} · {t('Grundbedarf')} {fmt(target.base)}
+            {target.trainingKcal > 0 && ` + ${t('Training')} ≈ ${fmt(target.trainingKcal)}`} kcal
           </p>
         </>
       )}
       <div className="mt-5 space-y-3">
-        <Bar label="Protein" value={eaten.protein} goal={target?.protein} unit="g" />
-        <Bar label="Kohlenhydrate" value={eaten.carbs} goal={target?.carbs} unit="g" />
-        <Bar label="Fett" value={eaten.fat} goal={target?.fat} unit="g" />
+        <Bar label={t('Protein')} value={eaten.protein} goal={target?.protein} unit="g" />
+        <Bar label={t('Kohlenhydrate')} value={eaten.carbs} goal={target?.carbs} unit="g" />
+        <Bar label={t('Fett')} value={eaten.fat} goal={target?.fat} unit="g" />
       </div>
     </section>
   )
@@ -194,13 +195,13 @@ function Meals({ entries, onAdd, onRemove }) {
     <section aria-labelledby="meals-title" className="space-y-4">
       <div className="flex items-end justify-between gap-3 px-1">
         <h2 id="meals-title" className="text-title-2 font-bold">
-          Mahlzeiten
+          {t('Mahlzeiten')}
         </h2>
         <button
           onClick={() => onAdd(mealForNow())}
           className="inline-flex h-11 items-center gap-1.5 rounded-full bg-label px-4 text-subhead font-semibold text-on-label hover:opacity-85 active:opacity-70"
         >
-          <Plus className="size-5" /> Eintrag
+          <Plus className="size-5" /> {t('Eintrag')}
         </button>
       </div>
       <ol className="overflow-hidden rounded-3xl bg-surface">
@@ -216,14 +217,14 @@ function Meals({ entries, onAdd, onRemove }) {
                 </h3>
                 <button
                   onClick={() => onAdd(meal)}
-                  aria-label={`${MEALS[meal]} hinzufügen`}
+                  aria-label={t('{name} hinzufügen', { name: MEALS[meal] })}
                   className="grid size-11 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label"
                 >
                   <Plus className="size-5" />
                 </button>
               </div>
               {list.length === 0 ? (
-                <p className="pb-4 pl-5 text-subhead text-label-2">Noch nichts eingetragen</p>
+                <p className="pb-4 pl-5 text-subhead text-label-2">{t('Noch nichts eingetragen')}</p>
               ) : (
                 <ul className="pb-2">
                   {list.map((e) => (
@@ -231,13 +232,13 @@ function Meals({ entries, onAdd, onRemove }) {
                       <div className="min-w-0 flex-1 py-1.5">
                         <p className="text-body">{e.name}</p>
                         <p className="text-footnote tabular-nums text-label-2">
-                          {e.grams ? `${fmt(e.grams)} g · ` : ''}P {fmt(e.protein || 0)} g · KH {fmt(e.carbs || 0)} g · F {fmt(e.fat || 0)} g
+                          {e.grams ? `${fmt(e.grams)} g · ` : ''}{t('P')} {fmt(e.protein || 0)} g · {t('KH')} {fmt(e.carbs || 0)} g · {t('F')} {fmt(e.fat || 0)} g
                         </p>
                       </div>
                       <span className="text-subhead font-semibold tabular-nums">{fmt(e.kcal)} kcal</span>
                       <button
                         onClick={() => onRemove(e)}
-                        aria-label={`${e.name} löschen`}
+                        aria-label={t('{name} löschen', { name: e.name })}
                         className="grid size-11 shrink-0 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label"
                       >
                         <Trash2 className="size-[18px]" />
@@ -260,21 +261,21 @@ function FuelPlanner({ sessions, profile, target }) {
   return (
     <section aria-labelledby="fuel-title" className="space-y-4">
       <h2 id="fuel-title" className="px-1 text-title-2 font-bold">
-        Training & Verpflegung
+        {t('Training & Verpflegung')}
       </h2>
       {sessions.length === 0 ? (
         <div className="rounded-3xl bg-surface p-5 text-subhead text-label-2">
-          Kein Training an diesem Tag.
-          {target && ` Ruhetag: Kohlenhydrate etwas niedriger (${target.carbsPerKg.toLocaleString('de-AT')} g pro kg), Protein gleich hoch.`}
+          {t('Kein Training an diesem Tag.')}
+          {target && ` ${t('Ruhetag: Kohlenhydrate etwas niedriger ({n} g pro kg), Protein gleich hoch.', { n: target.carbsPerKg.toLocaleString(locale()) })}`}
         </div>
       ) : !profile ? (
-        <div className="rounded-3xl bg-surface p-5 text-subhead text-label-2">Mit deinem Gewicht im Profil siehst du hier, was du vor, während und nach dem Training essen und trinken solltest.</div>
+        <div className="rounded-3xl bg-surface p-5 text-subhead text-label-2">{t('Mit deinem Gewicht im Profil siehst du hier, was du vor, während und nach dem Training essen und trinken solltest.')}</div>
       ) : (
         sessions.map((s) => <FuelCard key={s.id} session={s} weight={profile.weight} />)
       )}
       {profile && sessions.length > 0 && (
         <p className="px-1 text-footnote text-label-2">
-          Richtwerte aus der Sporternährung, berechnet für {profile.weight} kg. Bei Hitze mehr trinken. Neue Produkte nicht am Wettkampftag ausprobieren.
+          {t('Richtwerte aus der Sporternährung, berechnet für {n} kg. Bei Hitze mehr trinken. Neue Produkte nicht am Wettkampftag ausprobieren.', { n: profile.weight })}
         </p>
       )}
     </section>
@@ -293,30 +294,35 @@ function FuelCard({ session, weight }) {
         <p className="min-w-0 flex-1 text-headline font-semibold">{session.title}</p>
         <span className="text-footnote tabular-nums text-label-2">
           {start && `${start} · `}
-          {fmtDuration(session.duration)} · ≈ {sessionKcal(session, weight).toLocaleString('de-AT')} kcal
+          {fmtDuration(session.duration)} · ≈ {sessionKcal(session, weight).toLocaleString(locale())} kcal
         </span>
       </div>
 
       <ol className="mt-4 space-y-4">
-        <Phase icon={Utensils} title="Vorher" time={start && `ca. ${shiftTime(start, -150)}–${shiftTime(start, -90)}`}>
-          {plan.before.carbs} g Kohlenhydrate, {plan.before.fluid} ml trinken
+        <Phase icon={Utensils} title={t('Vorher')} time={start && t('ca. {from}–{to}', { from: shiftTime(start, -150), to: shiftTime(start, -90) })}>
+          {t('{carbs} g Kohlenhydrate, {fluid} ml trinken', { carbs: plan.before.carbs, fluid: plan.before.fluid })}
           <Hint>{plan.before.hint}</Hint>
         </Phase>
         {plan.during && (
-          <Phase icon={plan.during.carbs > 0 ? Zap : Droplets} title="Unterwegs" time={start && `ab ${shiftTime(start, 20)}`}>
+          <Phase icon={plan.during.carbs > 0 ? Zap : Droplets} title={t('Unterwegs')} time={start && t('ab {time}', { time: shiftTime(start, 20) })}>
             {plan.during.carbs > 0 ? (
               <>
-                {plan.during.carbsPerHour} g KH und {plan.during.fluidPerHour} ml pro Stunde, gesamt ≈ {plan.during.carbs} g ({plan.during.gels}{' '}
-                {plan.during.gels === 1 ? 'Gel' : 'Gels'} à 25 g oder Sportgetränk), {(plan.during.fluid / 1000).toLocaleString("de-AT")} l
+                {t(plan.during.gels === 1 ? '{perHour} g KH und {fluid} ml pro Stunde, gesamt ≈ {carbs} g ({gels} Gel à 25 g oder Sportgetränk)' : '{perHour} g KH und {fluid} ml pro Stunde, gesamt ≈ {carbs} g ({gels} Gels à 25 g oder Sportgetränk)', {
+                  perHour: plan.during.carbsPerHour,
+                  fluid: plan.during.fluidPerHour,
+                  carbs: plan.during.carbs,
+                  gels: plan.during.gels,
+                })}
+                , {(plan.during.fluid / 1000).toLocaleString(locale())} l
               </>
             ) : (
-              <>≈ {(plan.during.fluid / 1000).toLocaleString("de-AT")} l</>
+              <>≈ {(plan.during.fluid / 1000).toLocaleString(locale())} l</>
             )}
             <Hint>{plan.during.hint}</Hint>
           </Phase>
         )}
-        <Phase icon={Clock} title="Danach" time={start && `bis ${shiftTime(start, Number(session.duration) + 60)}`}>
-          {plan.after.carbs} g Kohlenhydrate + {plan.after.protein} g Protein
+        <Phase icon={Clock} title={t('Danach')} time={start && t('bis {time}', { time: shiftTime(start, Number(session.duration) + 60) })}>
+          {t('{carbs} g Kohlenhydrate + {protein} g Protein', { carbs: plan.after.carbs, protein: plan.after.protein })}
           <Hint>{plan.after.hint}</Hint>
         </Phase>
       </ol>
@@ -345,7 +351,7 @@ const Hint = ({ children }) => <span className="mt-0.5 block text-footnote text-
 
 /* ---------- Eintrag hinzufügen ---------- */
 
-const SHORT_MEALS = { breakfast: 'Früh', lunch: 'Mittag', dinner: 'Abend', snack: 'Snack', training: 'Training' }
+const SHORT_MEALS = { breakfast: 'Früh', lunch: 'Mittag', dinner: 'Abend', snack: 'Snack', training: 'Training' } // Übersetzung beim Anzeigen
 const GRAM_STEPS = [30, 50, 100, 150, 200, 250]
 
 function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAdd }) {
@@ -413,7 +419,7 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
 
   const field = 'mt-1 block w-full rounded-xl border border-separator bg-bg px-3 py-2.5 text-body text-label outline-none focus:border-label'
   const setM = (k) => (e) => setManual({ ...manual, [k]: e.target.value.replace(/[^\d.,]/g, '') })
-  const title = mode === 'amount' ? 'Menge' : mode === 'manual' ? 'Manuell eingeben' : 'Lebensmittel'
+  const title = mode === 'amount' ? t('Menge') : mode === 'manual' ? t('Manuell eingeben') : t('Lebensmittel')
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={onClose}>
@@ -428,11 +434,11 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
         <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b border-separator px-2 py-1">
           {mode === 'search' ? (
             <button type="button" onClick={onClose} className="h-11 justify-self-start rounded-full px-3 text-body hover:bg-fill">
-              Abbrechen
+              {t('Abbrechen')}
             </button>
           ) : (
             <button type="button" onClick={() => setMode('search')} className="inline-flex h-11 items-center justify-self-start rounded-full pr-3 pl-1 text-body hover:bg-fill">
-              <ChevronLeft className="size-5" aria-hidden /> Suche
+              <ChevronLeft className="size-5" aria-hidden /> {t('Suche')}
             </button>
           )}
           <h3 id="food-sheet-title" className="text-headline font-semibold">
@@ -442,13 +448,13 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
             <span />
           ) : (
             <button type="submit" disabled={!valid} className="h-11 justify-self-end rounded-full px-3 text-body font-semibold hover:bg-fill disabled:opacity-30">
-              Hinzufügen
+              {t('Hinzufügen')}
             </button>
           )}
         </div>
 
         <div className="shrink-0 space-y-3 px-5 pt-4">
-          <div role="radiogroup" aria-label="Mahlzeit" className="grid grid-cols-5 gap-1 rounded-2xl bg-fill p-1">
+          <div role="radiogroup" aria-label={t('Mahlzeit')} className="grid grid-cols-5 gap-1 rounded-2xl bg-fill p-1">
             {Object.keys(MEALS).map((m) => (
               <button
                 type="button"
@@ -459,20 +465,20 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
                 onClick={() => setMeal(m)}
                 className={`h-10 rounded-xl text-footnote font-semibold transition-colors ${meal === m ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label'}`}
               >
-                {SHORT_MEALS[m]}
+                {t(SHORT_MEALS[m])}
               </button>
             ))}
           </div>
           {mode === 'search' && (
             <label className="relative block">
-              <span className="sr-only">Lebensmittel suchen</span>
+              <span className="sr-only">{t('Lebensmittel suchen')}</span>
               <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-label-2" aria-hidden />
               <input
                 autoFocus
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Lebensmittel suchen, z. B. Haferflocken"
+                placeholder={t('Lebensmittel suchen, z. B. Haferflocken')}
                 enterKeyHint="search"
                 className="block h-11 w-full rounded-xl bg-fill pr-3 pl-10 text-body text-label outline-none placeholder:text-label-2 focus:ring-2 focus:ring-label"
               />
@@ -485,18 +491,18 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
             <div className="space-y-5">
               {query.trim().length >= 2 ? (
                 !db ? (
-                  <p className="py-6 text-center text-subhead text-label-2">{dbError ? 'LockedIn konnte die Lebensmittel-Datenbank nicht laden. Bist du online?' : 'Lade Datenbank …'}</p>
+                  <p className="py-6 text-center text-subhead text-label-2">{dbError ? t('LockedIn konnte die Lebensmittel-Datenbank nicht laden. Bist du online?') : t('Lade Datenbank …')}</p>
                 ) : results.length === 0 ? (
-                  <p className="py-6 text-center text-subhead text-label-2">Nichts gefunden. Probier ein anderes Wort oder gib die Werte manuell ein.</p>
+                  <p className="py-6 text-center text-subhead text-label-2">{t('Nichts gefunden. Probier ein anderes Wort oder gib die Werte manuell ein.')}</p>
                 ) : (
-                  <ul aria-label="Suchergebnisse" className="divide-y divide-separator overflow-hidden rounded-2xl bg-bg">
+                  <ul aria-label={t('Suchergebnisse')} className="divide-y divide-separator overflow-hidden rounded-2xl bg-bg">
                     {results.map((f) => (
                       <li key={f.name}>
                         <button type="button" onClick={() => pick(f)} className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left hover:bg-fill">
                           <span className="min-w-0 flex-1">
                             <span className="block text-body">{f.name}</span>
                             <span className="block text-footnote tabular-nums text-label-2">
-                              pro 100 g · P {fmt1(f.protein)} · KH {fmt1(f.carbs)} · F {fmt1(f.fat)}
+                              {t('pro 100 g')} · {t('P')} {fmt1(f.protein)} · {t('KH')} {fmt1(f.carbs)} · {t('F')} {fmt1(f.fat)}
                             </span>
                             {f.note && <span className="block truncate text-caption text-label-2">{f.note}</span>}
                           </span>
@@ -510,7 +516,7 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
                 <>
                   {favorites.length > 0 && (
                     <QuickList
-                      title="Favoriten"
+                      title={t('Favoriten')}
                       items={favorites}
                       icon={Star}
                       onPick={(f) => onAdd({ name: f.name, ...(f.grams ? { grams: f.grams } : {}), kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat, meal })}
@@ -519,20 +525,20 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
                   )}
                   {recent.length > 0 && (
                     <QuickList
-                      title="Zuletzt gegessen"
+                      title={t('Zuletzt gegessen')}
                       items={recent}
                       icon={History}
                       onPick={(r) => (r.grams ? pick(per100Of(r), r.grams) : onAdd({ name: r.name, kcal: r.kcal, protein: r.protein, carbs: r.carbs, fat: r.fat, meal }))}
                     />
                   )}
                   {favorites.length === 0 && recent.length === 0 && (
-                    <p className="py-4 text-center text-subhead text-label-2">Über 7.000 Lebensmittel mit Nährwerten pro 100 g.</p>
+                    <p className="py-4 text-center text-subhead text-label-2">{t('Über 7.000 Lebensmittel mit Nährwerten pro 100 g.')}</p>
                   )}
                 </>
               )}
 
               <button type="button" onClick={() => setMode('manual')} className="h-11 w-full rounded-2xl bg-fill text-body font-semibold hover:opacity-80">
-                Manuell eingeben
+                {t('Manuell eingeben')}
               </button>
               {db && <p className="text-caption text-label-2">{db.attribution}</p>}
             </div>
@@ -543,11 +549,11 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
               <div>
                 <p className="text-headline font-semibold">{picked.name}</p>
                 <p className="text-footnote tabular-nums text-label-2">
-                  pro 100 g: {picked.kcal} kcal · P {fmt1(picked.protein)} · KH {fmt1(picked.carbs)} · F {fmt1(picked.fat)}
+                  {t('pro 100 g')}: {picked.kcal} kcal · {t('P')} {fmt1(picked.protein)} · {t('KH')} {fmt1(picked.carbs)} · {t('F')} {fmt1(picked.fat)}
                 </p>
               </div>
               <label className="flex items-center justify-between gap-3 text-subhead text-label-2">
-                Menge
+                {t('Menge')}
                 <span className="flex items-center gap-2">
                   <input
                     autoFocus
@@ -560,7 +566,7 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
                   g
                 </span>
               </label>
-              <div className="flex flex-wrap gap-2" aria-label="Menge schnell wählen">
+              <div className="flex flex-wrap gap-2" aria-label={t('Menge schnell wählen')}>
                 {GRAM_STEPS.map((step) => (
                   <button
                     type="button"
@@ -575,9 +581,9 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
               <dl className="grid grid-cols-4 gap-2 rounded-2xl bg-bg p-3 text-center">
                 {[
                   ['kcal', fmt(picks.kcal)],
-                  ['Protein', `${fmt1(picks.protein)} g`],
-                  ['KH', `${fmt1(picks.carbs)} g`],
-                  ['Fett', `${fmt1(picks.fat)} g`],
+                  [t('Protein'), `${fmt1(picks.protein)} g`],
+                  [t('KH'), `${fmt1(picks.carbs)} g`],
+                  [t('Fett'), `${fmt1(picks.fat)} g`],
                 ].map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-footnote text-label-2">{label}</dt>
@@ -585,15 +591,15 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
                   </div>
                 ))}
               </dl>
-              <FavoriteToggle checked={favorite} onChange={setFavorite} hint="mit dieser Menge" />
+              <FavoriteToggle checked={favorite} onChange={setFavorite} hint={t('mit dieser Menge')} />
             </div>
           )}
 
           {mode === 'manual' && (
             <div className="space-y-5">
               <label className="block text-subhead text-label-2">
-                Was hast du gegessen?
-                <input autoFocus value={manual.name} onChange={(e) => setManual({ ...manual, name: e.target.value })} placeholder="z. B. Pizza Margherita" className={field} />
+                {t('Was hast du gegessen?')}
+                <input autoFocus value={manual.name} onChange={(e) => setManual({ ...manual, name: e.target.value })} placeholder={t('z. B. {name}', { name: 'Pizza Margherita' })} className={field} />
               </label>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <label className="block text-subhead text-label-2">
@@ -601,19 +607,19 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
                   <input inputMode="decimal" value={manual.kcal} onChange={setM('kcal')} placeholder={autoKcal ? `≈ ${autoKcal}` : '0'} className={field} />
                 </label>
                 <label className="block text-subhead text-label-2">
-                  Protein g
+                  {t('Protein')} g
                   <input inputMode="decimal" value={manual.protein} onChange={setM('protein')} placeholder="0" className={field} />
                 </label>
                 <label className="block text-subhead text-label-2">
-                  KH g
+                  {t('KH')} g
                   <input inputMode="decimal" value={manual.carbs} onChange={setM('carbs')} placeholder="0" className={field} />
                 </label>
                 <label className="block text-subhead text-label-2">
-                  Fett g
+                  {t('Fett')} g
                   <input inputMode="decimal" value={manual.fat} onChange={setM('fat')} placeholder="0" className={field} />
                 </label>
               </div>
-              <p className="text-footnote text-label-2">Ohne kcal-Angabe rechnet LockedIn die kcal aus den Makros.</p>
+              <p className="text-footnote text-label-2">{t('Ohne kcal-Angabe rechnet LockedIn die kcal aus den Makros.')}</p>
               <FavoriteToggle checked={favorite} onChange={setFavorite} />
             </div>
           )}
@@ -623,7 +629,7 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
   )
 }
 
-const fmt1 = (v) => (Math.round(v * 10) / 10).toLocaleString('de-AT')
+const fmt1 = (v) => (Math.round(v * 10) / 10).toLocaleString(locale())
 
 /** Werte pro 100 g aus einem Eintrag mit Grammangabe zurückrechnen */
 const per100Of = (e) => {
@@ -646,7 +652,7 @@ function QuickList({ title, items, icon: Icon, onPick, onRemove }) {
                   {f.grams ? <span className="text-label-2"> · {fmt(f.grams)} g</span> : null}
                 </span>
                 <span className="block text-footnote tabular-nums text-label-2">
-                  {fmt(f.kcal)} kcal · P {fmt(f.protein)} · KH {fmt(f.carbs)} · F {fmt(f.fat)}
+                  {fmt(f.kcal)} kcal · {t('P')} {fmt(f.protein)} · {t('KH')} {fmt(f.carbs)} · {t('F')} {fmt(f.fat)}
                 </span>
               </span>
               <Plus className="size-5 shrink-0 text-label-2" aria-hidden />
@@ -655,7 +661,7 @@ function QuickList({ title, items, icon: Icon, onPick, onRemove }) {
               <button
                 type="button"
                 onClick={() => onRemove(f)}
-                aria-label={`Favorit ${f.name} entfernen`}
+                aria-label={t('Favorit {name} entfernen', { name: f.name })}
                 className="grid size-11 shrink-0 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label"
               >
                 <Trash2 className="size-4" />
@@ -673,7 +679,7 @@ function FavoriteToggle({ checked, onChange, hint }) {
     <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-bg px-4 py-2">
       <Star className="size-5 shrink-0 text-label-2" aria-hidden />
       <span className="flex-1 text-body">
-        Als Favorit speichern{hint && <span className="text-footnote text-label-2"> ({hint})</span>}
+        {t('Als Favorit speichern')}{hint && <span className="text-footnote text-label-2"> ({hint})</span>}
       </span>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-5 accent-[var(--color-label)]" />
     </label>

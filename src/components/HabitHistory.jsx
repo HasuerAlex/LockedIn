@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Table2, BarChart3, ChevronRight, X, LineChart as LineIcon, CalendarDays } from 'lucide-react'
+import { Table2, BarChart3, LineChart as LineIcon, CalendarDays } from 'lucide-react'
 import { addDays, mondayOf, toKey } from '../lib/utils'
+import { locale, t, translatedList } from '../lib/i18n'
 
 /*
  * Habit-Verlauf: Kalender-Heatmap (ein Feld pro Tag, Spalten = Wochen, Zeilen = Mo–So)
@@ -9,15 +10,15 @@ import { addDays, mondayOf, toKey } from '../lib/utils'
  */
 
 const PERIODS = {
-  month: { label: 'Monat', weeks: 5, bucket: 'week' },
-  half: { label: '6 Monate', weeks: 26, bucket: 'month' },
-  year: { label: 'Jahr', weeks: 53, bucket: 'month' },
+  month: { get label() { return t('Monat') }, weeks: 5, bucket: 'week' },
+  half: { get label() { return t('6 Monate') }, weeks: 26, bucket: 'month' },
+  year: { get label() { return t('Jahr') }, weeks: 53, bucket: 'month' },
 }
-const DAY_LABELS = ['Mo', '', 'Mi', '', 'Fr', '', 'So']
+const DAY_LABELS = translatedList(['Mo', '', 'Mi', '', 'Fr', '', 'So'])
 const HEAT = ['var(--color-heat-0)', 'var(--color-heat-1)', 'var(--color-heat-2)', 'var(--color-heat-3)', 'var(--color-heat-4)']
-const pct = (v) => `${Math.round(v * 100)} %`
-const fmtDay = (d) => d.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
-const fmtMonth = (d, long) => d.toLocaleDateString('de-AT', { month: long ? 'long' : 'short' })
+const pct = (v) => (locale() === 'en-GB' ? `${Math.round(v * 100)}%` : `${Math.round(v * 100)} %`)
+const fmtDay = (d) => d.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+const fmtMonth = (d, long) => d.toLocaleDateString(locale(), { month: long ? 'long' : 'short' })
 
 export function HabitHistory({ today, habits, log }) {
   const [period, setPeriod] = useState('month')
@@ -78,7 +79,7 @@ export function HabitHistory({ today, habits, log }) {
   const lines = useMemo(() => lineData(period, today, habits, log, lineMode), [period, today, habits, log, lineMode])
 
   const level = (d) => (d.future || d.total === 0 ? null : single ? (d.done ? 4 : 0) : d.done === 0 ? 0 : Math.max(1, Math.ceil(d.share * 4)))
-  const habitName = single ? selected[0]?.name : 'alle Habits'
+  const habitName = single ? t(selected[0]?.name ?? '') : t('alle Habits')
 
   if (habits.length === 0) return null
 
@@ -87,7 +88,7 @@ export function HabitHistory({ today, habits, log }) {
 
       {/* Filter in einer Zeile über dem Diagramm */}
       <div className="flex flex-wrap items-center gap-2">
-        <div role="radiogroup" aria-label="Zeitraum" className="inline-flex gap-1 rounded-2xl bg-fill p-1">
+        <div role="radiogroup" aria-label={t('Zeitraum')} className="inline-flex gap-1 rounded-2xl bg-fill p-1">
           {Object.entries(PERIODS).map(([key, p]) => (
             <button
               key={key}
@@ -100,10 +101,10 @@ export function HabitHistory({ today, habits, log }) {
             </button>
           ))}
         </div>
-        <div role="radiogroup" aria-label="Darstellung" className="inline-flex gap-1 rounded-2xl bg-fill p-1">
+        <div role="radiogroup" aria-label={t('Darstellung')} className="inline-flex gap-1 rounded-2xl bg-fill p-1">
           {[
-            ['calendar', 'Kalender', CalendarDays],
-            ['line', 'Linie', LineIcon],
+            ['calendar', t('Kalender'), CalendarDays],
+            ['line', t('Linie'), LineIcon],
           ].map(([key, label, Icon]) => (
             <button
               key={key}
@@ -118,10 +119,10 @@ export function HabitHistory({ today, habits, log }) {
           ))}
         </div>
         {view === 'line' ? (
-          <div role="radiogroup" aria-label="Linien" className="inline-flex gap-1 rounded-2xl bg-fill p-1">
+          <div role="radiogroup" aria-label={t('Linien')} className="inline-flex gap-1 rounded-2xl bg-fill p-1">
             {[
-              ['all', 'Ein Strich'],
-              ['each', 'Je Habit'],
+              ['all', t('Ein Strich')],
+              ['each', t('Je Habit')],
             ].map(([key, label]) => (
               <button
                 key={key}
@@ -142,10 +143,10 @@ export function HabitHistory({ today, habits, log }) {
             onChange={(e) => setHabitId(e.target.value)}
             className="h-11 max-w-56 rounded-2xl bg-fill px-3 text-subhead font-semibold text-label outline-none focus:ring-2 focus:ring-label"
           >
-            <option value="all">Alle Habits</option>
+            <option value="all">{t('Alle Habits')}</option>
             {habits.map((h) => (
               <option key={h.id} value={h.id}>
-                {h.name}
+                {t(h.name)}
               </option>
             ))}
           </select>
@@ -156,17 +157,17 @@ export function HabitHistory({ today, habits, log }) {
       <div className="rounded-3xl bg-surface p-5">
         {/* Kennzahlen */}
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat label={single ? 'Erledigt' : 'Alle geschafft'}>
-            {data.fullDays} <span className="text-label-2">von {data.pastDays} Tagen</span>
+          <Stat label={single ? t('Erledigt') : t('Alle geschafft')}>
+            {data.fullDays} <span className="text-label-2">{t('von {n} Tagen', { n: data.pastDays })}</span>
           </Stat>
-          <Stat label="Quote">{data.total ? pct(data.done / data.total) : '–'}</Stat>
-          <Stat label="Aktuelle Serie">{data.current} {data.current === 1 ? 'Tag' : 'Tage'}</Stat>
-          <Stat label="Längste Serie">{data.longest} {data.longest === 1 ? 'Tag' : 'Tage'}</Stat>
+          <Stat label={t('Quote')}>{data.total ? pct(data.done / data.total) : '–'}</Stat>
+          <Stat label={t('Aktuelle Serie')}>{data.current === 1 ? t('1 Tag') : t('{n} Tage', { n: data.current })}</Stat>
+          <Stat label={t('Längste Serie')}>{data.longest === 1 ? t('1 Tag') : t('{n} Tage', { n: data.longest })}</Stat>
         </dl>
 
         <div className="mt-5 flex items-center justify-between gap-3">
           <h3 className="text-footnote font-semibold text-label-2">
-            {view === 'line' ? `${lines.caption}: ${lineMode === 'all' ? 'alle Habits zusammen' : 'je Habit'}` : `Pro Tag: ${habitName}`}
+            {view === 'line' ? `${lines.caption}: ${lineMode === 'all' ? t('alle Habits zusammen') : t('je Habit')}` : t('Pro Tag: {name}', { name: habitName })}
           </h3>
           <button
             onClick={() => setShowTable(!showTable)}
@@ -174,7 +175,7 @@ export function HabitHistory({ today, habits, log }) {
             className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-footnote font-semibold text-label-2 hover:bg-fill hover:text-label"
           >
             {showTable ? <BarChart3 className="size-4" aria-hidden /> : <Table2 className="size-4" aria-hidden />}
-            {showTable ? 'Diagramm' : 'Tabelle'}
+            {showTable ? t('Diagramm') : t('Tabelle')}
           </button>
         </div>
 
@@ -186,7 +187,7 @@ export function HabitHistory({ today, habits, log }) {
           <>
             <Heatmap days={data.days} weeks={data.weeks} level={level} single={single} period={period} />
             <Legend single={single} />
-            <h3 className="mt-6 text-footnote font-semibold text-label-2">Quote pro {PERIODS[period].bucket === 'week' ? 'Woche' : 'Monat'}</h3>
+            <h3 className="mt-6 text-footnote font-semibold text-label-2">{PERIODS[period].bucket === 'week' ? t('Quote pro Woche') : t('Quote pro Monat')}</h3>
             <Bars buckets={data.buckets} bucket={PERIODS[period].bucket} />
           </>
         )}
@@ -291,14 +292,14 @@ function Heatmap({ days, weeks, level, single, period }) {
           {/* Tage */}
           <div
             role="img"
-            aria-label={`Kalender: jeder Tag als Feld, dunkler = ${single ? 'erledigt' : 'mehr Habits erledigt'}. Zahlen in der Tabellenansicht.`}
+            aria-label={single ? t('Kalender: jeder Tag als Feld, dunkler = erledigt. Zahlen in der Tabellenansicht.') : t('Kalender: jeder Tag als Feld, dunkler = mehr Habits erledigt. Zahlen in der Tabellenansicht.')}
             className="grid grid-flow-col"
             style={{ gridTemplateRows: `repeat(7, ${cell}px)`, gridAutoColumns: `${cell}px`, gap }}
           >
             {days.map((d) => {
               const lv = level(d)
               if (lv === null) return <span key={d.key} />
-              const value = single ? (d.done ? 'Erledigt' : 'Nicht erledigt') : `${d.done} von ${d.total} erledigt`
+              const value = single ? (d.done ? t('Erledigt') : t('Nicht erledigt')) : t('{n} von {total} erledigt', { n: d.done, total: d.total })
               return (
                 <span
                   key={d.key}
@@ -322,16 +323,16 @@ function Legend({ single }) {
     <div className="mt-2 flex items-center gap-1.5 text-caption text-label-2" aria-hidden>
       {single ? (
         <>
-          <span className="size-3 rounded-[3px]" style={{ background: HEAT[4] }} /> erledigt
-          <span className="ml-3 size-3 rounded-[3px]" style={{ background: HEAT[0] }} /> nicht erledigt
+          <span className="size-3 rounded-[3px]" style={{ background: HEAT[4] }} /> {t('erledigt')}
+          <span className="ml-3 size-3 rounded-[3px]" style={{ background: HEAT[0] }} /> {t('nicht erledigt')}
         </>
       ) : (
         <>
-          keine
+          {t('keine')}
           {HEAT.map((c, i) => (
             <span key={i} className="size-3 rounded-[3px]" style={{ background: c }} />
           ))}
-          alle erledigt
+          {t('alle erledigt')}
         </>
       )}
     </div>
@@ -342,7 +343,7 @@ function Legend({ single }) {
 
 const bucketLabel = (b, bucket, long) =>
   bucket === 'week'
-    ? `${b.first.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' })}${long ? `–${b.last.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' })}` : ''}`
+    ? `${b.first.toLocaleDateString(locale(), { day: 'numeric', month: 'numeric' })}${long ? `–${b.last.toLocaleDateString(locale(), { day: 'numeric', month: 'numeric' })}` : ''}`
     : `${fmtMonth(b.first, long)}${long ? ` ${b.first.getFullYear()}` : ''}`
 
 function Bars({ buckets, bucket }) {
@@ -354,7 +355,7 @@ function Bars({ buckets, bucket }) {
         {/* Hilfslinien 50 % / 100 % */}
         {[0.5, 1].map((g) => (
           <div key={g} className="pointer-events-none absolute inset-x-0 border-t border-separator" style={{ bottom: g * h }} aria-hidden>
-            <span className="absolute -top-2 left-0 bg-surface pr-1 text-caption leading-none text-label-2">{g * 100} %</span>
+            <span className="absolute -top-2 left-0 bg-surface pr-1 text-caption leading-none text-label-2">{pct(g)}</span>
           </div>
         ))}
         {buckets.map((b, i) => {
@@ -400,9 +401,9 @@ function BucketTable({ buckets, bucket }) {
     <table className="mt-2 w-full text-subhead">
       <thead>
         <tr className="text-left text-footnote text-label-2">
-          <th className="py-1.5 font-semibold">{bucket === 'week' ? 'Woche' : 'Monat'}</th>
-          <th className="py-1.5 text-right font-semibold">Erledigt</th>
-          <th className="py-1.5 text-right font-semibold">Quote</th>
+          <th className="py-1.5 font-semibold">{bucket === 'week' ? t('Woche') : t('Monat')}</th>
+          <th className="py-1.5 text-right font-semibold">{t('Erledigt')}</th>
+          <th className="py-1.5 text-right font-semibold">{t('Quote')}</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-separator">
@@ -444,7 +445,7 @@ const PERIOD_DAYS = { month: 30, half: 182, year: 365 }
 
 function lineData(period, today, habits, log, mode) {
   const all = mode === 'all'
-  const groups = all ? [{ id: 'all', name: 'Alle Habits', habits }] : habits.slice(0, SERIES.length).map((h) => ({ id: h.id, name: h.name, habits: [h] }))
+  const groups = all ? [{ id: 'all', name: t('Alle Habits'), habits }] : habits.slice(0, SERIES.length).map((h) => ({ id: h.id, name: t(h.name), habits: [h] }))
   const days = PERIOD_DAYS[period]
   const done = (h, key) => Boolean(log[h.id]?.[key])
   // Serie am Tag vor dem Zeitraum, damit eine laufende Serie nicht bei 0 beginnt
@@ -466,7 +467,7 @@ function lineData(period, today, habits, log, mode) {
       label: fmtDay(date),
       values: all ? counts : [...streaks],
       details: groups.map((g, gi) =>
-        all ? `${counts[gi]} von ${g.habits.length} erledigt` : counts[gi] ? 'erledigt' : i === 0 ? 'noch offen' : 'verpasst',
+        all ? t('{n} von {total} erledigt', { n: counts[gi], total: g.habits.length }) : counts[gi] ? t('erledigt') : i === 0 ? t('noch offen') : t('verpasst'),
       ),
     })
   }
@@ -485,13 +486,13 @@ function lineData(period, today, habits, log, mode) {
     points,
     domain: [lo, hi],
     ticks,
-    caption: all ? 'Erledigte Habits pro Tag' : 'Serie in Tagen',
+    caption: all ? t('Erledigte Habits pro Tag') : t('Serie in Tagen'),
     perDay: true,
     capped: mode === 'each' && habits.length > SERIES.length,
   }
 }
 
-const signed = (v) => v.toLocaleString('de-AT')
+const signed = (v) => v.toLocaleString(locale())
 
 function LineChartView({ lines }) {
   const [boxRef, width] = useWidth()
@@ -529,7 +530,7 @@ function LineChartView({ lines }) {
     const isTick = short ? (points.length - 1 - i) % 7 === 0 : i === 0 || p.date.getMonth() !== points[i - 1].date.getMonth()
     if (!isTick) return
     if (ticks.length && x(i) - x(ticks.at(-1).i) < 40) return
-    ticks.push({ i, text: short ? p.date.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' }) : fmtMonth(p.date) })
+    ticks.push({ i, text: short ? p.date.toLocaleDateString(locale(), { day: 'numeric', month: 'numeric' }) : fmtMonth(p.date) })
   })
 
   const pickIndex = (clientX) => {
@@ -542,13 +543,13 @@ function LineChartView({ lines }) {
   const active = hover ?? null
   const tipLeft = active != null ? Math.max(70, Math.min(x(active), w - 70)) : 0
 
-  if (!points.length) return <p className="py-6 text-center text-subhead text-label-2">Noch keine Daten in diesem Zeitraum.</p>
+  if (!points.length) return <p className="py-6 text-center text-subhead text-label-2">{t('Noch keine Daten in diesem Zeitraum.')}</p>
 
   return (
     <div className="mt-2">
       {/* Legende (ab 2 Linien), Strich-Symbol wie die Linie */}
       {series.length > 1 && (
-        <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-footnote text-label-2" aria-label="Legende">
+        <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-footnote text-label-2" aria-label={t('Legende')}>
           {series.map((s) => (
             <li key={s.id} className="inline-flex items-center gap-1.5">
               <span className="h-0.5 w-4 rounded-full" style={{ background: s.color }} aria-hidden />
@@ -564,7 +565,7 @@ function LineChartView({ lines }) {
           className="block touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-label"
           role="img"
           tabIndex={0}
-          aria-label={`Liniendiagramm ${lines.caption}. Mit Pfeiltasten durch die Punkte gehen, Werte auch in der Tabelle.`}
+          aria-label={t('Liniendiagramm {caption}. Mit Pfeiltasten durch die Punkte gehen, Werte auch in der Tabelle.', { caption: lines.caption })}
           onPointerMove={(e) => pickIndex(e.clientX)}
           onPointerDown={(e) => pickIndex(e.clientX)}
           onFocus={() => setHover(last)}
@@ -636,7 +637,7 @@ function LineChartView({ lines }) {
           </div>
         )}
       </div>
-      {lines.capped && <p className="mt-2 text-footnote text-label-2">Es sind nur die ersten 8 Habits zu sehen, damit die Linien unterscheidbar bleiben.</p>}
+      {lines.capped && <p className="mt-2 text-footnote text-label-2">{t('Es sind nur die ersten 8 Habits zu sehen, damit die Linien unterscheidbar bleiben.')}</p>}
     </div>
   )
 }
@@ -647,7 +648,7 @@ function LineTable({ lines }) {
       <table className="w-full text-subhead">
         <thead>
           <tr className="text-left text-footnote text-label-2">
-            <th className="py-1.5 pr-3 font-semibold">{lines.perDay ? 'Tag' : 'Woche'}</th>
+            <th className="py-1.5 pr-3 font-semibold">{lines.perDay ? t('Tag') : t('Woche')}</th>
             {lines.series.map((s) => (
               <th key={s.id} className="py-1.5 pl-3 text-right font-semibold whitespace-nowrap">
                 {s.name}
@@ -659,7 +660,7 @@ function LineTable({ lines }) {
           {[...lines.points].reverse().map((p) => (
             <tr key={p.label}>
               <td className="py-1.5 pr-3 whitespace-nowrap">
-                {p.date.toLocaleDateString('de-AT', lines.perDay ? { weekday: 'short', day: 'numeric', month: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' })}
+                {p.date.toLocaleDateString(locale(), lines.perDay ? { weekday: 'short', day: 'numeric', month: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' })}
               </td>
               {p.values.map((v, i) => (
                 <td key={i} className="py-1.5 pl-3 text-right tabular-nums">
@@ -670,107 +671,6 @@ function LineTable({ lines }) {
           ))}
         </tbody>
       </table>
-    </div>
-  )
-}
-
-/* ---------- Kompakte Vorschau unter den Habits + Dialog mit dem vollen Diagramm ---------- */
-
-const PREVIEW_WEEKS = 12
-
-export default function HabitHistoryCard({ today, habits, log }) {
-  const [open, setOpen] = useState(false)
-  if (habits.length === 0) return null
-
-  const todayKey = toKey(today)
-  const start = addDays(mondayOf(today), -(PREVIEW_WEEKS - 1) * 7)
-  const days = Array.from({ length: PREVIEW_WEEKS * 7 }, (_, i) => {
-    const date = addDays(start, i)
-    const key = toKey(date)
-    if (key > todayKey) return { key, lv: null }
-    const done = habits.filter((h) => log[h.id]?.[key]).length
-    return { key, lv: done === 0 ? 0 : Math.max(1, Math.ceil((done / habits.length) * 4)), done }
-  })
-  // Quote der letzten 28 Tage bis heute
-  let done = 0
-  let total = 0
-  for (let i = 0; i < 28; i++) {
-    const key = toKey(addDays(today, -i))
-    done += habits.filter((h) => log[h.id]?.[key]).length
-    total += habits.length
-  }
-
-  return (
-    <>
-      <button
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        className="flex w-full items-center gap-4 rounded-3xl bg-surface p-4 text-left transition-colors hover:bg-fill/50 sm:p-5"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block text-headline font-semibold">Verlauf</span>
-          <span className="block text-subhead text-label-2">
-            Letzte 4 Wochen: <span className="font-semibold text-label tabular-nums">{total ? pct(done / total) : '–'}</span>
-          </span>
-          {/* Mini-Kalender: 12 Wochen */}
-          <span
-            className="mt-3 grid grid-flow-col gap-[3px]"
-            style={{ gridTemplateRows: 'repeat(7, 8px)', gridAutoColumns: '8px' }}
-            aria-hidden
-          >
-            {days.map((d) => (
-              <span key={d.key} className="rounded-[2px]" style={{ background: d.lv === null ? 'transparent' : HEAT[d.lv] }} />
-            ))}
-          </span>
-        </span>
-        <span className="flex shrink-0 items-center gap-1 self-start text-subhead text-label-2">
-          Öffnen <ChevronRight className="size-5" aria-hidden />
-        </span>
-      </button>
-
-      {open && <HistoryDialog onClose={() => setOpen(false)} today={today} habits={habits} log={log} />}
-    </>
-  )
-}
-
-function HistoryDialog({ onClose, ...props }) {
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
-    }
-  }, [onClose])
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="history-title"
-        onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[94dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl bg-bg shadow-2xl sm:rounded-3xl"
-      >
-        <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-3 pb-2">
-          <h2 id="history-title" className="text-title-2 font-bold">
-            Habit-Verlauf
-          </h2>
-          <button
-            onClick={onClose}
-            aria-label="Schließen"
-            autoFocus
-            className="grid size-11 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-5">
-          <HabitHistory {...props} />
-        </div>
-      </div>
     </div>
   )
 }

@@ -90,6 +90,16 @@ const SYNONYMS = {
   weckerl: ['weckerl', 'brötchen', 'semmel'],
   brötchen: ['brötchen', 'semmel'],
   schwammerl: ['eierschwammerl', 'pilz', 'champignon'],
+  // Englische Suchwörter → deutsche Namen in der Datenbank
+  banana: ['banane'], apple: ['apfel'], oats: ['haferflocken'], rice: ['reis'], chicken: ['hähnchen'], egg: ['hühnerei'], eggs: ['hühnerei'],
+  milk: ['milch'], bread: ['brot'], potato: ['kartoffel'], potatoes: ['kartoffel'], cheese: ['käse'], yogurt: ['joghurt'], yoghurt: ['joghurt'],
+  salmon: ['lachs'], tuna: ['thunfisch'], beef: ['rind'], pork: ['schwein'], honey: ['honig'], peanut: ['erdnuss'], almonds: ['mandel'],
+  nuts: ['nüsse', 'nuss'], oil: ['öl'], water: ['wasser'], coffee: ['kaffee'], tea: ['tee'], tomato: ['tomate'], carrot: ['möhre', 'karotte'],
+  spinach: ['spinat'], beans: ['bohnen'], lentils: ['linsen'], granola: ['müsli'], cereal: ['müsli', 'cornflakes'], juice: ['saft'],
+  beer: ['bier'], wine: ['wein'], chocolate: ['schokolade'], fries: ['pommes'], sugar: ['zucker'], noodles: ['teigwaren', 'nudeln'],
+  turkey: ['pute', 'truthahn'], ham: ['schinken'], sausage: ['wurst'], fish: ['fisch'], strawberries: ['erdbeere'], berries: ['beere'],
+  orange: ['orange'], pear: ['birne'], grapes: ['weintraube'], cucumber: ['gurke'], pepper: ['paprika'], onion: ['zwiebel'], salad: ['salat'],
+  cake: ['kuchen'], cookie: ['keks'], cookies: ['keks'], cream: ['sahne'], bar: ['riegel'], drink: ['getränk'],
 }
 
 // Liefert [Suchbegriff, ist Synonym?]; ein direkter Treffer zählt mehr als einer über ein Synonym

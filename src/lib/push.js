@@ -4,11 +4,12 @@ import { deleteToken, getMessaging, getToken, isSupported } from 'firebase/messa
 import { app, db, usingEmulator } from './sync'
 import { vapidKey } from './firebase-config'
 import { DEFAULT_REMINDERS } from './defaults'
+import { getLang, t } from './i18n'
 
 /*
  * Erinnerungen per Push.
  * Firestore: reminders/{uid} = {
- *   uid, tz,
+ *   uid, tz, lang (Sprache der Nachrichten),
  *   training: { enabled, time: 'HH:MM', next: Timestamp | null },
  *   habits:   { enabled, time: 'HH:MM', next: Timestamp | null },
  *   tokens:   { [geräteId]: { token, device, updatedAt } }
@@ -37,7 +38,7 @@ const reminderRef = (uid) => doc(db, 'reminders', uid)
 
 const deviceName = () => {
   const ua = navigator.userAgent
-  const os = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Gerät'
+  const os = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : t('Gerät')
   const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : ''
   return [os, browser].filter(Boolean).join(' · ')
 }
@@ -79,7 +80,7 @@ export async function enablePush(uid) {
   const id = await hash(token)
   await setDoc(
     reminderRef(uid),
-    { uid, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, tokens: { [id]: { token, device: deviceName(), updatedAt: serverTimestamp() } } },
+    { uid, lang: getLang(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, tokens: { [id]: { token, device: deviceName(), updatedAt: serverTimestamp() } } },
     { merge: true },
   )
   try {
@@ -112,11 +113,18 @@ export function saveReminder(uid, kind, { enabled, time }) {
     reminderRef(uid),
     {
       uid,
+      lang: getLang(),
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
       [kind]: { enabled, time, next: enabled ? nextOccurrence(time, new Date(), kind === 'weekly') : null },
     },
     { merge: true },
   )
+}
+
+/** Sprache der Push-Nachrichten anpassen (nur wenn schon Erinnerungen eingerichtet sind) */
+export function saveReminderLang(uid, lang) {
+  if (!db) return Promise.resolve()
+  return updateDoc(reminderRef(uid), { lang }).catch(() => {}) // kein Eintrag → nichts zu tun
 }
 
 /** Erinnerungs-Einstellungen live aus der Cloud */
@@ -143,7 +151,7 @@ export function useReminders(uid, onError) {
 export async function showTestNotification() {
   const registration = await navigator.serviceWorker.ready
   await registration.showNotification('LockedIn', {
-    body: 'So kommen deine Erinnerungen an.',
+    body: t('So kommen deine Erinnerungen an.'),
     icon: 'icon-192.png',
     badge: 'icon-192.png',
     tag: 'test',

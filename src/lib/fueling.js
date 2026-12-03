@@ -9,12 +9,21 @@
  * - Koffein (optional, Wettkampf): rund 3 mg/kg, ein Teil vor dem Start, der Rest später im Rennen.
  */
 
-export const INTENSITY = { low: 'Locker', high: 'Intensiv' }
-export const TEMPS = { cold: 'Kalt', mild: 'Mild', hot: 'Heiß' }
+import { t } from './i18n.js'
+
+export const INTENSITY = {
+  get low() { return t('Locker') },
+  get high() { return t('Intensiv') },
+}
+export const TEMPS = {
+  get cold() { return t('Kalt') },
+  get mild() { return t('Mild') },
+  get hot() { return t('Heiß') },
+}
 export const GUT = {
-  low: { label: 'Wenig', hint: 'bisher kaum unterwegs gegessen', max: 60 },
-  normal: { label: 'Normal', hint: 'regelmäßig 60–90 g/h vertragen', max: 90 },
-  high: { label: 'Viel', hint: 'gezielt auf über 90 g/h trainiert', max: 120 },
+  low: { get label() { return t('Wenig') }, get hint() { return t('bisher kaum unterwegs gegessen') }, max: 60 },
+  normal: { get label() { return t('Normal') }, get hint() { return t('regelmäßig 60–90 g/h vertragen') }, max: 90 },
+  high: { get label() { return t('Viel') }, get hint() { return t('gezielt auf über 90 g/h trainiert') }, max: 120 },
 }
 
 export const DEFAULT_PRODUCTS = {

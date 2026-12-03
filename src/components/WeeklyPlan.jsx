@@ -3,6 +3,7 @@ import { Plus, Check, Trash2, Copy, Repeat, ChevronDown, Star, NotebookPen, Zap 
 import { SPORTS, WEEKDAYS, WEEKDAYS_LONG, addDays, fmtDate, fmtDuration, fmtHours, toKey, uid } from '../lib/utils'
 
 import { weekSessions } from '../lib/week'
+import { num, t, translatedList } from '../lib/i18n'
 
 export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurring, setRecurring, recurringState, setRecurringState, dayNotes, setDayNotes, onDeleted }) {
   const weekKey = toKey(weekStart)
@@ -64,14 +65,14 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
       updateWeek((list) => list.filter((s) => s.id !== session.id))
       setRecurring((list) => [...list, { ...changes, id: newId, since: weekKey }])
       if (session.done) setWeekState(newId, 'done')
-      onDeleted(`„${changes.title}“ wiederholt sich jetzt`, () => {
+      onDeleted(t('„{name}“ wiederholt sich jetzt', { name: changes.title }), () => {
         restoreWeek()
         setRecurring((list) => list.filter((r) => r.id !== newId))
         setWeekState(newId, null)
       })
     } else {
       updateWeek((list) => list.map((s) => (s.id === session.id ? { ...s, ...changes } : s)))
-      onDeleted(`„${changes.title}“ geändert`, restoreWeek)
+      onDeleted(t('„{name}“ geändert', { name: changes.title }), restoreWeek)
     }
   }
 
@@ -81,7 +82,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
     const newId = uid()
     setWeekState(session.id, 'skipped')
     updateWeek((list) => [...list, { ...changes, id: newId, done: session.done }])
-    onDeleted(`„${changes.title}“ diese Woche geändert`, () => {
+    onDeleted(t('„{name}“ diese Woche geändert', { name: changes.title }), () => {
       setWeekState(session.id, prevState)
       updateWeek((list) => list.filter((s) => s.id !== newId))
     })
@@ -96,7 +97,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
       return [...rest, { ...changes, id: newId, since: weekKey }]
     })
     if (session.done) setWeekState(newId, 'done')
-    onDeleted(`„${changes.title}“ ab dieser Woche geändert`, () => {
+    onDeleted(t('„{name}“ ab dieser Woche geändert', { name: changes.title }), () => {
       setRecurring((list) => [...list.filter((r) => r.id !== newId && r.id !== original.id), original])
       setWeekState(newId, null)
     })
@@ -106,7 +107,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
   const skipThisWeek = (session) => {
     const before = weekState[session.id] ?? null
     setWeekState(session.id, 'skipped')
-    onDeleted(`„${session.title}“ diese Woche entfernt`, () => setWeekState(session.id, before))
+    onDeleted(t('„{name}“ diese Woche entfernt', { name: session.title }), () => setWeekState(session.id, before))
   }
   // … oder ab dieser Woche beenden (frühere Wochen bleiben, wie sie waren)
   const endFromThisWeek = (session) => {
@@ -114,7 +115,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
     const update = (until) => setRecurring((list) => list.map((r) => (r.id === session.id ? { ...r, until } : r)))
     if (original.since >= weekKey) setRecurring((list) => list.filter((r) => r.id !== session.id))
     else update(weekKey)
-    onDeleted(`„${session.title}“ ab dieser Woche gelöscht`, () =>
+    onDeleted(t('„{name}“ ab dieser Woche gelöscht', { name: session.title }), () =>
       setRecurring((list) => (list.some((r) => r.id === original.id) ? list.map((r) => (r.id === original.id ? original : r)) : [...list, original])),
     )
   }
@@ -123,7 +124,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
     if (session.recurring) return setDeleting(session)
     const index = ownSessions.findIndex((s) => s.id === session.id)
     updateWeek((list) => list.filter((s) => s.id !== session.id))
-    onDeleted(`„${session.title}“ gelöscht`, () =>
+    onDeleted(t('„{name}“ gelöscht', { name: session.title }), () =>
       setPlans((p) => {
         const list = [...(p[weekKey] ?? [])]
         list.splice(index, 0, session)
@@ -156,26 +157,26 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
     <section aria-labelledby="plan-title" className="space-y-4">
       <div className="flex items-end justify-between gap-3 px-1">
         <h2 id="plan-title" className="text-title-2 font-bold">
-          Training
+          {t('Training')}
         </h2>
         <button
           onClick={() => setSheetDay(todayIdx >= 0 && todayIdx <= 6 ? todayIdx : 0)}
           className="inline-flex h-11 items-center gap-1.5 rounded-full bg-label px-4 text-subhead font-semibold text-on-label hover:opacity-85 active:opacity-70"
         >
-          <Plus className="size-5" /> Einheit
+          <Plus className="size-5" /> {t('Einheit')}
         </button>
       </div>
 
       {/* Zusammenfassung */}
       {sessions.length > 0 && (
       <div className="rounded-3xl bg-surface p-5">
-        <p className="text-subhead text-label-2">Trainingsstunden diese Woche</p>
+        <p className="text-subhead text-label-2">{t('Trainingsstunden diese Woche')}</p>
         <p className="mt-0.5 text-title-2 font-bold tabular-nums">
-          {fmtHours(doneMin)} <span className="font-semibold text-label-2">von {fmtHours(plannedMin)} h</span>
+          {fmtHours(doneMin)} <span className="font-semibold text-label-2">{t('von {n} h', { n: fmtHours(plannedMin) })}</span>
         </p>
         <div
           role="progressbar"
-          aria-label="Erledigte Trainingsstunden"
+          aria-label={t('Erledigte Trainingsstunden')}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(pct)}
@@ -196,7 +197,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
                     {sport.label}
                   </div>
                   <div className="mt-0.5 text-footnote tabular-nums text-label-2">
-                    {fmtHours(done)} von {fmtHours(planned)} h
+                    {t('{done} von {planned} h', { done: fmtHours(done), planned: fmtHours(planned) })}
                   </div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-fill" aria-hidden>
                     <div className={`h-full rounded-full ${sport.bg} transition-[width] duration-500`} style={{ width: `${(done / planned) * 100}%` }} />
@@ -211,7 +212,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
 
       {sessions.length === 0 && (
         <div className="rounded-3xl bg-surface p-5 text-subhead text-label-2">
-          <p>Für diese Woche ist noch nichts geplant. Füg mit „+“ deine erste Einheit hinzu.</p>
+          <p>{t('Für diese Woche ist noch nichts geplant. Füg mit „+“ deine erste Einheit hinzu.')}</p>
           {prevSessions.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
             {(
@@ -219,7 +220,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
                 onClick={copyPrevWeek}
                 className="inline-flex h-11 items-center gap-2 rounded-full bg-fill px-4 font-semibold text-label hover:opacity-80"
               >
-                <Copy className="size-4" /> Plan der Vorwoche übernehmen
+                <Copy className="size-4" /> {t('Plan der Vorwoche übernehmen')}
               </button>
             )}
           </div>
@@ -255,7 +256,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
                       <span className="text-headline font-semibold">{name}</span>
                       {isToday && (
                         <span className="ml-2 rounded-full bg-label px-2 py-0.5 align-[2px] text-caption font-semibold text-on-label">
-                          Heute
+                          {t('Heute')}
                         </span>
                       )}
                       <span className="ml-2 text-footnote font-normal text-label-2">
@@ -264,17 +265,17 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
                       </span>
                     </span>
                     {entry.rating > 0 && (
-                      <span className="inline-flex shrink-0 items-center gap-0.5 text-footnote font-semibold text-label" aria-label={`Bewertung ${entry.rating} von 5`}>
+                      <span className="inline-flex shrink-0 items-center gap-0.5 text-footnote font-semibold text-label" aria-label={t('Bewertung {n} von 5', { n: entry.rating })}>
                         <Star className="size-4 fill-rating text-rating" aria-hidden />
                         {entry.rating}
                       </span>
                     )}
-                    {entry.note && <NotebookPen className="size-4 shrink-0 text-label-2" aria-label="Notiz vorhanden" />}
+                    {entry.note && <NotebookPen className="size-4 shrink-0 text-label-2" aria-label={t('Notiz vorhanden')} />}
                   </button>
                 </h3>
                 <button
                   onClick={() => setSheetDay(dayIdx)}
-                  aria-label={`Einheit am ${name} hinzufügen`}
+                  aria-label={t('Einheit am {day} hinzufügen', { day: name })}
                   className="grid size-11 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label"
                 >
                   <Plus className="size-5" />
@@ -282,7 +283,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
               </div>
 
               {daySessions.length === 0 ? (
-                <p className="pb-4 pl-5 text-subhead text-label-2">Nichts geplant</p>
+                <p className="pb-4 pl-5 text-subhead text-label-2">{t('Nichts geplant')}</p>
               ) : (
                 <ul className="pb-2">
                   {daySessions.map((s) => (
@@ -334,22 +335,22 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
 
       {pendingEdit && (
         <ActionSheet
-          title={`„${pendingEdit.session.title}“ wiederholt sich jede Woche. Wofür gilt die Änderung?`}
+          title={t('„{name}“ wiederholt sich jede Woche. Wofür gilt die Änderung?', { name: pendingEdit.session.title })}
           onClose={() => setPendingEdit(null)}
           actions={[
-            { label: 'Nur diese Woche', onSelect: () => editRecurringThisWeek(pendingEdit.session, pendingEdit.changes) },
-            { label: 'Ab dieser Woche', onSelect: () => editRecurringFromNow(pendingEdit.session, pendingEdit.changes) },
+            { label: t('Nur diese Woche'), onSelect: () => editRecurringThisWeek(pendingEdit.session, pendingEdit.changes) },
+            { label: t('Ab dieser Woche'), onSelect: () => editRecurringFromNow(pendingEdit.session, pendingEdit.changes) },
           ]}
         />
       )}
 
       {deleting && (
         <ActionSheet
-          title={`„${deleting.title}“ wiederholt sich jede Woche.`}
+          title={t('„{name}“ wiederholt sich jede Woche.', { name: deleting.title })}
           onClose={() => setDeleting(null)}
           actions={[
-            { label: 'Nur diese Woche entfernen', onSelect: () => skipThisWeek(deleting) },
-            { label: 'Ab dieser Woche löschen', onSelect: () => endFromThisWeek(deleting), destructive: true },
+            { label: t('Nur diese Woche entfernen'), onSelect: () => skipThisWeek(deleting) },
+            { label: t('Ab dieser Woche löschen'), onSelect: () => endFromThisWeek(deleting), destructive: true },
           ]}
         />
       )}
@@ -357,7 +358,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
   )
 }
 
-const RATING_WORDS = ['', 'Schlecht', 'Mäßig', 'Okay', 'Gut', 'Top']
+const RATING_WORDS = translatedList(['', 'Schlecht', 'Mäßig', 'Okay', 'Gut', 'Top'])
 
 /** Aufgeklappter Bereich eines Tages: Sterne-Bewertung (nur an Trainingstagen) und Notiz */
 function DayDetails({ id, dayName, hasTraining, entry, onRate, onNote }) {
@@ -383,7 +384,7 @@ function DayDetails({ id, dayName, hasTraining, entry, onRate, onNote }) {
       {hasTraining && (
         <div>
           <p className="text-subhead text-label-2" id={`${id}-rating`}>
-            Wie war das Training?
+            {t('Wie war das Training?')}
           </p>
           <div className="mt-1 flex items-center gap-1">
             <div role="radiogroup" aria-labelledby={`${id}-rating`} className="-ml-2.5 flex">
@@ -392,7 +393,7 @@ function DayDetails({ id, dayName, hasTraining, entry, onRate, onNote }) {
                   key={n}
                   role="radio"
                   aria-checked={rating === n}
-                  aria-label={`${n} ${n === 1 ? 'Stern' : 'Sterne'}, ${RATING_WORDS[n]}`}
+                  aria-label={`${n === 1 ? t('1 Stern') : t('{n} Sterne', { n })}, ${RATING_WORDS[n]}`}
                   onClick={() => onRate(rating === n ? 0 : n)}
                   className="grid size-11 place-items-center rounded-full hover:bg-fill"
                 >
@@ -408,7 +409,7 @@ function DayDetails({ id, dayName, hasTraining, entry, onRate, onNote }) {
       )}
 
       <label className="block text-subhead text-label-2">
-        Notizen
+        {t('Notizen')}
         <textarea
           value={text}
           rows={3}
@@ -423,7 +424,7 @@ function DayDetails({ id, dayName, hasTraining, entry, onRate, onNote }) {
             focused.current = false
             save(text)
           }}
-          placeholder={hasTraining ? 'Wie hast du dich gefühlt? Puls, Wetter, Material …' : `Notizen zum ${dayName}`}
+          placeholder={hasTraining ? t('Wie hast du dich gefühlt? Puls, Wetter, Material …') : t('Notizen zum {day}', { day: dayName })}
           className="mt-1 block w-full resize-y rounded-xl border border-separator bg-bg px-3 py-2.5 text-body text-label outline-none placeholder:text-label-2/70 focus:border-label"
         />
       </label>
@@ -439,7 +440,7 @@ function SessionRow({ s, onToggle, onEdit, onDelete }) {
       <button
         role="checkbox"
         aria-checked={s.done}
-        aria-label={`${s.title} erledigt`}
+        aria-label={t('{name} erledigt', { name: s.title })}
         onClick={onToggle}
         className="group grid size-11 shrink-0 place-items-center rounded-full"
       >
@@ -455,7 +456,7 @@ function SessionRow({ s, onToggle, onEdit, onDelete }) {
       <button
         type="button"
         onClick={onEdit}
-        aria-label={`${s.title} bearbeiten`}
+        aria-label={t('{name} bearbeiten', { name: s.title })}
         className="min-w-0 flex-1 rounded-xl px-1 py-1.5 text-left transition-colors hover:bg-fill/60 active:bg-fill"
       >
         <span className={`block text-body ${s.done ? 'text-label-2 line-through' : ''}`}>{s.title}</span>
@@ -473,14 +474,14 @@ function SessionRow({ s, onToggle, onEdit, onDelete }) {
               <span aria-hidden>·</span>
               <span className="inline-flex items-center gap-0.5 font-semibold text-label">
                 <Zap className="size-3.5" aria-hidden />
-                intensiv
+                {t('intensiv')}
               </span>
             </>
           )}
           {s.distance ? (
             <>
               <span aria-hidden>·</span>
-              <span>{String(s.distance).replace('.', ',')} km</span>
+              <span>{num(s.distance)} km</span>
             </>
           ) : null}
           {s.recurring && (
@@ -488,7 +489,7 @@ function SessionRow({ s, onToggle, onEdit, onDelete }) {
               <span aria-hidden>·</span>
               <span className="inline-flex items-center gap-1">
                 <Repeat className="size-3.5" aria-hidden />
-                Wöchentlich
+                {t('Wöchentlich')}
               </span>
             </>
           )}
@@ -497,7 +498,7 @@ function SessionRow({ s, onToggle, onEdit, onDelete }) {
 
       <button
         onClick={onDelete}
-        aria-label={`${s.title} löschen`}
+        aria-label={t('{name} löschen', { name: s.title })}
         className="grid size-11 shrink-0 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label"
       >
         <Trash2 className="size-[18px]" />
@@ -516,7 +517,7 @@ function AddSessionSheet({ initial, defaultDay, onClose, onAdd }) {
           intensity: initial.intensity ?? 'low',
           title: initial.title ?? '',
           duration: String(initial.duration ?? 60),
-          distance: initial.distance ? String(initial.distance).replace('.', ',') : '',
+          distance: initial.distance ? num(initial.distance, { useGrouping: false }) : '',
           start: initial.start ?? '',
           repeat: Boolean(initial.recurring),
         }
@@ -536,8 +537,8 @@ function AddSessionSheet({ initial, defaultDay, onClose, onAdd }) {
 
   const duration = Number(form.duration)
   const distance = form.distance ? Number(String(form.distance).replace(',', '.')) : null
-  const durationError = !duration || duration <= 0 ? 'Gib eine Dauer in Minuten ein.' : null
-  const distanceError = form.distance && (!distance || distance < 0) ? 'Gib die Distanz als Zahl ein, z. B. 10,5.' : null
+  const durationError = !duration || duration <= 0 ? t('Gib eine Dauer in Minuten ein.') : null
+  const distanceError = form.distance && (!distance || distance < 0) ? t('Gib die Distanz als Zahl ein, z. B. 10,5.') : null
   const valid = !durationError && !distanceError
 
   const submit = (e) => {
@@ -546,7 +547,7 @@ function AddSessionSheet({ initial, defaultDay, onClose, onAdd }) {
     onAdd({
       day: Number(form.day),
       sport: form.sport,
-      title: form.title.trim() || SPORTS[form.sport].defaultTitle || `${SPORTS[form.sport].label}-Einheit`,
+      title: form.title.trim() || SPORTS[form.sport].defaultTitle || t('{sport}-Einheit', { sport: SPORTS[form.sport].label }),
       duration,
       distance: form.sport === 'strength' ? null : distance,
       start: form.start || null,
@@ -570,23 +571,23 @@ function AddSessionSheet({ initial, defaultDay, onClose, onAdd }) {
         {/* Kopfzeile wie bei einem iOS-Sheet: Abbrechen · Titel · Hinzufügen */}
         <div className="sticky top-0 grid grid-cols-[1fr_auto_1fr] items-center border-b border-separator bg-surface px-2 py-1">
           <button type="button" onClick={onClose} className="h-11 justify-self-start rounded-full px-3 text-body hover:bg-fill">
-            Abbrechen
+            {t('Abbrechen')}
           </button>
           <h3 id="sheet-title" className="text-headline font-semibold">
-            {editMode ? 'Einheit bearbeiten' : 'Neue Einheit'}
+            {editMode ? t('Einheit bearbeiten') : t('Neue Einheit')}
           </h3>
           <button
             type="submit"
             disabled={!valid}
             className="h-11 justify-self-end rounded-full px-3 text-body font-semibold hover:bg-fill disabled:opacity-30"
           >
-            {editMode ? 'Speichern' : 'Hinzufügen'}
+            {editMode ? t('Speichern') : t('Hinzufügen')}
           </button>
         </div>
 
         <div className="space-y-5 px-5 pt-5">
           <fieldset>
-            <legend className="text-subhead text-label-2">Sportart</legend>
+            <legend className="text-subhead text-label-2">{t('Sportart')}</legend>
             <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-2xl bg-fill p-1 sm:grid-cols-5">
               {Object.entries(SPORTS).map(([key, sp]) => {
                 const Icon = sp.icon
@@ -610,11 +611,11 @@ function AddSessionSheet({ initial, defaultDay, onClose, onAdd }) {
           </fieldset>
 
           <fieldset>
-            <legend className="text-subhead text-label-2">Intensität</legend>
+            <legend className="text-subhead text-label-2">{t('Intensität')}</legend>
             <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-2xl bg-fill p-1">
               {[
-                ['low', 'Locker', 'Grundlage, ruhig, Erholung'],
-                ['high', 'Intensiv', 'Intervalle, Tempo, Wettkampf'],
+                ['low', t('Locker'), t('Grundlage, ruhig, Erholung')],
+                ['high', t('Intensiv'), t('Intervalle, Tempo, Wettkampf')],
               ].map(([key, label, hint]) => (
                 <button
                   type="button"
@@ -633,7 +634,7 @@ function AddSessionSheet({ initial, defaultDay, onClose, onAdd }) {
           </fieldset>
 
           <fieldset>
-            <legend className="text-subhead text-label-2">Tag</legend>
+            <legend className="text-subhead text-label-2">{t('Tag')}</legend>
             <div className="mt-1.5 grid grid-cols-7 gap-1 rounded-2xl bg-fill p-1">
               {WEEKDAYS.map((d, i) => (
                 <button
@@ -653,12 +654,12 @@ function AddSessionSheet({ initial, defaultDay, onClose, onAdd }) {
           </fieldset>
 
           <label className="block text-subhead text-label-2">
-            Titel
+            {t('Titel')}
             <input
               autoFocus
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder={SPORTS[form.sport].example ?? `${SPORTS[form.sport].label}-Einheit`}
+              placeholder={SPORTS[form.sport].example ?? t('{sport}-Einheit', { sport: SPORTS[form.sport].label })}
               enterKeyHint="done"
               className={field}
             />
@@ -666,7 +667,7 @@ function AddSessionSheet({ initial, defaultDay, onClose, onAdd }) {
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-subhead text-label-2">
-              Dauer in Minuten
+              {t('Dauer in Minuten')}
               <input
                 inputMode="numeric"
                 value={form.duration}
@@ -677,19 +678,19 @@ function AddSessionSheet({ initial, defaultDay, onClose, onAdd }) {
             </label>
             {form.sport !== 'strength' && (
               <label className="block text-subhead text-label-2">
-                Distanz in km
+                {t('Distanz in km')}
                 <input
                   inputMode="decimal"
                   value={form.distance}
                   onChange={(e) => setForm({ ...form, distance: e.target.value })}
-                  placeholder="optional"
+                  placeholder={t('optional')}
                   aria-invalid={Boolean(distanceError)}
                   className={field}
                 />
               </label>
             )}
           </div>
-          <div className="flex flex-wrap gap-2" aria-label="Dauer schnell wählen">
+          <div className="flex flex-wrap gap-2" aria-label={t('Dauer schnell wählen')}>
             {[30, 45, 60, 90, 120, 180].map((m) => (
               <button
                 type="button"
@@ -713,22 +714,22 @@ function AddSessionSheet({ initial, defaultDay, onClose, onAdd }) {
           {initial?.recurring ? (
             <p className="flex items-center gap-3 rounded-2xl bg-bg px-4 py-3 text-footnote text-label-2">
               <Repeat className="size-5 shrink-0" aria-hidden />
-              Wiederholt sich jede Woche. Beim Speichern fragt LockedIn, ob die Änderung nur für diese Woche gilt.
+              {t('Wiederholt sich jede Woche. Beim Speichern fragt LockedIn, ob die Änderung nur für diese Woche gilt.')}
             </p>
           ) : (
           <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-bg px-4 py-2">
             <Repeat className="size-5 shrink-0 text-label-2" aria-hidden />
             <span className="flex-1">
-              <span className="block text-body">Jede Woche wiederholen</span>
+              <span className="block text-body">{t('Jede Woche wiederholen')}</span>
               <span className="block text-footnote text-label-2">
-                Ab dieser Woche jeden {WEEKDAYS_LONG[Number(form.day)]}
+                {t('Ab dieser Woche jeden {day}', { day: WEEKDAYS_LONG[Number(form.day)] })}
               </span>
             </span>
             <button
               type="button"
               role="switch"
               aria-checked={form.repeat}
-              aria-label="Jede Woche wiederholen"
+              aria-label={t('Jede Woche wiederholen')}
               onClick={() => setForm({ ...form, repeat: !form.repeat })}
               className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors ${form.repeat ? 'bg-label' : 'bg-fill ring-1 ring-separator'}`}
             >
@@ -784,7 +785,7 @@ function ActionSheet({ title, actions, onClose }) {
           ))}
         </div>
         <button onClick={onClose} className="block h-14 w-full rounded-2xl bg-surface text-body font-semibold hover:bg-fill">
-          Abbrechen
+          {t('Abbrechen')}
         </button>
       </div>
     </div>

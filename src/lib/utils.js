@@ -1,10 +1,11 @@
 import { Waves, Bike, Footprints, Dumbbell, Shapes } from 'lucide-react'
+import { locale, t, translatedList } from './i18n.js'
 
 /* ---------- Datum ---------- */
 
 export const DAY = 24 * 60 * 60 * 1000
-export const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
-export const WEEKDAYS_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
+export const WEEKDAYS = translatedList(['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'])
+export const WEEKDAYS_LONG = translatedList(['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'])
 
 /** Lokales Datum als YYYY-MM-DD (keine UTC-Verschiebung). */
 export function toKey(date) {
@@ -50,7 +51,7 @@ export function isoWeek(date) {
 }
 
 export const fmtDate = (date, opts = { day: '2-digit', month: '2-digit' }) =>
-  date.toLocaleDateString('de-AT', opts)
+  date.toLocaleDateString(locale(), opts)
 
 /* ---------- Dauer ---------- */
 
@@ -62,16 +63,21 @@ export function fmtDuration(min) {
   return `${h} h ${String(m).padStart(2, '0')}`
 }
 
-export const fmtHours = (min) => (min / 60).toLocaleString('de-AT', { maximumFractionDigits: 1 })
+export const fmtHours = (min) => (min / 60).toLocaleString(locale(), { maximumFractionDigits: 1 })
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
 
 /* ---------- Sportarten ---------- */
 // Klassen stehen ausgeschrieben, damit Tailwind sie erkennt. Farben kommen aus den Tokens in index.css.
 export const SPORTS = {
-  swim: { label: 'Schwimmen', icon: Waves, text: 'text-swim', bg: 'bg-swim', tint: 'bg-swim/15', border: 'border-swim' },
-  bike: { label: 'Rad', icon: Bike, text: 'text-bike', bg: 'bg-bike', tint: 'bg-bike/15', border: 'border-bike' },
-  run: { label: 'Laufen', icon: Footprints, text: 'text-run', bg: 'bg-run', tint: 'bg-run/15', border: 'border-run' },
-  strength: { label: 'Kraft', icon: Dumbbell, text: 'text-strength', bg: 'bg-strength', tint: 'bg-strength/15', border: 'border-strength' },
-  other: { label: 'Sonstiges', icon: Shapes, text: 'text-other', bg: 'bg-other', tint: 'bg-other/15', border: 'border-other', defaultTitle: 'Training', example: 'z. B. Fußball, Klettern, Yoga' },
+  swim: { get label() { return t('Schwimmen') }, icon: Waves, text: 'text-swim', bg: 'bg-swim', tint: 'bg-swim/15', border: 'border-swim' },
+  bike: { get label() { return t('Rad') }, icon: Bike, text: 'text-bike', bg: 'bg-bike', tint: 'bg-bike/15', border: 'border-bike' },
+  run: { get label() { return t('Laufen') }, icon: Footprints, text: 'text-run', bg: 'bg-run', tint: 'bg-run/15', border: 'border-run' },
+  strength: { get label() { return t('Kraft') }, icon: Dumbbell, text: 'text-strength', bg: 'bg-strength', tint: 'bg-strength/15', border: 'border-strength' },
+  other: {
+    get label() { return t('Sonstiges') },
+    icon: Shapes, text: 'text-other', bg: 'bg-other', tint: 'bg-other/15', border: 'border-other',
+    get defaultTitle() { return t('Training') },
+    get example() { return t('z. B. Fußball, Klettern, Yoga') },
+  },
 }

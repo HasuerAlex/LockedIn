@@ -25,6 +25,12 @@ npm run build    # fertige Seite in dist/
 | `src/lib/nutrition.js`, `week.js` | Rechenlogik für Kalorien, Verpflegung und Wochenzahlen |
 | `scripts/send-reminders.mjs` | Verschickt fällige Push-Erinnerungen |
 
+## Sprachen
+
+Die App gibt es auf Deutsch und Englisch. Beim ersten Öffnen gilt die Sprache des Geräts (Deutsch bei deutschem Gerät, sonst Englisch); im Zahnrad-Menü lässt sie sich umstellen. Die Wahl wird mit dem Konto gespeichert (`users/{uid}/data/language`) und gilt dann auf allen Geräten, auch für die Push-Erinnerungen (`reminders/{uid}.lang`).
+
+Die deutschen Texte im Code sind zugleich die Schlüssel: `t('Speichern')` liefert auf Englisch den Eintrag aus `src/lib/i18n-en.js`, fehlt er, bleibt der deutsche Text stehen. Eine weitere Sprache braucht nur eine weitere solche Datei und einen Eintrag in `LANGS` in `src/lib/i18n.js`. Die Namen in der Lebensmittel-Datenbank bleiben deutsch; häufige englische Suchwörter (banana, oats, chicken …) werden auf die deutschen Namen umgeleitet.
+
 ## Firebase
 
 Jede Person liest und schreibt nur ihre eigenen Dokumente: `users/{uid}/data/{schlüssel}` für App-Daten und `reminders/{uid}` für Erinnerungen samt Geräten. Die Regeln dazu stehen in `firestore.rules`; der Deploy-Workflow veröffentlicht sie bei jedem Push mit.

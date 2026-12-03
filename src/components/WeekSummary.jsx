@@ -1,9 +1,10 @@
 import { Star, TrendingDown, TrendingUp, Minus } from 'lucide-react'
 import { SPORTS, WEEKDAYS_LONG, fmtHours } from '../lib/utils'
 import { HABIT_ICONS, iconKeyOf } from '../lib/habitIcons'
+import { locale, t } from '../lib/i18n'
 
-const km = (v) => v.toLocaleString('de-AT', { maximumFractionDigits: 1 })
-const pct = (v) => `${Math.round(v * 100)} %`
+const km = (v) => v.toLocaleString(locale(), { maximumFractionDigits: 1 })
+const pct = (v) => (locale() === 'en-GB' ? `${Math.round(v * 100)}%` : `${Math.round(v * 100)} %`)
 
 /** Wochenrückblick: erscheint am Sonntag der laufenden Woche und bei allen vergangenen Wochen */
 export default function WeekSummary({ summary, previous, isCurrent, weekLabel }) {
@@ -12,24 +13,24 @@ export default function WeekSummary({ summary, previous, isCurrent, weekLabel })
 
   return (
     <section aria-labelledby="summary-title" className="rounded-3xl bg-surface p-5 sm:p-6">
-      <p className="text-subhead text-label-2">{isCurrent ? 'Deine Woche im Überblick' : weekLabel}</p>
+      <p className="text-subhead text-label-2">{isCurrent ? t('Deine Woche im Überblick') : weekLabel}</p>
       <h2 id="summary-title" className="text-title-2 font-bold">
-        Wochenrückblick
+        {t('Wochenrückblick')}
       </h2>
 
       {/* Kennzahlen */}
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Training">
-          {fmtHours(done)} <span className="text-label-2">von {fmtHours(planned)} h</span>
+        <Stat label={t('Training')}>
+          {fmtHours(done)} <span className="text-label-2">{t('von {n} h', { n: fmtHours(planned) })}</span>
         </Stat>
-        <Stat label="Einheiten">
-          {sessionsDone} <span className="text-label-2">von {sessionsTotal}</span>
+        <Stat label={t('Einheiten')}>
+          {sessionsDone} <span className="text-label-2">{t('von {n}', { n: sessionsTotal })}</span>
         </Stat>
-        <Stat label="Ø Bewertung">
+        <Stat label={t('Ø Bewertung')}>
           {rating.count ? (
             <span className="inline-flex items-center gap-1">
               <Star className="size-5 fill-rating text-rating" aria-hidden />
-              {rating.avg.toLocaleString('de-AT', { maximumFractionDigits: 1 })}
+              {rating.avg.toLocaleString(locale(), { maximumFractionDigits: 1 })}
             </span>
           ) : (
             <span className="text-label-2">–</span>
@@ -48,8 +49,8 @@ export default function WeekSummary({ summary, previous, isCurrent, weekLabel })
             <Minus className="size-4" aria-hidden />
           )}
           {delta === 0
-            ? 'Gleich viel Training wie letzte Woche'
-            : `${fmtHours(Math.abs(delta))} h ${delta > 0 ? 'mehr' : 'weniger'} als letzte Woche`}
+            ? t('Gleich viel Training wie letzte Woche')
+            : t(delta > 0 ? '{n} h mehr als letzte Woche' : '{n} h weniger als letzte Woche', { n: fmtHours(Math.abs(delta)) })}
         </p>
       )}
 
@@ -57,7 +58,7 @@ export default function WeekSummary({ summary, previous, isCurrent, weekLabel })
         {/* Sportarten */}
         {bySport.length > 0 && (
           <div>
-            <h3 className="text-footnote font-semibold text-label-2">Nach Sportart</h3>
+            <h3 className="text-footnote font-semibold text-label-2">{t('Nach Sportart')}</h3>
             <ul className="mt-2 space-y-2.5">
               {bySport.map((s) => {
                 const sport = SPORTS[s.sport]
@@ -70,7 +71,7 @@ export default function WeekSummary({ summary, previous, isCurrent, weekLabel })
                         {sport.label}
                       </span>
                       <span className="tabular-nums text-label-2">
-                        {fmtHours(s.done)} von {fmtHours(s.planned)} h{s.km > 0 && ` · ${km(s.km)} km`}
+                        {t('{done} von {planned} h', { done: fmtHours(s.done), planned: fmtHours(s.planned) })}{s.km > 0 && ` · ${km(s.km)} km`}
                       </span>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-fill" aria-hidden>
@@ -87,7 +88,7 @@ export default function WeekSummary({ summary, previous, isCurrent, weekLabel })
         {habits.per.length > 0 && habits.total > 0 && (
           <div>
             <h3 className="text-footnote font-semibold text-label-2">
-              Habits{habits.perfectDays > 0 && ` · ${habits.perfectDays} perfekte${habits.perfectDays === 1 ? 'r Tag' : ' Tage'}`}
+              Habits{habits.perfectDays > 0 && ` · ${habits.perfectDays === 1 ? t('1 perfekter Tag') : t('{n} perfekte Tage', { n: habits.perfectDays })}`}
             </h3>
             <ul className="mt-2 space-y-2">
               {habits.per.map((h) => {
@@ -95,13 +96,13 @@ export default function WeekSummary({ summary, previous, isCurrent, weekLabel })
                 return (
                   <li key={h.id} className="flex items-center gap-2 text-subhead">
                     <Icon className="size-4 shrink-0 text-label-2" aria-hidden />
-                    <span className="min-w-0 flex-1 truncate">{h.name}</span>
+                    <span className="min-w-0 flex-1 truncate">{t(h.name)}</span>
                     <span className="flex gap-0.5" aria-hidden>
                       {Array.from({ length: h.possible }, (_, i) => (
                         <span key={i} className={`h-3 w-1.5 rounded-full ${i < h.done ? 'bg-label' : 'bg-fill'}`} />
                       ))}
                     </span>
-                    <span className="w-9 text-right tabular-nums text-label-2" aria-label={`${h.done} von ${h.possible} Tagen`}>
+                    <span className="w-9 text-right tabular-nums text-label-2" aria-label={t('{done} von {total} Tagen', { done: h.done, total: h.possible })}>
                       {h.done}/{h.possible}
                     </span>
                   </li>
@@ -116,15 +117,15 @@ export default function WeekSummary({ summary, previous, isCurrent, weekLabel })
       {rating.best && (
         <div className="mt-5 rounded-2xl bg-bg p-4">
           <p className="flex items-center gap-1.5 text-footnote font-semibold text-label-2">
-            Bester Tag
-            <span className="inline-flex" aria-label={`${rating.best.rating} von 5 Sternen`}>
+            {t('Bester Tag')}
+            <span className="inline-flex" aria-label={t('{n} von 5 Sternen', { n: rating.best.rating })}>
               {Array.from({ length: rating.best.rating }, (_, i) => (
                 <Star key={i} className="size-3.5 fill-rating text-rating" aria-hidden />
               ))}
             </span>
           </p>
           <p className="text-headline font-semibold">{WEEKDAYS_LONG[rating.best.dayIdx]}</p>
-          {rating.best.note && <p className="mt-0.5 line-clamp-3 text-subhead text-label-2">„{rating.best.note}“</p>}
+          {rating.best.note && <p className="mt-0.5 line-clamp-3 text-subhead text-label-2">{t('„{note}“', { note: rating.best.note })}</p>}
         </div>
       )}
     </section>

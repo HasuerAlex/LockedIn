@@ -7,13 +7,19 @@
  * (Protein ~1,8 g/kg; Kohlenhydrate je nach Trainingslast; unterwegs 30–90 g KH/h, 400–800 ml/h).
  */
 
+import { t } from './i18n.js'
+
 export const ACTIVITY_LEVELS = {
-  low: { label: 'Wenig', hint: 'Sitzend, Büro, Schule', factor: 1.2 },
-  medium: { label: 'Mittel', hint: 'Viel auf den Beinen', factor: 1.375 },
-  high: { label: 'Viel', hint: 'Körperliche Arbeit', factor: 1.55 },
+  low: { get label() { return t('Wenig') }, get hint() { return t('Sitzend, Büro, Schule') }, factor: 1.2 },
+  medium: { get label() { return t('Mittel') }, get hint() { return t('Viel auf den Beinen') }, factor: 1.375 },
+  high: { get label() { return t('Viel') }, get hint() { return t('Körperliche Arbeit') }, factor: 1.55 },
 }
 
-export const SEXES = { m: 'Männlich', f: 'Weiblich', x: 'Keine Angabe' }
+export const SEXES = {
+  get m() { return t('Männlich') },
+  get f() { return t('Weiblich') },
+  get x() { return t('Keine Angabe') },
+}
 
 // Durchschnittliche MET-Werte bei moderater Intensität
 const MET = { swim: 7, bike: 8, run: 9.5, strength: 5, other: 6 } // other: Mittelwert für gemischte Sportarten
@@ -82,14 +88,14 @@ export function fuelPlan(session, weight) {
 
   if (session.sport === 'strength') {
     return {
-      before: { carbs: round(0.5 * w), fluid: 300, hint: 'Normale Mahlzeit 2–3 h vorher reicht' },
+      before: { carbs: round(0.5 * w), fluid: 300, hint: t('Normale Mahlzeit 2–3 h vorher reicht') },
       during: null,
-      after: { carbs: round(0.5 * w), protein: round(0.3 * w), hint: 'Protein für die Muskelreparatur' },
+      after: { carbs: round(0.5 * w), protein: round(0.3 * w), hint: t('Protein für die Muskelreparatur') },
     }
   }
 
   const beforeCarbs = round((d < 60 ? 1 : d < 120 ? 1.5 : 2) * w)
-  const before = { carbs: beforeCarbs, fluid: round(6 * w, 50), hint: 'Leicht verdaulich, wenig Fett und Ballaststoffe' }
+  const before = { carbs: beforeCarbs, fluid: round(6 * w, 50), hint: t('Leicht verdaulich, wenig Fett und Ballaststoffe') }
 
   let during = null
   if (d >= 75) {
@@ -105,16 +111,16 @@ export function fuelPlan(session, weight) {
       carbs,
       fluid: round(fluidPerHour * hours, 50),
       gels: Math.max(1, Math.round(carbs / GEL_CARBS)),
-      hint: d > 150 ? 'Gels/Riegel + Sportgetränk mischen (Glukose + Fruktose), ab Minute 20 alle 20–30 min' : 'Ab Minute 20 alle 20–30 min etwas nehmen',
+      hint: d > 150 ? t('Gels/Riegel + Sportgetränk mischen (Glukose + Fruktose), ab Minute 20 alle 20–30 min') : t('Ab Minute 20 alle 20–30 min etwas nehmen'),
     }
   } else if (d >= 45) {
-    during = { carbsPerHour: 0, fluidPerHour: 500, carbs: 0, fluid: round(500 * hours, 50), gels: 0, hint: 'Wasser reicht, bei Hitze mit etwas Salz' }
+    during = { carbsPerHour: 0, fluidPerHour: 500, carbs: 0, fluid: round(500 * hours, 50), gels: 0, hint: t('Wasser reicht, bei Hitze mit etwas Salz') }
   }
 
   const after = {
     carbs: round((d >= 90 ? 1.2 : d >= 60 ? 1 : 0.6) * w),
     protein: round(0.3 * w),
-    hint: d >= 90 ? 'Innerhalb von 1 h beginnen, Flüssigkeit nach Durst auffüllen' : 'Mit der nächsten Mahlzeit',
+    hint: d >= 90 ? t('Innerhalb von 1 h beginnen, Flüssigkeit nach Durst auffüllen') : t('Mit der nächsten Mahlzeit'),
   }
   return { before, during, after }
 }
@@ -127,11 +133,11 @@ export function shiftTime(time, minutes) {
 }
 
 export const MEALS = {
-  breakfast: 'Frühstück',
-  lunch: 'Mittagessen',
-  dinner: 'Abendessen',
-  snack: 'Snacks',
-  training: 'Training (unterwegs)',
+  get breakfast() { return t('Frühstück') },
+  get lunch() { return t('Mittagessen') },
+  get dinner() { return t('Abendessen') },
+  get snack() { return t('Snacks') },
+  get training() { return t('Training (unterwegs)') },
 }
 
 /** Passende Mahlzeit zur Uhrzeit */

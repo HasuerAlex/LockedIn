@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pencil } from 'lucide-react'
 import { SPORTS, daysBetween, fmtDate, fromKey, toKey } from '../lib/utils'
 import { DEFAULT_RACE, RACE_TYPES, fmtKm, isValidRace, legsOf, raceLabel, raceOf } from '../lib/races'
+import { locale, t } from '../lib/i18n'
 
 /*
  * Signatur-Element: Die Vorbereitung als Rennstrecke.
@@ -9,7 +10,7 @@ import { DEFAULT_RACE, RACE_TYPES, fmtKm, isValidRace, legsOf, raceLabel, raceOf
  * damit auch das Schwimm-Segment auf dem Handy lesbar bleibt. Lauf und Radrennen: eine Strecke.
  */
 const TRI_SHARES = { swim: 18, bike: 46, run: 36 }
-const PHASE = { swim: 'im Wasser', bike: 'auf der Radstrecke', run: 'auf der Laufstrecke' }
+const PHASE = { swim: 'im Wasser', bike: 'auf der Radstrecke', run: 'auf der Laufstrecke' } // Übersetzung beim Anzeigen
 
 function courseOf(race) {
   const legs = legsOf(race)
@@ -32,15 +33,15 @@ export default function GoalBanner({ goal, setGoal, today }) {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1 id="goal-title" className="text-title-2 font-bold">
-                Noch kein Ziel
+                {t('Noch kein Ziel')}
               </h1>
-              <p className="mt-1 text-subhead text-label-2">Leg deinen Wettkampf fest, dann zählt die App die Tage bis zum Start.</p>
+              <p className="mt-1 text-subhead text-label-2">{t('Leg deinen Wettkampf fest, dann zählt die App die Tage bis zum Start.')}</p>
             </div>
             <button
               onClick={() => setEditing(true)}
               className="h-11 rounded-full bg-label px-5 text-headline font-semibold text-on-label hover:opacity-85 active:opacity-70"
             >
-              Ziel festlegen
+              {t('Ziel festlegen')}
             </button>
           </div>
         )}
@@ -67,10 +68,10 @@ export default function GoalBanner({ goal, setGoal, today }) {
   const current = segments.find((s) => progress < s.from + s.share)
   const totalKm = course.reduce((a, c) => a + c.km, 0)
   let position
-  if (!current) position = '. Die Vorbereitung ist durch.'
+  if (!current) position = t('. Die Vorbereitung ist durch.')
   else if (course.length === 1)
-    position = `. Als Rennen gedacht wärst du jetzt bei km ${(totalKm * progress / 100).toLocaleString('de-AT', { maximumFractionDigits: 1 })} von ${fmtKm(totalKm).replace(' km', '')}.`
-  else position = `. Als Rennen gedacht wärst du jetzt ${PHASE[current.sport]}.`
+    position = t('. Als Rennen gedacht wärst du jetzt bei km {km} von {total}.', { km: (totalKm * progress / 100).toLocaleString(locale(), { maximumFractionDigits: 1 }), total: fmtKm(totalKm).replace(' km', '') })
+  else position = t('. Als Rennen gedacht wärst du jetzt {where}.', { where: t(PHASE[current.sport]) })
 
   return (
     <section aria-labelledby="goal-title" className="rounded-3xl bg-surface p-5 sm:p-8">
@@ -79,14 +80,14 @@ export default function GoalBanner({ goal, setGoal, today }) {
       ) : (
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
           <div className="min-w-0">
-            <p className="text-subhead text-label-2">Hauptziel</p>
+            <p className="text-subhead text-label-2">{t('Hauptziel')}</p>
             <div className="flex items-start gap-1">
               <h1 id="goal-title" className="text-large-title font-bold tracking-tight text-balance">
                 {goal.title}
               </h1>
               <button
                 onClick={() => setEditing(true)}
-                aria-label="Ziel bearbeiten"
+                aria-label={t('Ziel bearbeiten')}
                 className="-mt-0.5 grid size-11 shrink-0 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label active:bg-fill"
               >
                 <Pencil className="size-5" />
@@ -101,12 +102,12 @@ export default function GoalBanner({ goal, setGoal, today }) {
           <p className="sm:text-right" aria-live="polite">
             {daysLeft > 0 ? (
               <>
-                <span className="block text-large-title font-bold tabular-nums tracking-tight">{daysLeft} Tage</span>
-                <span className="text-subhead text-label-2">bis zum Start</span>
+                <span className="block text-large-title font-bold tabular-nums tracking-tight">{daysLeft === 1 ? t('1 Tag') : t('{n} Tage', { n: daysLeft })}</span>
+                <span className="text-subhead text-label-2">{t('bis zum Start')}</span>
               </>
             ) : (
               <span className="text-title-2 font-bold">
-                {daysBetween(today, target) === 0 ? 'Heute ist Race Day' : 'Ziel erreicht 🏅'}
+                {daysBetween(today, target) === 0 ? t('Heute ist Race Day') : t('Ziel erreicht 🏅')}
               </span>
             )}
           </p>
@@ -117,11 +118,11 @@ export default function GoalBanner({ goal, setGoal, today }) {
       <div className="mt-8">
         <div
           role="progressbar"
-          aria-label="Fortschritt der Vorbereitung"
+          aria-label={t('Fortschritt der Vorbereitung')}
           aria-valuemin={0}
           aria-valuemax={total}
           aria-valuenow={elapsed}
-          aria-valuetext={`Tag ${elapsed} von ${total}, ${Math.round(progress)} Prozent`}
+          aria-valuetext={t('Tag {n} von {total}, {pct} Prozent', { n: elapsed, total, pct: Math.round(progress) })}
           className="relative flex gap-1"
         >
           {segments.map((s) => (
@@ -156,7 +157,7 @@ export default function GoalBanner({ goal, setGoal, today }) {
 
         <p className="mt-4 text-subhead text-label-2">
           <span className="font-semibold text-label">
-            Tag {elapsed} von {total} · {Math.round(progress)} %
+            {t('Tag {n} von {total}', { n: elapsed, total })} · {Math.round(progress)} %
           </span>
           {position}
         </p>
@@ -186,18 +187,18 @@ function GoalForm({ goal, onCancel, onSave }) {
       className="space-y-4"
     >
       <label className="block text-subhead text-label-2">
-        Ziel
+        {t('Ziel')}
         <input
           autoFocus
           value={draft.title}
           onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-          placeholder={race.type === 'run' ? 'z. B. Vienna City Marathon' : race.type === 'bike' ? 'z. B. Dreiländergiro' : 'z. B. Ironman Klagenfurt'}
+          placeholder={t('z. B. {name}', { name: race.type === 'run' ? 'Vienna City Marathon' : race.type === 'bike' ? 'Dreiländergiro' : 'Ironman Klagenfurt' })}
           className={`${field} text-title-3 font-semibold`}
         />
       </label>
 
       <fieldset>
-        <legend className="text-subhead text-label-2">Wettkampf</legend>
+        <legend className="text-subhead text-label-2">{t('Wettkampf')}</legend>
         <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-2xl bg-fill p-1">
           {Object.entries(RACE_TYPES).map(([key, type]) => {
             const Icon = SPORTS[type.sport].icon
@@ -222,18 +223,18 @@ function GoalForm({ goal, onCancel, onSave }) {
 
       {race.type === 'bike' ? (
         <label className="block text-subhead text-label-2">
-          Distanz in km
+          {t('Distanz in km')}
           <input
             inputMode="decimal"
             value={race.distance ?? ''}
             onChange={(e) => setRace({ ...race, distance: e.target.value.replace(',', '.').replace(/[^\d.]/g, '') })}
-            placeholder="z. B. 120"
+            placeholder={t('z. B. {name}', { name: 120 })}
             className={field}
           />
         </label>
       ) : (
         <fieldset>
-          <legend className="text-subhead text-label-2">Distanz</legend>
+          <legend className="text-subhead text-label-2">{t('Distanz')}</legend>
           <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-2xl bg-fill p-1 sm:grid-cols-4">
             {Object.entries(RACE_TYPES[race.type].variants).map(([key, v]) => {
               const active = race.variant === key
@@ -259,7 +260,7 @@ function GoalForm({ goal, onCancel, onSave }) {
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-subhead text-label-2">
-          Vorbereitung ab
+          {t('Vorbereitung ab')}
           <input type="date" value={draft.startDate} onChange={(e) => setDraft({ ...draft, startDate: e.target.value })} className={field} />
         </label>
         <label className="block text-subhead text-label-2">
@@ -269,19 +270,19 @@ function GoalForm({ goal, onCancel, onSave }) {
       </div>
       {draft.targetDate && draft.startDate && draft.targetDate <= draft.startDate && (
         <p className="text-subhead text-label-2" role="alert">
-          Der Race Day muss nach dem Start der Vorbereitung liegen.
+          {t('Der Race Day muss nach dem Start der Vorbereitung liegen.')}
         </p>
       )}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="h-11 rounded-full px-5 text-headline font-semibold hover:bg-fill">
-          Abbrechen
+          {t('Abbrechen')}
         </button>
         <button
           type="submit"
           disabled={invalid}
           className="h-11 rounded-full bg-label px-5 text-headline font-semibold text-on-label hover:opacity-85 active:opacity-70 disabled:opacity-30"
         >
-          Speichern
+          {t('Speichern')}
         </button>
       </div>
     </form>

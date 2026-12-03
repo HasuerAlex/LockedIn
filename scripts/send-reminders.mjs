@@ -6,6 +6,7 @@
  *   1. reminders/{uid} mit `<art>.next <= jetzt` suchen (nur fällige Einträge werden gelesen)
  *   2. Inhalt aus den Daten der Person bauen (users/{uid}/data/...)
  *   3. an alle Geräte schicken, ungültige Geräte entfernen
+ * Texte in der Sprache, die die Person in der App gewählt hat (reminders/{uid}.lang).
  *   4. `next` auf den nächsten Tag (gleiche Uhrzeit, Zeitzone der Person) setzen
  *
  * Umgebung:
@@ -19,6 +20,7 @@ import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore'
 import { getMessaging } from 'firebase-admin/messaging'
 import { DEFAULT_HABITS } from '../src/lib/defaults.js'
 import { addDaysKey, weekSummary } from '../src/lib/week.js'
+import { locale, setLang, t } from '../src/lib/i18n.js'
 
 const emulator = Boolean(process.env.FIRESTORE_EMULATOR_HOST)
 const dryRun = process.env.DRY_RUN === '1'
@@ -97,13 +99,13 @@ async function userData(uid, keys) {
   return Object.fromEntries(keys.map((k, i) => [k, snaps[i].exists ? snaps[i].data().value : undefined]))
 }
 
-const SPORT_LABELS = { swim: 'Schwimmen', bike: 'Rad', run: 'Laufen', strength: 'Kraft', other: 'Sonstiges' }
+const SPORT_LABELS = { swim: 'Schwimmen', bike: 'Rad', run: 'Laufen', strength: 'Kraft', other: 'Sonstiges' } // Übersetzung über t()
 
 /** z. B. „Rad · ab 17:00 · 45 km“ */
 const sessionDetails = (s) =>
-  [SPORT_LABELS[s.sport], s.start && `ab ${s.start}`, Number(s.distance) > 0 && `${String(s.distance).replace('.', ',')} km`].filter(Boolean).join(' · ')
+  [t(SPORT_LABELS[s.sport]), s.start && t('ab {time}', { time: s.start }), Number(s.distance) > 0 && `${Number(s.distance).toLocaleString(locale())} km`].filter(Boolean).join(' · ')
 
-const listText = (items) => (items.length <= 3 ? items.join(' · ') : `${items.slice(0, 3).join(' · ')} und ${items.length - 3} weitere`)
+const listText = (items) => (items.length <= 3 ? items.join(' · ') : `${items.slice(0, 3).join(' · ')} ${t('und {n} weitere', { n: items.length - 3 })}`)
 
 async function trainingMessage(uid, day) {
   const { plans = {}, recurring = [], recurringState = {} } = await userData(uid, ['plans', 'recurring', 'recurringState'])
@@ -116,7 +118,7 @@ async function trainingMessage(uid, day) {
   if (open.length === 0) return null
   const total = open.reduce((a, s) => a + (Number(s.duration) || 0), 0)
   return {
-    title: `Heute: ${open.length === 1 ? open[0].title : `${open.length} Einheiten`} (${fmtDuration(total)})`,
+    title: t('Heute: {what} ({duration})', { what: open.length === 1 ? open[0].title : t('{n} Einheiten', { n: open.length }), duration: fmtDuration(total) }),
     body: open.length === 1 ? sessionDetails(open[0]) : listText(open.map((s) => `${s.title} (${fmtDuration(s.duration)})`)),
     tag: 'training',
   }
@@ -127,13 +129,13 @@ async function habitsMessage(uid, day) {
   const open = habits.filter((h) => !habitLog[h.id]?.[day.dateKey])
   if (open.length === 0) return null
   return {
-    title: open.length === 1 ? 'Noch 1 Habit offen' : `Noch ${open.length} Habits offen`,
-    body: listText(open.map((h) => h.name)),
+    title: open.length === 1 ? t('Noch 1 Habit offen') : t('Noch {n} Habits offen', { n: open.length }),
+    body: listText(open.map((h) => t(h.name))),
     tag: 'habits',
   }
 }
 
-const hours = (min) => (min / 60).toLocaleString('de-AT', { maximumFractionDigits: 1 })
+const hours = (min) => (min / 60).toLocaleString(locale(), { maximumFractionDigits: 1 })
 
 async function weeklyMessage(uid, day) {
   const data = await userData(uid, ['plans', 'recurring', 'recurringState', 'habits', 'habitLog', 'dayNotes'])
@@ -141,12 +143,12 @@ async function weeklyMessage(uid, day) {
   if (s.isEmpty) return null
   const prev = weekSummary(data, addDaysKey(day.weekKey, -7), day.dateKey)
   const parts = []
-  if (s.planned > 0) parts.push(`${hours(s.done)} von ${hours(s.planned)} h Training`)
-  if (s.habits.total > 0) parts.push(`Habits ${Math.round(s.habits.pct * 100)} %`)
-  if (s.rating.count) parts.push(`Ø ${s.rating.avg.toLocaleString('de-AT', { maximumFractionDigits: 1 })} ★`)
+  if (s.planned > 0) parts.push(t('{done} von {planned} h Training', { done: hours(s.done), planned: hours(s.planned) }))
+  if (s.habits.total > 0) parts.push(t('Habits {pct} %', { pct: Math.round(s.habits.pct * 100) }))
+  if (s.rating.count) parts.push(`Ø ${s.rating.avg.toLocaleString(locale(), { maximumFractionDigits: 1 })} ★`)
   const delta = !prev.isEmpty && s.planned > 0 ? s.done - prev.done : 0
-  if (delta) parts.push(`${delta > 0 ? '+' : '−'}${hours(Math.abs(delta))} h zur Vorwoche`)
-  return { title: 'Dein Wochenrückblick', body: parts.join(' · '), tag: 'weekly' }
+  if (delta) parts.push(t('{delta} h zur Vorwoche', { delta: `${delta > 0 ? '+' : '−'}${hours(Math.abs(delta))}` }))
+  return { title: t('Dein Wochenrückblick'), body: parts.join(' · '), tag: 'weekly' }
 }
 
 const BUILDERS = { training: trainingMessage, habits: habitsMessage, weekly: weeklyMessage }
@@ -192,6 +194,7 @@ async function run() {
       if (!cfg.enabled) console.log('  ausgeschaltet')
       else if (now - scheduled > MAX_LATE_MS) console.log('  zu spät, ausgelassen')
       else {
+        setLang(r.lang === 'en' ? 'en' : 'de')
         const msg = await BUILDERS[kind](snap.id, localDay(scheduled, tz))
         if (!msg) console.log('  nichts zu erinnern')
         else {

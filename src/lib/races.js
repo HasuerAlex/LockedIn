@@ -3,31 +3,33 @@
  * goal.race = { type: 'triathlon' | 'run' | 'bike', variant?: string, distance?: number (nur Radrennen) }
  */
 
+import { locale, t } from './i18n.js'
+
 export const RACE_TYPES = {
   triathlon: {
     label: 'Triathlon',
     sport: 'swim', // Symbol in der Auswahl
     variants: {
       sprint: { label: 'Sprint', legs: { swim: 0.75, bike: 20, run: 5 } },
-      olympic: { label: 'Olympisch', legs: { swim: 1.5, bike: 40, run: 10 } },
-      half: { label: 'Mitteldistanz (70.3)', legs: { swim: 1.9, bike: 90, run: 21.1 } },
-      full: { label: 'Langdistanz (Ironman)', legs: { swim: 3.8, bike: 180, run: 42.2 } },
+      olympic: { get label() { return t('Olympisch') }, legs: { swim: 1.5, bike: 40, run: 10 } },
+      half: { get label() { return t('Mitteldistanz (70.3)') }, legs: { swim: 1.9, bike: 90, run: 21.1 } },
+      full: { get label() { return t('Langdistanz (Ironman)') }, legs: { swim: 3.8, bike: 180, run: 42.2 } },
     },
     defaultVariant: 'full',
   },
   run: {
-    label: 'Laufen',
+    get label() { return t('Laufen') },
     sport: 'run',
     variants: {
       marathon: { label: 'Marathon', legs: { run: 42.195 } },
-      half: { label: 'Halbmarathon', legs: { run: 21.0975 } },
+      half: { get label() { return t('Halbmarathon') }, legs: { run: 21.0975 } },
       '10k': { label: '10 km', legs: { run: 10 } },
       '5k': { label: '5 km', legs: { run: 5 } },
     },
     defaultVariant: 'marathon',
   },
   bike: {
-    label: 'Radrennen',
+    get label() { return t('Radrennen') },
     sport: 'bike',
     variants: null, // Distanz wird eingegeben
   },
@@ -35,7 +37,7 @@ export const RACE_TYPES = {
 
 export const DEFAULT_RACE = { type: 'triathlon', variant: 'full' }
 
-export const fmtKm = (km) => `${km.toLocaleString('de-AT', { maximumFractionDigits: km < 1 ? 2 : 1 })} km`
+export const fmtKm = (km) => `${km.toLocaleString(locale(), { maximumFractionDigits: km < 1 ? 2 : 1 })} km`
 
 /** Ziele aus früheren Versionen haben keine Wettkampfart → Ironman */
 export const raceOf = (goal) => goal?.race ?? DEFAULT_RACE

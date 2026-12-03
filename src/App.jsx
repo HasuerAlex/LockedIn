@@ -15,6 +15,8 @@ import SettingsSheet from './components/SettingsSheet'
 import { weekSessions, weekSummary } from './lib/week'
 import { useAuth, useSyncedState } from './lib/sync'
 import { mondayOf, addDays, toKey, fmtDate, isoWeek, startOfDay, WEEKDAYS_LONG } from './lib/utils'
+import { getLang, setLang, t } from './lib/i18n'
+import { saveReminderLang } from './lib/push'
 
 function useToday() {
   const [today, setToday] = useState(() => startOfDay(new Date()))
@@ -90,7 +92,7 @@ export default function App() {
 
   const { user, ready: authReady } = useAuth()
   const [syncError, setSyncError] = useState(null)
-  const onSyncError = useCallback((e) => setSyncError(e?.code || e?.message || 'unbekannt'), [])
+  const onSyncError = useCallback((e) => setSyncError(e?.code || e?.message || t('unbekannt')), [])
   const [goal, setGoal] = useSyncedState('goal', null, user, onSyncError)
   const [plans, setPlans] = useSyncedState('plans', {}, user, onSyncError)
   const [habits, setHabits] = useSyncedState('habits', DEFAULT_HABITS, user, onSyncError)
@@ -102,6 +104,24 @@ export default function App() {
   const [food, setFood] = useSyncedState('food', {}, user, onSyncError)
   const [foodFavorites, setFoodFavorites] = useSyncedState('foodFavorites', [], user, onSyncError)
   const [fuelSettings, setFuelSettings] = useSyncedState('fuelSettings', {}, user, onSyncError)
+
+  // Sprache: gespeicherte Wahl aus dem Konto gilt auf allen Geräten, sonst die des Geräts
+  const [lang, setLangState] = useState(getLang)
+  const [savedLang, setSavedLang] = useSyncedState('language', null, user, onSyncError)
+  useEffect(() => {
+    if (savedLang && savedLang !== getLang()) {
+      setLang(savedLang)
+      setLangState(savedLang)
+    }
+  }, [savedLang])
+  const chooseLang = (next) => {
+    setLang(next)
+    setLangState(next)
+    if (user) {
+      setSavedLang(next)
+      saveReminderLang(user.uid, next)
+    }
+  }
 
   /** Ausdauer-Einheiten der gewählten Woche, Mo–So (für den Fueling-Rechner) */
   const fuelingSessions = () => {
@@ -165,25 +185,25 @@ export default function App() {
 
   // Wochenwahl: gleiche Woche im Training- und im Habits-Tab
   const weekNav = (
-    <nav aria-label="Woche wählen" className="flex items-center justify-between gap-2">
+    <nav aria-label={t('Woche wählen')} className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-1">
         <button
           onClick={() => setWeekStart(addDays(weekStart, -7))}
-          aria-label="Vorherige Woche"
+          aria-label={t('Vorherige Woche')}
           className="grid size-11 place-items-center rounded-full bg-surface hover:bg-fill"
         >
           <ChevronLeft className="size-5" />
         </button>
         <button
           onClick={() => setWeekStart(addDays(weekStart, 7))}
-          aria-label="Nächste Woche"
+          aria-label={t('Nächste Woche')}
           className="grid size-11 place-items-center rounded-full bg-surface hover:bg-fill"
         >
           <ChevronRight className="size-5" />
         </button>
         <p className="ml-2" aria-live="polite">
           <span className="block text-headline font-semibold">
-            {isCurrentWeek ? 'Diese Woche' : `KW ${isoWeek(weekStart)}`}
+            {isCurrentWeek ? t('Diese Woche') : t('KW {n}', { n: isoWeek(weekStart) })}
           </span>
           <span className="block text-footnote text-label-2">
             {fmtDate(weekStart)} – {fmtDate(weekEnd, { day: '2-digit', month: '2-digit', year: 'numeric' })}
@@ -195,7 +215,7 @@ export default function App() {
           onClick={() => setWeekStart(currentMonday)}
           className="h-11 rounded-full bg-surface px-4 text-subhead font-semibold hover:bg-fill"
         >
-          Heute
+          {t('Heute')}
         </button>
       )}
     </nav>
@@ -204,7 +224,7 @@ export default function App() {
   if (!authReady) return <div className="min-h-dvh" aria-busy="true" />
 
   return (
-    <div className="min-h-dvh pb-28">
+    <div className="min-h-dvh pb-28" lang={lang}>
       <main className="mx-auto max-w-6xl space-y-8 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 lg:pt-6">
         <AccountBar
           brand={<Brand />}
@@ -257,7 +277,7 @@ export default function App() {
                 summary={summary}
                 previous={previousSummary}
                 isCurrent={isCurrentWeek}
-                weekLabel={`KW ${isoWeek(weekStart)} · ${fmtDate(weekStart)} – ${fmtDate(weekEnd)}`}
+                weekLabel={`${t('KW {n}', { n: isoWeek(weekStart) })} · ${fmtDate(weekStart)} – ${fmtDate(weekEnd)}`}
               />
             )}
             <WeeklyPlan
@@ -292,7 +312,7 @@ export default function App() {
               {habits.length > 0 && (
                 <section aria-labelledby="history-title" className="space-y-4">
                   <h2 id="history-title" className="px-1 text-title-2 font-bold">
-                    Verlauf
+                    {t('Verlauf')}
                   </h2>
                   <HabitHistory today={today} habits={habits} log={habitLog} />
                 </section>
@@ -310,18 +330,18 @@ export default function App() {
         >
           <p className="min-w-0 flex-1 truncate text-subhead">{lastUndo.message}</p>
           <button onClick={undo} className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-subhead font-semibold hover:bg-on-label/15">
-            <Undo2 className="size-4" /> Widerrufen
+            <Undo2 className="size-4" /> {t('Widerrufen')}
           </button>
           <button
             onClick={() => setUndoStack([])}
-            aria-label="Hinweis schließen"
+            aria-label={t('Hinweis schließen')}
             className="grid size-11 place-items-center rounded-full hover:bg-on-label/15"
           >
             <X className="size-5" />
           </button>
         </div>
       )}
-      {settingsOpen && <SettingsSheet user={user} profile={profile} setProfile={setProfile} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsSheet user={user} profile={profile} setProfile={setProfile} lang={lang} setLang={chooseLang} onClose={() => setSettingsOpen(false)} />}
     </div>
   )
 }

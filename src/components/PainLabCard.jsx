@@ -1,4 +1,5 @@
 import { Download, FlaskConical } from 'lucide-react'
+import { t } from '../lib/i18n'
 
 // Zeigt immer auf die neueste Version im Release des LockedIn-Repos
 export const PAINLAB_URL = 'https://github.com/HasuerAlex/LockedIn/releases/latest/download/PainLab-Setup.exe'
@@ -20,7 +21,7 @@ export default function PainLabCard() {
           </span>
           <div className="min-w-0">
             <p className="text-headline font-semibold">PainLab</p>
-            <p className="text-subhead text-label-2">Rennrad-Indoor-Trainer</p>
+            <p className="text-subhead text-label-2">{t('Rennrad-Indoor-Trainer')}</p>
           </div>
         </div>
         <a
@@ -28,11 +29,10 @@ export default function PainLabCard() {
           download
           className="mt-4 flex h-11 items-center justify-center gap-2 rounded-full bg-label px-5 text-headline font-semibold text-on-label hover:opacity-85 active:opacity-70"
         >
-          <Download className="size-5" aria-hidden /> PainLab herunterladen
+          <Download className="size-5" aria-hidden /> {t('PainLab herunterladen')}
         </a>
         <p className="mt-3 text-footnote text-label-2">
-          Installationsprogramm für Windows (37 MB). Windows zeigt beim ersten Start eventuell „Der Computer wurde durch Windows geschützt“. Dann auf „Weitere Informationen“ und
-          „Trotzdem ausführen“ klicken.
+          {t('Installationsprogramm für Windows (37 MB). Windows zeigt beim ersten Start eventuell „Der Computer wurde durch Windows geschützt“. Dann auf „Weitere Informationen“ und „Trotzdem ausführen“ klicken.')}
         </p>
       </div>
     </section>

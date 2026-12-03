@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Cloud, CloudOff, LogOut, Settings } from 'lucide-react'
 import { signIn, signOutUser, syncAvailable } from '../lib/sync'
+import { t } from '../lib/i18n'
 
 function useOnline() {
   const [online, setOnline] = useState(() => navigator.onLine)
@@ -17,7 +18,7 @@ function useOnline() {
   return online
 }
 
-const ERRORS = {
+const ERRORS = { // Übersetzung beim Anzeigen
   'permission-denied': 'Die Cloud hat den Zugriff verweigert. Prüfe die Firestore-Regeln.',
   'auth/unauthorized-domain': 'Firebase hat diese Adresse noch nicht freigegeben (Authentication → Einstellungen → Autorisierte Domains).',
   'auth/network-request-failed': 'Keine Verbindung zu Google. Versuch es gleich noch einmal.',
@@ -36,7 +37,7 @@ export default function AccountBar({ brand, user, ready, error, clearError, onOp
     try {
       await signIn()
     } catch (e) {
-      setLoginError(e?.code || 'unbekannt')
+      setLoginError(e?.code || t('unbekannt'))
     } finally {
       setBusy(false)
     }
@@ -54,28 +55,28 @@ export default function AccountBar({ brand, user, ready, error, clearError, onOp
             <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-footnote text-label-2" aria-live="polite">
               {online ? <Cloud className="size-3.5 shrink-0" aria-hidden /> : <CloudOff className="size-3.5 shrink-0" aria-hidden />}
               <span className="truncate">
-                {online ? 'Synchronisiert' : 'Offline, Änderungen gehen später raus'}
+                {online ? t('Synchronisiert') : t('Offline, Änderungen gehen später raus')}
                 {user.email && <span className="hidden sm:inline"> · {user.email}</span>}
               </span>
             </p>
           ) : (
-            <p className="mt-0.5 text-footnote text-label-2">Nicht angemeldet, daher speichert LockedIn nichts</p>
+            <p className="mt-0.5 text-footnote text-label-2">{t('Nicht angemeldet, daher speichert LockedIn nichts')}</p>
           )}
         </div>
         <button
           onClick={onOpenSettings}
-          aria-label="Einstellungen"
+          aria-label={t('Einstellungen')}
           className="grid size-11 shrink-0 place-items-center rounded-full bg-surface hover:bg-fill"
         >
           <Settings className="size-5" />
         </button>
         {user ? (
           <button onClick={() => signOutUser()} className={`${pill} shrink-0`}>
-            <LogOut className="size-4" aria-hidden /> Abmelden
+            <LogOut className="size-4" aria-hidden /> {t('Abmelden')}
           </button>
         ) : (
           <button onClick={login} disabled={busy} className={`${pill} shrink-0`}>
-            <GoogleMark /> <span className="sm:hidden">Anmelden</span><span className="hidden sm:inline">Mit Google anmelden</span>
+            <GoogleMark /> <span className="sm:hidden">{t('Anmelden')}</span><span className="hidden sm:inline">{t('Mit Google anmelden')}</span>
           </button>
         )}
       </div>
@@ -83,8 +84,8 @@ export default function AccountBar({ brand, user, ready, error, clearError, onOp
       {problem && (
         <div role="alert" className="flex items-start gap-3 rounded-2xl bg-surface p-4 text-subhead">
           <p className="flex-1">
-            <span className="font-semibold">Synchronisierung fehlgeschlagen.</span>{' '}
-            {ERRORS[problem] ?? `Fehler: ${problem}`}
+            <span className="font-semibold">{t('Synchronisierung fehlgeschlagen.')}</span>{' '}
+            {ERRORS[problem] ? t(ERRORS[problem]) : t('Fehler: {code}', { code: problem })}
           </p>
           <button
             onClick={() => {

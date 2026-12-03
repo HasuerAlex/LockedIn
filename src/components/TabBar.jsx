@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CalendarRange, Apple, FlaskConical, ListChecks, Fuel } from 'lucide-react'
+import { t } from '../lib/i18n'
 
 /**
  * true, solange die Bildschirmtastatur offen ist (Textfeld fokussiert oder sichtbarer Bereich deutlich kleiner).
@@ -36,7 +37,7 @@ function useKeyboardOpen() {
 export const TABS = [
   { id: 'training', label: 'Training', icon: CalendarRange },
   { id: 'habits', label: 'Habits', icon: ListChecks },
-  { id: 'ernaehrung', label: 'Ernährung', icon: Apple },
+  { id: 'ernaehrung', get label() { return t('Ernährung') }, icon: Apple },
   { id: 'fueling', label: 'Fueling', icon: Fuel },
   { id: 'painlab', label: 'PainLab', icon: FlaskConical },
 ]
@@ -50,7 +51,7 @@ export default function TabBar({ tab, setTab }) {
   return (
     <>
       {/* oben, ab lg */}
-      <nav aria-label="Bereiche" className="hidden lg:block">
+      <nav aria-label={t('Bereiche')} className="hidden lg:block">
         <div role="tablist" className="inline-flex gap-1 rounded-2xl bg-fill p-1">
           {TABS.map((t) => {
             const Icon = t.icon
@@ -75,7 +76,7 @@ export default function TabBar({ tab, setTab }) {
 
       {/* unten, bis lg */}
       <nav
-        aria-label="Bereiche"
+        aria-label={t('Bereiche')}
         hidden={keyboardOpen}
         // !m-0: liegt in einem space-y-Container, dessen Abstand die fixierte Leiste sonst nach oben schiebt.
         // Hintergrund reicht weit nach unten: Wenn Safari beim Scrollen seine Leiste ein-/ausblendet

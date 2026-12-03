@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ACTIVITY_LEVELS, SEXES, bmr, profileComplete } from '../lib/nutrition'
-import { Bell, CalendarCheck, Dumbbell, ListChecks, Share, X } from 'lucide-react'
+import { Bell, CalendarCheck, Dumbbell, Languages, ListChecks, Share, X } from 'lucide-react'
+import { LANGS, locale, t } from '../lib/i18n'
 import {
   disablePush,
   enablePush,
@@ -12,7 +13,7 @@ import {
   useReminders,
 } from '../lib/push'
 
-export default function SettingsSheet({ user, profile, setProfile, onClose }) {
+export default function SettingsSheet({ user, profile, setProfile, lang, setLang, onClose }) {
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
@@ -36,11 +37,11 @@ export default function SettingsSheet({ user, profile, setProfile, onClose }) {
         <div className="sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center bg-bg px-2 py-1">
           <span />
           <h2 id="settings-title" className="text-headline font-semibold">
-            Einstellungen
+            {t('Einstellungen')}
           </h2>
           <button
             onClick={onClose}
-            aria-label="Schließen"
+            aria-label={t('Schließen')}
             className="grid size-11 place-items-center justify-self-end rounded-full text-label-2 hover:bg-fill hover:text-label"
           >
             <X className="size-5" />
@@ -48,11 +49,43 @@ export default function SettingsSheet({ user, profile, setProfile, onClose }) {
         </div>
 
         <div className="space-y-6 px-4 pt-2">
+          <Language lang={lang} setLang={setLang} />
           <Profile profile={profile} setProfile={setProfile} loggedIn={Boolean(user)} />
-          {user ? <Notifications uid={user.uid} /> : <p className="rounded-2xl bg-surface p-4 text-subhead text-label-2">Melde dich an, um Erinnerungen zu nutzen.</p>}
+          {user ? <Notifications uid={user.uid} /> : <p className="rounded-2xl bg-surface p-4 text-subhead text-label-2">{t('Melde dich an, um Erinnerungen zu nutzen.')}</p>}
         </div>
       </div>
     </div>
+  )
+}
+
+/** Sprachauswahl: gilt sofort und wird mit dem Konto gespeichert */
+function Language({ lang, setLang }) {
+  return (
+    <section aria-labelledby="lang-title" className="space-y-2">
+      <h3 id="lang-title" className="px-4 text-footnote font-semibold text-label-2">
+        {t('Sprache')}
+      </h3>
+      <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-2.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-fill text-label" aria-hidden>
+          <Languages className="size-5" />
+        </span>
+        <div role="radiogroup" aria-labelledby="lang-title" className="ml-auto flex gap-1 rounded-xl bg-fill p-1">
+          {Object.entries(LANGS).map(([key, name]) => (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-checked={lang === key}
+              lang={key}
+              onClick={() => setLang(key)}
+              className={`h-9 rounded-lg px-3 text-footnote font-semibold ${lang === key ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label'}`}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -60,7 +93,7 @@ function Notifications({ uid }) {
   const [support, setSupport] = useState(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
-  const onError = useCallback((e) => setMessage(`Fehler: ${e?.code || e?.message}`), [])
+  const onError = useCallback((e) => setMessage(t('Fehler: {code}', { code: e?.code || e?.message })), [])
   const reminders = useReminders(uid, onError)
 
   const [permission, setPermission] = useState(() => (typeof Notification !== 'undefined' ? Notification.permission : 'default'))
@@ -105,10 +138,10 @@ function Notifications({ uid }) {
     } catch (e) {
       setMessage(
         e.code === 'denied'
-          ? 'Dein Browser blockiert Benachrichtigungen für LockedIn. Erlaub sie in den Browser- oder Systemeinstellungen und versuch es dann noch einmal.'
+          ? t('Dein Browser blockiert Benachrichtigungen für LockedIn. Erlaub sie in den Browser- oder Systemeinstellungen und versuch es dann noch einmal.')
           : e.code === 'dismissed'
-            ? 'Du hast die Anfrage geschlossen. Tippe noch einmal und wähle „Erlauben“.'
-            : `Das hat nicht geklappt (${e.code || e.message}).`,
+            ? t('Du hast die Anfrage geschlossen. Tippe noch einmal und wähle „Erlauben“.')
+            : t('Das hat nicht geklappt ({code}).', { code: e.code || e.message }),
       )
     } finally {
       setBusy(false)
@@ -118,58 +151,58 @@ function Notifications({ uid }) {
   return (
     <section aria-labelledby="notif-title" className="space-y-2">
       <h3 id="notif-title" className="px-4 text-footnote font-semibold text-label-2">
-        Erinnerungen
+        {t('Erinnerungen')}
       </h3>
 
       <div className="overflow-hidden rounded-2xl bg-surface">
         {!pushConfigured ? (
-          <p className="p-4 text-subhead text-label-2">Für Push-Benachrichtigungen fehlt noch die Einrichtung in Firebase.</p>
+          <p className="p-4 text-subhead text-label-2">{t('Für Push-Benachrichtigungen fehlt noch die Einrichtung in Firebase.')}</p>
         ) : support === 'ios-install' ? (
           <div className="flex gap-3 p-4 text-subhead">
             <Share className="mt-0.5 size-5 shrink-0 text-label-2" aria-hidden />
             <p>
-              Am iPhone gehen Benachrichtigungen nur, wenn LockedIn als App installiert ist: in Safari auf <b>Teilen</b> tippen, dann{' '}
-              <b>„Zum Home-Bildschirm“</b>. Danach LockedIn über das neue Symbol öffnen.
+              {t('Am iPhone gehen Benachrichtigungen nur, wenn LockedIn als App installiert ist: in Safari auf')} <b>{t('Teilen')}</b>{t(' tippen, dann')}{' '}
+              <b>{t('„Zum Home-Bildschirm“')}</b>. {t('Danach LockedIn über das neue Symbol öffnen.')}
             </p>
           </div>
         ) : support === 'unsupported' ? (
-          <p className="p-4 text-subhead text-label-2">Dieser Browser unterstützt keine Push-Benachrichtigungen.</p>
+          <p className="p-4 text-subhead text-label-2">{t('Dieser Browser unterstützt keine Push-Benachrichtigungen.')}</p>
         ) : (
           <>
             <Row
               icon={Bell}
-              title="Auf diesem Gerät"
+              title={t('Auf diesem Gerät')}
               subtitle={
                 enabledHere
-                  ? `Aktiv${deviceCount > 1 ? ` · insgesamt ${deviceCount} Geräte` : ''}`
+                  ? `${t('Aktiv')}${deviceCount > 1 ? ` · ${t('insgesamt {n} Geräte', { n: deviceCount })}` : ''}`
                   : deviceCount > 0
-                    ? `Aus · aktiv auf ${deviceCount} ${deviceCount === 1 ? 'anderem Gerät' : 'anderen Geräten'}`
-                    : 'Aus'
+                    ? `${t('Aus')} · ${deviceCount === 1 ? t('aktiv auf 1 anderem Gerät') : t('aktiv auf {n} anderen Geräten', { n: deviceCount })}`
+                    : t('Aus')
               }
             >
-              <Switch label="Benachrichtigungen auf diesem Gerät" checked={enabledHere} disabled={busy || support === null || !reminders} onChange={toggleDevice} />
+              <Switch label={t('Benachrichtigungen auf diesem Gerät')} checked={enabledHere} disabled={busy || support === null || !reminders} onChange={toggleDevice} />
             </Row>
 
             {reminders && deviceCount > 0 && (
               <>
                 <ReminderRow
                   icon={Dumbbell}
-                  title="Training"
-                  subtitle="Die Einheiten des Tages, nur an Trainingstagen"
+                  title={t('Training')}
+                  subtitle={t('Die Einheiten des Tages, nur an Trainingstagen')}
                   value={reminders.training}
                   onChange={(v) => saveReminder(uid, 'training', v).catch(onError)}
                 />
                 <ReminderRow
                   icon={ListChecks}
                   title="Habits"
-                  subtitle="Kommt nur, wenn abends noch etwas offen ist"
+                  subtitle={t('Kommt nur, wenn abends noch etwas offen ist')}
                   value={reminders.habits}
                   onChange={(v) => saveReminder(uid, 'habits', v).catch(onError)}
                 />
                 <ReminderRow
                   icon={CalendarCheck}
-                  title="Wochenrückblick"
-                  subtitle="Sonntags mit Stunden, Quote und Vergleich zur Vorwoche"
+                  title={t('Wochenrückblick')}
+                  subtitle={t('Sonntags mit Stunden, Quote und Vergleich zur Vorwoche')}
                   value={reminders.weekly}
                   onChange={(v) => saveReminder(uid, 'weekly', v).catch(onError)}
                 />
@@ -189,19 +222,18 @@ function Notifications({ uid }) {
         <button
           onClick={() =>
             showTestNotification().catch(() =>
-              setMessage('Dein Gerät hat die Test-Benachrichtigung nicht angezeigt. Schau in den Systemeinstellungen nach, ob LockedIn Benachrichtigungen schicken darf.'),
+              setMessage(t('Dein Gerät hat die Test-Benachrichtigung nicht angezeigt. Schau in den Systemeinstellungen nach, ob LockedIn Benachrichtigungen schicken darf.')),
             )
           }
           className="h-11 w-full rounded-2xl bg-surface text-body font-semibold hover:bg-fill"
         >
-          Test-Benachrichtigung zeigen
+          {t('Test-Benachrichtigung zeigen')}
         </button>
       )}
 
       {pushConfigured && support === 'ok' && (
         <p className="px-4 text-footnote text-label-2">
-          Erinnerungen kommen auf allen Geräten, auf denen du sie eingeschaltet hast. Sie können ein paar Minuten nach der
-          eingestellten Uhrzeit eintreffen.
+          {t('Erinnerungen kommen auf allen Geräten, auf denen du sie eingeschaltet hast. Sie können ein paar Minuten nach der eingestellten Uhrzeit eintreffen.')}
         </p>
       )}
     </section>
@@ -235,7 +267,7 @@ function ReminderRow({ icon, title, subtitle, value, onChange }) {
       extra={
         value.enabled && (
           <label className="flex items-center justify-between gap-3 text-subhead text-label-2">
-            Uhrzeit
+            {t('Uhrzeit')}
             <input
               type="time"
               value={value.time}
@@ -246,7 +278,7 @@ function ReminderRow({ icon, title, subtitle, value, onChange }) {
         )
       }
     >
-      <Switch label={`${title}-Erinnerung`} checked={value.enabled} onChange={() => onChange({ ...value, enabled: !value.enabled })} />
+      <Switch label={t('{name}-Erinnerung', { name: title })} checked={value.enabled} onChange={() => onChange({ ...value, enabled: !value.enabled })} />
     </Row>
   )
 }
@@ -290,7 +322,7 @@ function Profile({ profile, setProfile, loggedIn }) {
           onChange={(e) => setDraft({ ...draft, [k]: e.target.value.replace(/[^\d.,]/g, '').slice(0, 5) })}
           onBlur={() => commit(k)}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-          aria-label={`${label} in ${unit}`}
+          aria-label={t('{label} in {unit}', { label, unit })}
           placeholder="–"
           max={max}
           className={field}
@@ -327,21 +359,21 @@ function Profile({ profile, setProfile, loggedIn }) {
   return (
     <section aria-labelledby="profile-title" className="space-y-2">
       <h3 id="profile-title" className="px-4 text-footnote font-semibold text-label-2">
-        Profil
+        {t('Profil')}
       </h3>
       <div className="overflow-hidden rounded-2xl bg-surface">
-        {Num({ k: 'weight', label: 'Gewicht', unit: 'kg' })}
-        {Num({ k: 'height', label: 'Größe', unit: 'cm' })}
-        {Num({ k: 'age', label: 'Alter', unit: 'Jahre' })}
-        {Segments({ k: 'sex', options: { m: 'M', f: 'W', x: '–' }, label: 'Geschlecht' })}
-        {Segments({ k: 'activity', options: ACTIVITY_LEVELS, label: 'Alltag' })}
+        {Num({ k: 'weight', label: t('Gewicht'), unit: 'kg' })}
+        {Num({ k: 'height', label: t('Größe'), unit: 'cm' })}
+        {Num({ k: 'age', label: t('Alter'), unit: t('Jahre') })}
+        {Segments({ k: 'sex', options: { m: t('M'), f: t('W'), x: '–' }, label: t('Geschlecht') })}
+        {Segments({ k: 'activity', options: ACTIVITY_LEVELS, label: t('Alltag') })}
       </div>
       <p className="px-4 text-footnote text-label-2">
         {profileComplete(p)
-          ? `Grundumsatz ≈ ${Math.round(bmr(p)).toLocaleString('de-AT')} kcal. Dazu kommen Alltag und Training.`
-          : 'Für Kalorienziel und Verpflegungsplan im Bereich Ernährung.'}
-        {SEXES[p.sex] && p.sex === 'x' && ' Ohne Angabe zum Geschlecht wird ein Mittelwert verwendet.'}
-        {!loggedIn && ' Ohne Anmeldung wird nichts gespeichert.'}
+          ? t('Grundumsatz ≈ {kcal} kcal. Dazu kommen Alltag und Training.', { kcal: Math.round(bmr(p)).toLocaleString(locale()) })
+          : t('Für Kalorienziel und Verpflegungsplan im Bereich Ernährung.')}
+        {SEXES[p.sex] && p.sex === 'x' && ` ${t('Ohne Angabe zum Geschlecht wird ein Mittelwert verwendet.')}`}
+        {!loggedIn && ` ${t('Ohne Anmeldung wird nichts gespeichert.')}`}
       </p>
     </section>
   )
