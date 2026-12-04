@@ -5,7 +5,6 @@ import WeeklyPlan from './components/WeeklyPlan'
 import HabitTracker, { DEFAULT_HABITS, isOldDefaultHabits, needsRename, renameDefaults } from './components/HabitTracker'
 import AccountBar from './components/AccountBar'
 import Brand from './components/Brand'
-import PainLabCard from './components/PainLabCard'
 import WeekSummary from './components/WeekSummary'
 import { HabitHistory } from './components/HabitHistory'
 import TabBar, { TABS } from './components/TabBar'
@@ -260,12 +259,6 @@ export default function App() {
             openSettings={() => setSettingsOpen(true)}
             goToTraining={() => setTab('training')}
           />
-        )}
-
-        {tab === 'painlab' && (
-          <div className="max-w-xl">
-            <PainLabCard />
-          </div>
         )}
 
         {tab === 'training' && (
