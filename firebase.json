@@ -1,12 +1,19 @@
 {
-  "hosting": {
-    "site": "lockedin-habit",
-    "public": "dist",
-    "ignore": ["firebase.json", "**/.*"],
-    "headers": [
-      { "source": "/assets/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
-      { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
-    ]
-  },
+  "hosting": [
+    {
+      "site": "lockedin-official",
+      "public": "dist",
+      "ignore": ["firebase.json", "**/.*"],
+      "headers": [
+        { "source": "/assets/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+        { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+      ]
+    },
+    {
+      "site": "lockedin-habit",
+      "public": "hosting-redirect",
+      "redirects": [{ "source": "/:path*", "destination": "https://lockedin-official.web.app/:path*", "type": 301 }]
+    }
+  ],
   "firestore": { "rules": "firestore.rules" }
 }
