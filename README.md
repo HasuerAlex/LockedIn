@@ -1,6 +1,6 @@
 # LockedIn
 
-LockedIn ist ein Trainingsplan mit Habit-Tracker und Ernährungsteil, gebaut für die Vorbereitung auf Triathlon, Lauf- oder Radrennen. Live läuft die App auf **https://lockedin-official.web.app** (die frühere Adresse lockedin-habit.web.app leitet dorthin weiter); eine zweite Kopie liegt auf https://hasueralex.github.io/LockedIn/.
+LockedIn ist ein Trainingsplan mit Habit-Tracker und Ernährungsteil, gebaut für die Vorbereitung auf Triathlon, Lauf- oder Radrennen. Live läuft die App auf **https://lockedin-official.web.app**; eine zweite Kopie liegt auf https://hasueralex.github.io/LockedIn/.
 
 Technik: React 19, Tailwind CSS 4, Lucide-Icons und Vite. Daten speichert die App erst nach einer Google-Anmeldung, und zwar in Firebase Firestore. Wer nicht angemeldet ist, sieht eine leere App, die nichts behält.
 
@@ -57,4 +57,4 @@ Der Tab „Fueling“ (`src/components/FuelingCalculator.jsx`, Rechenlogik in `s
 
 ## Veröffentlichen
 
-Jeder Push auf `main` baut die App und stellt sie auf Firebase Hosting und GitHub Pages. In `firebase.json` stehen zwei Hosting-Websites: `lockedin-official` mit der App und `lockedin-habit`, die nur weiterleitet (Inhalt in `hosting-redirect/`). Dafür braucht das Repo das Secret `FIREBASE_SERVICE_ACCOUNT`, den privaten Schlüssel eines Dienstkontos aus den Firebase-Projekteinstellungen. Der Stand vom 28.11.2026 liegt zusätzlich im Branch `backup/2026-11-28`.
+Jeder Push auf `main` baut die App und stellt sie auf Firebase Hosting und GitHub Pages. Firebase Hosting veröffentlicht auf die Website `lockedin-official` (siehe `firebase.json`). Dafür braucht das Repo das Secret `FIREBASE_SERVICE_ACCOUNT`, den privaten Schlüssel eines Dienstkontos aus den Firebase-Projekteinstellungen. Der Stand vom 28.11.2026 liegt zusätzlich im Branch `backup/2026-11-28`.

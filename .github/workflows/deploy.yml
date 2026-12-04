@@ -44,7 +44,7 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-  # Firebase Hosting: https://lockedin-official.web.app (die alte Adresse lockedin-habit.web.app leitet dorthin weiter)
+  # Firebase Hosting: https://lockedin-official.web.app
   deploy-firebase:
     needs: build
     runs-on: ubuntu-latest
