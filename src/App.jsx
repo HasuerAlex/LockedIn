@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, Undo2, X } from 'lucide-react'
+import YearAgo from './components/YearAgo'
 import GoalBanner from './components/GoalBanner'
 import WeeklyPlan from './components/WeeklyPlan'
 import HabitTracker, { DEFAULT_HABITS, isOldDefaultHabits, needsRename, renameDefaults } from './components/HabitTracker'
@@ -291,6 +292,18 @@ export default function App() {
         {tab === 'training' && (
           <>
             <GoalBanner goal={goal} setGoal={setGoal} today={today} />
+            {isCurrentWeek && (
+              <YearAgo
+                today={today}
+                plans={plans}
+                recurring={recurring}
+                recurringState={recurringState}
+                habits={habits}
+                habitLog={habitLog}
+                food={food}
+                dayNotes={dayNotes}
+              />
+            )}
             {weekNav}
             {summary && !summary.isEmpty && (
               <WeekSummary

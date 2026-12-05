@@ -3,6 +3,10 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "Bewertung": "Rating",
+  "Wert": "Value",
+  "{n} von {total}": "{n} of {total}",
+  "Heute vor einem Jahr": "Today, one year ago",
   "Wochenplan, wiederkehrende Einheiten und der Countdown bis zum Rennen": "Weekly plan, recurring sessions and the countdown to race day",
   "Tägliche Routinen mit Serien und einem Verlauf über Monate und Jahre": "Daily routines with streaks and a history across months and years",
   "Kalorien und Makros mit einer Datenbank aus über 7.000 Lebensmitteln": "Calories and macros with a database of over 7,000 foods",
