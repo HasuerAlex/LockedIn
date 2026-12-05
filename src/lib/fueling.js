@@ -36,10 +36,11 @@ const FLUID = { cold: 400, mild: 600, hot: 800 } // ml pro Stunde
 const round5 = (v) => Math.round(v / 5) * 5
 
 /** Ziel in g/h nach der ersten Stunde */
-function baseTarget({ race, intensity, hours }) {
+function baseTarget({ race, intensity, hours, double }) {
   const hard = race || intensity === 'high'
-  if (hard) return hours < 1.25 ? 30 : hours < 2.5 ? 60 : 90
-  return hours < 1.5 ? 0 : hours < 2.5 ? 30 : hours < 4 ? 45 : 60
+  const base = hard ? (hours < 1.25 ? 30 : hours < 2.5 ? 60 : 90) : hours < 1.5 ? 0 : hours < 2.5 ? 30 : hours < 4 ? 45 : 60
+  // Zwei Einheiten am Tag: die Speicher müssen für beide reichen → immer mehr als an einem Tag mit nur einer Einheit
+  return double ? Math.max(base + 15, 30) : base
 }
 
 /** Gewicht verschiebt den Bedarf leicht: leichtere Athlet:innen verbrauchen weniger */
@@ -47,7 +48,7 @@ const weightFactor = (kg) => (kg < 60 ? 0.8 : kg > 80 ? 1.1 : 1)
 
 /**
  * Plan berechnen.
- * input: { race, intensity, temp, hours, weight, gut, salty, caffeine, use: { gel, drink, bar }, products }
+ * input: { race, intensity, temp, hours, double (weitere Einheit am selben Tag), weight, gut, salty, caffeine, use: { gel, drink, bar }, products }
  */
 export function calcFueling(input) {
   const { race, temp, hours, weight, gut, salty, caffeine, products, use } = input
@@ -62,7 +63,7 @@ export function calcFueling(input) {
   const fullHours = Math.ceil(hours)
   for (let i = 0; i < fullHours; i++) {
     const share = Math.min(1, hours - i) // z. B. 0,5 für die letzte halbe Stunde
-    const perHour = i === 0 ? round5(target / 2) : target
+    const perHour = i === 0 && !input.double ? round5(target / 2) : target // an Tagen mit zwei Einheiten schon ab der ersten Stunde voll
     const carbs = round5(perHour * share)
     const fluid = Math.round((fluidPerHour * share) / 50) * 50
     const sodium = Math.round((fluid / 1000) * sodiumPerL / 50) * 50

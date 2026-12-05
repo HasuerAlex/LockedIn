@@ -3,6 +3,9 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "ab der 1. Stunde": "from the 1st hour",
+  "aus der Trainingseinheit": "from the training session",
+  "An diesem Tag steht noch eine Einheit. Deshalb rechnet LockedIn mit mehr Kohlenhydraten, damit die Speicher für beide reichen.": "There is another session on this day, so LockedIn plans more carbs to keep your stores full for both.",
   "Flasche": "bottle",
   "aus der offenen Flasche weitertrinken": "keep drinking from the open bottle",
   "Bewertung": "Rating",

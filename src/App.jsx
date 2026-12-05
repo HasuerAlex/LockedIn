@@ -153,9 +153,10 @@ export default function App() {
     const list = []
     for (let i = 0; i < 7; i++) {
       const date = addDays(weekStart, i)
-      for (const s of sessionsFor(date)) {
+      const ofDay = sessionsFor(date)
+      for (const s of ofDay) {
         if (s.sport === 'strength') continue
-        list.push({ ...s, key: `${toKey(date)}-${s.id}`, dayName: WEEKDAYS_LONG[i], dateLabel: fmtDate(date) })
+        list.push({ ...s, key: `${toKey(date)}-${s.id}`, dayName: WEEKDAYS_LONG[i], dateLabel: fmtDate(date), sameDay: ofDay.length, upcoming: toKey(date) >= toKey(today) && !s.done })
       }
     }
     return list

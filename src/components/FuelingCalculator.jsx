@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Minus, Plus, Clock, Coffee, Info, CalendarRange, Zap } from 'lucide-react'
+import { Clock, Coffee, Info, CalendarRange, Zap } from 'lucide-react'
 import { SPORTS, fmtDuration } from '../lib/utils'
 import { DEFAULT_PRODUCTS, GUT, TEMPS, calcFueling, fmtClock, schedule } from '../lib/fueling'
 import { locale, t } from '../lib/i18n'
@@ -63,28 +63,26 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
 
   const [race, setRace] = useState(false)
   const [temp, setTemp] = useState('mild')
-  const [hours, setHours] = useState(2)
   const [caffeine, setCaffeine] = useState(false)
   const [weight, setWeight] = useState(profile?.weight ?? '')
-  const [fromSession, setFromSession] = useState('')
+  const [picked, setPicked] = useState('')
   useEffect(() => {
     if (profile?.weight) setWeight((w) => (w === '' ? profile.weight : w))
   }, [profile?.weight])
 
   // Die Einheit bestimmt Dauer und Intensität; ohne gewählte Einheit gibt es kein Ergebnis
+  // Ohne eigene Wahl: die nächste Einheit ab heute, sonst die erste der Woche
+  const fromSession = sessions.some((x) => x.key === picked) ? picked : (sessions.find((x) => x.upcoming) ?? sessions[0])?.key ?? ''
   const session = sessions.find((x) => x.key === fromSession) ?? null
+  const hours = session ? Math.max(0.25, (Number(session.duration) || 60) / 60) : 2 // genau die Dauer aus der Einheit
+  const double = Boolean(session && session.sameDay > 1)
   const intensity = session?.intensity ?? 'low' // ältere Einheiten ohne Angabe gelten als locker
   const w = Number(String(weight).replace(',', '.')) || 0
-  const result = calcFueling({ race, intensity, temp, hours, weight: w || 70, gut, salty, caffeine, products, use })
+  const result = calcFueling({ race, intensity, temp, hours, double, weight: w || 70, gut, salty, caffeine, products, use })
   const slots = schedule(result.rows, hours)
   const labels = KIND_LABEL(products)
 
-  const pickSession = (id) => {
-    setFromSession(id)
-    const sess = sessions.find((x) => x.key === id)
-    if (!sess) return
-    setHours(Math.max(0.5, Math.round((Number(sess.duration) / 60) * 2) / 2))
-  }
+  const pickSession = (id) => setPicked(id)
 
   // Pro Stunde nur das Essen; das Getränk steht als Summe unter der Tabelle
   const itemText = (r) =>
@@ -164,22 +162,15 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
           <Segments label={t('Art')} value={race ? 'race' : 'training'} options={{ training: t('Training'), race: t('Wettkampf') }} onChange={(v) => setRace(v === 'race')} />
           <Segments label={t('Temperatur')} value={temp} options={TEMPS} onChange={setTemp} />
 
-          <div>
-            <p className="text-subhead text-label-2" id="hours-label">
-              {t('Dauer')}
-            </p>
-            <div className="mt-1.5 flex items-center gap-2" role="group" aria-labelledby="hours-label">
-              <button type="button" aria-label={t('30 Minuten weniger')} onClick={() => setHours((h) => Math.max(0.5, h - 0.5))} className="grid size-11 place-items-center rounded-full bg-fill hover:opacity-80">
-                <Minus className="size-5" />
-              </button>
-              <span className="min-w-24 text-center text-title-3 font-bold tabular-nums" aria-live="polite">
-                {fmtDuration(hours * 60)}
+          {session && (
+            <div className="flex items-center justify-between gap-3 text-subhead text-label-2">
+              <span>
+                {t('Dauer')}
+                <span className="block text-footnote">{t('aus der Trainingseinheit')}</span>
               </span>
-              <button type="button" aria-label={t('30 Minuten mehr')} onClick={() => setHours((h) => Math.min(16, h + 0.5))} className="grid size-11 place-items-center rounded-full bg-fill hover:opacity-80">
-                <Plus className="size-5" />
-              </button>
+              <span className="text-title-3 font-bold text-label tabular-nums">{fmtDuration(hours * 60)}</span>
             </div>
-          </div>
+          )}
 
           <label className="flex items-center justify-between gap-3 text-subhead text-label-2">
             <span>
@@ -230,7 +221,7 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
           <>
 
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat label={t('Kohlenhydrate')} value={result.target ? `${result.target} g/h` : t('keine nötig')} sub={result.target ? t('ab der 2. Stunde') : t('Wasser reicht')} />
+            <Stat label={t('Kohlenhydrate')} value={result.target ? `${result.target} g/h` : t('keine nötig')} sub={result.target ? (double ? t('ab der 1. Stunde') : t('ab der 2. Stunde')) : t('Wasser reicht')} />
             <Stat label={t('Trinken')} value={`${fmt(result.fluidPerHour)} ml/h`} sub={TEMPS[temp]} />
             <Stat label={t('Natrium')} value={`${fmt(result.sodiumPerHour)} mg/h`} sub={t('{n} mg pro Liter', { n: result.sodiumPerL })} />
             <Stat label={t('Gesamt')} value={`${fmt(result.total.carbs)} g`} sub={t('{fluid} · {sodium} mg Natrium', { fluid: liters(result.total.fluid), sodium: fmt(result.total.sodium) })} />
@@ -284,6 +275,11 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
                   {t('Deine Produkte ergeben {covered} g von {total} g. Was in einer Stunde fehlt, gleicht die nächste aus.', { covered: fmt(coveredCarbs), total: fmt(result.total.carbs) })}
                 </p>
               </div>
+            )}
+            {double && (
+              <p className="border-t border-separator px-5 py-3 text-footnote text-label-2">
+                {t('An diesem Tag steht noch eine Einheit. Deshalb rechnet LockedIn mit mehr Kohlenhydraten, damit die Speicher für beide reichen.')}
+              </p>
             )}
             {result.capped && (
               <p className="border-t border-separator px-5 py-3 text-footnote text-label-2">
