@@ -76,7 +76,6 @@ export default function Landing({ lang, setLang, onGuest }) {
             {t('Erst ohne Anmeldung ansehen')}
           </button>
         </div>
-        <p className="mt-3 text-footnote text-label-2">{t('Deine Daten liegen in deinem Konto und sind auf all deinen Geräten gleich.')}</p>
         {error && (
           <p role="alert" className="mt-3 max-w-xl rounded-2xl bg-surface p-4 text-subhead">
             <span className="font-semibold">{t('Anmeldung fehlgeschlagen.')}</span> {loginErrorText(error)}
