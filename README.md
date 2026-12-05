@@ -55,7 +55,7 @@ Dazu kommt `public/foods-extra.json` mit 58 Ergänzungen, erzeugt von `node scri
 
 ## Fueling-Rechner
 
-Der Tab „Fueling“ (`src/components/FuelingCalculator.jsx`, Rechenlogik in `src/lib/fueling.js`) plant Kohlenhydrate, Flüssigkeit und Natrium für eine Einheit oder ein Rennen, Stunde für Stunde und als Plan alle 20 Minuten. Er orientiert sich am Ablauf des Nduranz Fueling Calculator (Art, Intensität, Temperatur, Gewicht, Dauer), rechnet aber mit eigenen Richtwerten und dem genauen Gewicht aus dem Profil. Dazu kommen Darm-Training als Obergrenze (60, 90 oder 120 g/h), salziger Schweiß, Koffein für Wettkämpfe, eigene Produkte mit ihren Grammangaben sowie Empfehlungen für davor und danach. Produkte und Einstellungen liegen synchronisiert unter `fuelSettings`.
+Der Tab „Fueling“ (`src/components/FuelingCalculator.jsx`, Rechenlogik in `src/lib/fueling.js`) plant Kohlenhydrate, Flüssigkeit und Natrium für eine Einheit oder ein Rennen. Dauer und Intensität kommen aus der Trainingseinheit; steht am selben Tag eine weitere Ausdauereinheit, rechnet er mit mehr Kohlenhydraten. Unter „Meine Produkte“ trägst du ein, was du dabeihast (Name, Art, Kohlenhydrate, Anzahl); der Einnahmeplan legt für jedes ganze Stück und jede Flasche eine Uhrzeit fest und sagt, ob etwas fehlt oder übrig bleibt. Er orientiert sich am Ablauf des Nduranz Fueling Calculator (Art, Intensität, Temperatur, Gewicht, Dauer), rechnet aber mit eigenen Richtwerten und dem genauen Gewicht aus dem Profil. Dazu kommen Darm-Training als Obergrenze (60, 90 oder 120 g/h), salziger Schweiß, Koffein für Wettkämpfe, sowie Empfehlungen für davor und danach. Produkte (`items`) und Einstellungen liegen synchronisiert unter `fuelSettings`.
 
 ## Veröffentlichen
 

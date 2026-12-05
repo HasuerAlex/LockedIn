@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Clock, Coffee, Info, CalendarRange, Zap } from 'lucide-react'
-import { SPORTS, fmtDuration } from '../lib/utils'
-import { DEFAULT_PRODUCTS, GUT, TEMPS, calcFueling, fmtClock, schedule } from '../lib/fueling'
+import { Clock, Coffee, Info, CalendarRange, Zap, Minus, Plus, Trash2 } from 'lucide-react'
+import { SPORTS, fmtDuration, uid } from '../lib/utils'
+import { GUT, PRODUCT_TYPES, TEMPS, calcFueling, fmtClock, itemsOf } from '../lib/fueling'
 import { locale, t } from '../lib/i18n'
 
 const fmt = (v) => Math.round(v).toLocaleString(locale())
 const liters = (ml) => `${(ml / 1000).toLocaleString(locale(), { maximumFractionDigits: 1 })} l`
-const KIND_LABEL = (products) => ({ gel: t(products.gel.name), drink: t(products.drink.name), bar: t(products.bar.name) })
+const nameOf = (it) => t(it.name?.trim() || PRODUCT_TYPES[it.type]?.label || '')
 
 /** Segment-Auswahl wie in iOS */
 function Segments({ label, value, options, onChange }) {
@@ -55,8 +55,7 @@ function Toggle({ label, hint, checked, onChange }) {
 
 export default function FuelingCalculator({ profile, sessions, weekNav, settings, setSettings, openSettings, goToTraining }) {
   const s = settings ?? {}
-  const products = { ...DEFAULT_PRODUCTS, ...s.products }
-  const use = { gel: true, drink: true, bar: false, ...s.use }
+  const items = itemsOf(s)
   const gut = s.gut ?? 'normal'
   const salty = Boolean(s.salty)
   const saveSetting = (patch) => setSettings({ ...s, ...patch })
@@ -78,22 +77,24 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
   const double = Boolean(session && session.sameDay > 1)
   const intensity = session?.intensity ?? 'low' // ältere Einheiten ohne Angabe gelten als locker
   const w = Number(String(weight).replace(',', '.')) || 0
-  const result = calcFueling({ race, intensity, temp, hours, double, weight: w || 70, gut, salty, caffeine, products, use })
-  const slots = schedule(result.rows, hours)
-  const labels = KIND_LABEL(products)
+  const result = calcFueling({ race, intensity, temp, hours, double, weight: w || 70, gut, salty, caffeine, items })
+  const plan = result.plan
 
   const pickSession = (id) => setPicked(id)
 
-  // Pro Stunde nur das Essen; das Getränk steht als Summe unter der Tabelle
-  const itemText = (r) =>
-    r.items.length || r.bottles
-      ? [...(r.bottles ? [`${r.bottles} × ${t('Flasche')} ${labels.drink}`] : []), ...r.items.map((it) => `${it.count} × ${labels[it.kind]}`)].join(' + ')
-      : r.sip
-        ? t('aus der offenen Flasche weitertrinken')
-        : r.carbs > 0
-          ? t('nichts, kommt in der nächsten Stunde')
-          : t('nichts nötig')
-  const coveredCarbs = result.rows.reduce((a, r) => a + r.intake, 0)
+  // Pro Stunde: was in dieser Stunde dran ist (Flaschen und Stücke)
+  const itemText = (r) => {
+    const counts = new Map()
+    for (const e of r.events) {
+      const label = e.type === 'drink' ? `${t('Flasche')} ${nameOf(e)}` : nameOf(e)
+      counts.set(label, (counts.get(label) ?? 0) + 1)
+    }
+    if (counts.size) return [...counts].map(([label, n]) => `${n} × ${label}`).join(' + ')
+    if (r.sip) return t('aus der offenen Flasche weitertrinken')
+    if (r.carbs > 0) return items.length ? t('nichts, kommt in der nächsten Stunde') : t('trag unten ein, was du dabeihast')
+    return t('nichts nötig')
+  }
+  const coveredCarbs = plan.intake
 
   return (
     <div className="space-y-8">
@@ -203,7 +204,7 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
             {race && <Toggle label={t('Koffein einplanen')} hint={t('Nur wenn du es aus dem Training kennst')} checked={caffeine} onChange={setCaffeine} />}
           </div>
 
-          <Products products={products} use={use} onChange={(patch) => saveSetting(patch)} />
+          <Products items={items} onChange={(next) => saveSetting({ items: next })} />
         </section>
 
         {/* Ergebnis */}
@@ -247,7 +248,7 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
                       <td className="px-5 py-2.5 tabular-nums">
                         {r.hour}.{r.share < 1 && <span className="block text-footnote text-label-2">{Math.round(r.share * 60)} min</span>}
                       </td>
-                      <td className="py-2.5 text-right font-semibold whitespace-nowrap tabular-nums">{use.gel || use.drink || use.bar ? r.intake : r.carbs} g</td>
+                      <td className="py-2.5 text-right font-semibold whitespace-nowrap tabular-nums">{items.length ? r.intake : r.carbs} g</td>
                       <td className="py-2.5 pl-3 text-right whitespace-nowrap tabular-nums">{fmt(r.fluid)} ml</td>
                       <td className="hidden py-2.5 pl-3 text-right whitespace-nowrap tabular-nums sm:table-cell">{fmt(r.sodium)} mg</td>
                       <td className="px-5 py-2.5">
@@ -258,22 +259,16 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
                 })}
               </tbody>
             </table>
-            {(result.drink.bottles > 0 || coveredCarbs > 0) && (
-              <div className="space-y-0.5 border-t border-separator px-5 py-3 text-subhead">
-                {result.drink.bottles > 0 && (
-                  <p>
-                    <span className="font-semibold">{t('Laufend trinken:')}</span>{' '}
-                    {t(result.drink.bottles === 1 ? 'insgesamt {n} Flasche {name} (je {ml} ml, zusammen {carbs} g KH)' : 'insgesamt {n} Flaschen {name} (je {ml} ml, zusammen {carbs} g KH)', {
-                      n: result.drink.bottles.toLocaleString(locale()),
-                      name: labels.drink,
-                      ml: result.drink.ml,
-                      carbs: result.drink.carbs,
-                    })}
+            {plan.needsCarbs && items.length > 0 && (
+              <div className="space-y-1 border-t border-separator px-5 py-3 text-subhead">
+                <p>{t('Deine Produkte ergeben {covered} g von {total} g.', { covered: fmt(coveredCarbs), total: fmt(plan.target) })}</p>
+                {plan.need && <p className="font-semibold">{t('Nimm noch {n} × {name} mit, dann reicht es.', { n: plan.need.count, name: t(plan.need.name) })}</p>}
+                {plan.limited && <p className="text-footnote text-label-2">{t('Mehr geht nicht, ohne über dein Darm-Limit zu kommen.')}</p>}
+                {plan.leftover.length > 0 && (
+                  <p className="text-footnote text-label-2">
+                    {t('Übrig bleibt: {list}', { list: plan.leftover.map((x) => `${x.count} × ${nameOf(x)}`).join(', ') })}
                   </p>
                 )}
-                <p className="text-footnote text-label-2">
-                  {t('Deine Produkte ergeben {covered} g von {total} g. Was in einer Stunde fehlt, gleicht die nächste aus.', { covered: fmt(coveredCarbs), total: fmt(result.total.carbs) })}
-                </p>
               </div>
             )}
             {double && (
@@ -288,19 +283,24 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
             )}
           </div>
 
-          {/* Einnahmeplan */}
-          {slots.some((x) => x.pieces.length || x.sip) && (
+          {/* Einnahmeplan: jedes Stück mit Uhrzeit */}
+          {plan.events.length > 0 && (
             <div className="rounded-3xl bg-surface p-5">
               <h3 className="flex items-center gap-2 text-headline font-semibold">
-                <Clock className="size-5" aria-hidden /> {t('Plan alle 20 Minuten')}
+                <Clock className="size-5" aria-hidden /> {t('Dein Einnahmeplan')}
               </h3>
-              <p className="text-footnote text-label-2">{t('Zeit ab Start. Das Getränk trinkst du laufend in kleinen Schlucken.')}</p>
-              <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-                {slots.map((x) => (
-                  <li key={x.minute} className="rounded-2xl bg-bg px-3 py-2">
-                    <span className="block text-footnote font-semibold tabular-nums">{fmtClock(x.minute)}</span>
-                    <span className="block text-subhead">
-                      {x.pieces.length ? x.pieces.map((k) => labels[k]).join(' + ') : x.sip ? t('trinken') : '–'}
+              <p className="text-footnote text-label-2">{t('Zeit ab Start. Getränke trinkst du laufend in kleinen Schlucken.')}</p>
+              <ol className="mt-3 divide-y divide-separator">
+                {plan.events.map((e, i) => (
+                  <li key={i} className="flex items-baseline gap-4 py-2.5">
+                    <span className="w-12 shrink-0 text-subhead font-semibold tabular-nums">{fmtClock(e.minute)}</span>
+                    <span className="min-w-0 flex-1 text-body">
+                      {e.type === 'water' ? t('Ab jetzt Wasser trinken') : e.type === 'drink' ? t('Flasche {name} öffnen', { name: nameOf(e) }) : nameOf(e)}
+                      {e.type !== 'water' && (
+                        <span className="block text-footnote text-label-2">
+                          {e.type === 'drink' ? t('{ml} ml laufend trinken · {carbs} g KH', { ml: e.ml, carbs: e.carbs }) : `${PRODUCT_TYPES[e.type]?.label} · ${e.carbs} ${t('g KH')}`}
+                        </span>
+                      )}
                     </span>
                   </li>
                 ))}
@@ -353,56 +353,133 @@ function Card({ icon: Icon, title, children }) {
   )
 }
 
-/** Eigene Produkte: Kohlenhydrate pro Stück bzw. pro Flasche */
-function Products({ products, use, onChange }) {
-  const [draft, setDraft] = useState(products)
-  useEffect(() => setDraft(products), [JSON.stringify(products)]) // eslint-disable-line react-hooks/exhaustive-deps
-  const commit = () => {
-    const clean = Object.fromEntries(
-      Object.entries(draft).map(([k, p]) => [k, { ...p, carbs: Math.max(1, Number(p.carbs) || DEFAULT_PRODUCTS[k].carbs), ...(k === 'drink' ? { ml: Math.max(100, Number(p.ml) || 500) } : {}) }]),
-    )
-    onChange({ products: clean })
+/** Was du dabeihast: Name, Art, Kohlenhydrate pro Stück (bzw. Flasche) und Anzahl */
+function Products({ items, onChange }) {
+  const [draft, setDraft] = useState(items)
+  useEffect(() => setDraft(items), [JSON.stringify(items)]) // eslint-disable-line react-hooks/exhaustive-deps
+  const clean = (list) =>
+    list.map((it) => {
+      const type = PRODUCT_TYPES[it.type] ? it.type : 'gel'
+      const out = { ...it, type, carbs: Math.max(0, Number(it.carbs) || 0), count: Math.max(0, Math.floor(Number(it.count) || 0)) }
+      if (type === 'drink') out.ml = Math.max(100, Number(it.ml) || 500)
+      else delete out.ml
+      return out
+    })
+  const save = (list) => {
+    setDraft(list)
+    onChange(clean(list))
   }
-  const num = (k, field) => (
-    <input
-      inputMode="numeric"
-      value={draft[k][field]}
-      onChange={(e) => setDraft({ ...draft, [k]: { ...draft[k], [field]: e.target.value.replace(/\D/g, '').slice(0, 4) } })}
-      onBlur={commit}
-      aria-label={`${t(draft[k].name)}: ${field === 'ml' ? t('Milliliter pro Flasche') : t('Gramm Kohlenhydrate')}`}
-      className="h-9 w-16 rounded-lg border border-separator bg-bg px-2 text-right text-subhead tabular-nums outline-none focus:border-label"
-    />
-  )
-  const row = (k, extra) => (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-      <input
-        type="checkbox"
-        checked={use[k]}
-        onChange={(e) => onChange({ use: { ...use, [k]: e.target.checked } })}
-        aria-label={t('{name} verwenden', { name: t(draft[k].name) })}
-        className="size-5 shrink-0 accent-[var(--color-label)]"
-      />
-      <span className="min-w-24 flex-1 text-body">{t(draft[k].name)}</span>
-      <span className="ml-auto flex items-center gap-1.5 text-footnote text-label-2">
-        {extra}
-        {num(k, 'carbs')} g
-      </span>
-    </div>
-  )
+  const patch = (id, change, commit) => {
+    const list = draft.map((it) => (it.id === id ? { ...it, ...change } : it))
+    commit ? save(list) : setDraft(list)
+  }
+  const add = () => save([...draft, { id: uid(), type: 'gel', name: '', carbs: PRODUCT_TYPES.gel.carbs, count: 1 }])
+  const field = 'h-9 rounded-lg border border-separator bg-bg px-2 text-subhead outline-none focus:border-label'
+
   return (
-    <details className="group rounded-2xl bg-bg px-4 py-1">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-body font-semibold">
-        {t('Meine Produkte')}
-        <span className="text-footnote font-normal text-label-2 group-open:hidden">
-          {[use.drink && t('{n} g/Flasche', { n: products.drink.carbs }), use.gel && `${t(products.gel.name)} ${products.gel.carbs} g`, use.bar && `${t(products.bar.name)} ${products.bar.carbs} g`].filter(Boolean).join(' · ')}
-        </span>
-      </summary>
-      <p className="text-footnote text-label-2">{t('Kohlenhydrate pro Stück, beim Getränk pro Flasche. Steht auf der Packung.')}</p>
-      <div className="divide-y divide-separator">
-        {row('drink', <>{num('drink', 'ml')} ml ·</>)}
-        {row('gel')}
-        {row('bar')}
+    <div className="space-y-3">
+      <div>
+        <p className="text-body font-semibold">{t('Meine Produkte')}</p>
+        <p className="text-footnote text-label-2">{t('Trag ein, was du dabeihast. LockedIn plant, wann du welches Stück nimmst. Kohlenhydrate stehen auf der Packung.')}</p>
       </div>
-    </details>
+      <ul className="space-y-2">
+        {draft.map((it) => (
+          <li key={it.id} className="space-y-2 rounded-2xl bg-bg p-3">
+            <div className="flex items-center gap-2">
+              <input
+                value={it.name}
+                placeholder={PRODUCT_TYPES[it.type]?.label}
+                onChange={(e) => patch(it.id, { name: e.target.value.slice(0, 40) })}
+                onBlur={() => save(draft)}
+                aria-label={t('Name')}
+                className={`${field} min-w-0 flex-1 bg-surface`}
+              />
+              <button
+                type="button"
+                onClick={() => save(draft.filter((x) => x.id !== it.id))}
+                aria-label={t('{name} entfernen', { name: nameOf(it) })}
+                className="grid size-9 shrink-0 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-footnote text-label-2">
+              <select
+                value={it.type}
+                onChange={(e) => {
+                  const type = e.target.value
+                  patch(
+                    it.id,
+                    {
+                      type,
+                      // Standardwert der neuen Art übernehmen, solange noch der alte Standardwert drinsteht
+                      ...(Number(it.carbs) === PRODUCT_TYPES[it.type]?.carbs ? { carbs: PRODUCT_TYPES[type].carbs } : {}),
+                      ...(type === 'drink' && !it.ml ? { ml: 500 } : {}),
+                    },
+                    true,
+                  )
+                }}
+                aria-label={t('Art')}
+                className={`${field} bg-surface text-label`}
+              >
+                {Object.entries(PRODUCT_TYPES).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+              <label className="flex items-center gap-1">
+                <input
+                  inputMode="numeric"
+                  value={it.carbs}
+                  onChange={(e) => patch(it.id, { carbs: e.target.value.replace(/\D/g, '').slice(0, 3) })}
+                  onBlur={() => save(draft)}
+                  aria-label={t('{name}: Gramm Kohlenhydrate', { name: nameOf(it) })}
+                  className={`${field} w-14 bg-surface text-right text-label tabular-nums`}
+                />
+                {t('g KH')}
+              </label>
+              {it.type === 'drink' && (
+                <label className="flex items-center gap-1">
+                  <input
+                    inputMode="numeric"
+                    value={it.ml ?? ''}
+                    onChange={(e) => patch(it.id, { ml: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+                    onBlur={() => save(draft)}
+                    aria-label={t('{name}: Milliliter pro Flasche', { name: nameOf(it) })}
+                    className={`${field} w-16 bg-surface text-right text-label tabular-nums`}
+                  />
+                  ml
+                </label>
+              )}
+              <span className="ml-auto flex items-center gap-1" role="group" aria-label={t('Anzahl')}>
+                <button
+                  type="button"
+                  onClick={() => patch(it.id, { count: Math.max(0, (Number(it.count) || 0) - 1) }, true)}
+                  aria-label={t('{name}: eins weniger', { name: nameOf(it) })}
+                  className="grid size-9 place-items-center rounded-full bg-surface text-label hover:opacity-80"
+                >
+                  <Minus className="size-4" />
+                </button>
+                <span className="min-w-10 text-center text-subhead font-semibold text-label tabular-nums" aria-live="polite">
+                  {it.count} ×
+                </span>
+                <button
+                  type="button"
+                  onClick={() => patch(it.id, { count: Math.min(99, (Number(it.count) || 0) + 1) }, true)}
+                  aria-label={t('{name}: eins mehr', { name: nameOf(it) })}
+                  className="grid size-9 place-items-center rounded-full bg-surface text-label hover:opacity-80"
+                >
+                  <Plus className="size-4" />
+                </button>
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={add} className="inline-flex h-11 items-center gap-2 rounded-full bg-fill px-4 text-subhead font-semibold hover:opacity-80">
+        <Plus className="size-4" aria-hidden /> {t('Produkt hinzufügen')}
+      </button>
+    </div>
   )
 }
