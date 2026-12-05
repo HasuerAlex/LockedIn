@@ -15,6 +15,7 @@ npm run build    # fertige Seite in dist/
 | Datei | Inhalt |
 | --- | --- |
 | `src/App.jsx` | Tabs (Training, Habits, Ernährung, Fueling), Wochenwahl, Widerrufen |
+| `src/components/Landing.jsx` | Startseite vor der Anmeldung mit dem Slogan „Same Days. Different Years.“ |
 | `src/components/GoalBanner.jsx` | Hauptziel mit Wettkampfart, Countdown und Rennstrecke als Fortschritt |
 | `src/components/WeeklyPlan.jsx` | Wochenplan, wiederkehrende Einheiten, Sterne und Notizen pro Tag |
 | `src/components/HabitTracker.jsx`, `HabitHistory.jsx` | Habits mit Serien; Verlauf als Kalender und Quote pro Woche oder Monat |

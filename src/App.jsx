@@ -4,6 +4,7 @@ import GoalBanner from './components/GoalBanner'
 import WeeklyPlan from './components/WeeklyPlan'
 import HabitTracker, { DEFAULT_HABITS, isOldDefaultHabits, needsRename, renameDefaults } from './components/HabitTracker'
 import AccountBar from './components/AccountBar'
+import Landing from './components/Landing'
 import Brand from './components/Brand'
 import WeekSummary from './components/WeekSummary'
 import { HabitHistory } from './components/HabitHistory'
@@ -12,7 +13,7 @@ import FoodTracker from './components/FoodTracker'
 import FuelingCalculator from './components/FuelingCalculator'
 import SettingsSheet from './components/SettingsSheet'
 import { weekSessions, weekSummary } from './lib/week'
-import { useAuth, useSyncedState } from './lib/sync'
+import { syncAvailable, useAuth, useSyncedState } from './lib/sync'
 import { mondayOf, addDays, toKey, fmtDate, isoWeek, startOfDay, WEEKDAYS_LONG } from './lib/utils'
 import { getLang, setLang, t } from './lib/i18n'
 import { saveReminderLang } from './lib/push'
@@ -90,6 +91,30 @@ export default function App() {
   const [weekStart, setWeekStart] = useState(currentMonday)
 
   const { user, ready: authReady } = useAuth()
+  // „Erst ohne Anmeldung ansehen“: gilt bis zum Schließen des Tabs
+  const [guest, setGuest] = useState(() => {
+    try {
+      return sessionStorage.getItem('lockedin:guest') === '1'
+    } catch {
+      return false
+    }
+  })
+  const startGuest = () => {
+    try {
+      sessionStorage.setItem('lockedin:guest', '1')
+    } catch {
+      /* egal */
+    }
+    setGuest(true)
+  }
+  useEffect(() => {
+    if (!user) return
+    try {
+      sessionStorage.removeItem('lockedin:guest') // nach dem Abmelden wieder die Startseite
+    } catch {
+      /* egal */
+    }
+  }, [user])
   const [syncError, setSyncError] = useState(null)
   const onSyncError = useCallback((e) => setSyncError(e?.code || e?.message || t('unbekannt')), [])
   const [goal, setGoal] = useSyncedState('goal', null, user, onSyncError)
@@ -221,6 +246,8 @@ export default function App() {
   )
 
   if (!authReady) return <div className="min-h-dvh" aria-busy="true" />
+  // Nicht angemeldet: Startseite mit Slogan, außer man will die App erst so ansehen
+  if (syncAvailable && !user && !guest) return <Landing lang={lang} setLang={chooseLang} onGuest={startGuest} />
 
   return (
     <div className="min-h-dvh pb-28" lang={lang}>

@@ -24,6 +24,9 @@ const ERRORS = { // Übersetzung beim Anzeigen
   'auth/network-request-failed': 'Keine Verbindung zu Google. Versuch es gleich noch einmal.',
 }
 
+/** Verständlicher Text zu einem Fehlercode */
+export const loginErrorText = (code) => (ERRORS[code] ? t(ERRORS[code]) : t('Fehler: {code}', { code }))
+
 export default function AccountBar({ brand, user, ready, error, clearError, onOpenSettings }) {
   const online = useOnline()
   const [busy, setBusy] = useState(false)
@@ -85,7 +88,7 @@ export default function AccountBar({ brand, user, ready, error, clearError, onOp
         <div role="alert" className="flex items-start gap-3 rounded-2xl bg-surface p-4 text-subhead">
           <p className="flex-1">
             <span className="font-semibold">{t('Synchronisierung fehlgeschlagen.')}</span>{' '}
-            {ERRORS[problem] ? t(ERRORS[problem]) : t('Fehler: {code}', { code: problem })}
+            {loginErrorText(problem)}
           </p>
           <button
             onClick={() => {
@@ -104,7 +107,7 @@ export default function AccountBar({ brand, user, ready, error, clearError, onOp
 }
 
 /** Googles „G“ für den Anmelde-Button */
-function GoogleMark() {
+export function GoogleMark() {
   return (
     <svg viewBox="0 0 48 48" className="size-4" aria-hidden>
       <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.5z" />

@@ -3,6 +3,14 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "Wochenplan, wiederkehrende Einheiten und der Countdown bis zum Rennen": "Weekly plan, recurring sessions and the countdown to race day",
+  "Tägliche Routinen mit Serien und einem Verlauf über Monate und Jahre": "Daily routines with streaks and a history across months and years",
+  "Kalorien und Makros mit einer Datenbank aus über 7.000 Lebensmitteln": "Calories and macros with a database of over 7,000 foods",
+  "Kohlenhydrate, Trinken und Natrium für lange Einheiten, Stunde für Stunde": "Carbs, fluids and sodium for long sessions, hour by hour",
+  "Training, Habits und Ernährung für deine Wettkampfvorbereitung. Jeden Tag dasselbe tun, und nach einem Jahr ist der Unterschied sichtbar.": "Training, habits and nutrition for your race preparation. Do the same things every day, and a year later you can see the difference.",
+  "Erst ohne Anmeldung ansehen": "Look around first without signing in",
+  "Deine Daten liegen in deinem Konto und sind auf all deinen Geräten gleich.": "Your data lives in your account and is the same on all your devices.",
+  "Anmeldung fehlgeschlagen.": "Sign-in failed.",
   "ja": "yes",
   "nein": "no",
   "Pro Tag gemacht oder nicht": "Done or not, per day",
