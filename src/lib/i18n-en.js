@@ -389,7 +389,7 @@ export const EN = {
   "Vorheriger Tag": "Previous day",
   "Vorschläge": "Suggestions",
   "W": "F",
-  "Was du vor, während und nach einer langen Einheit oder einem Rennen brauchst.": "What you need before, during and after a long session or race.",
+  "Was du während einer langen Einheit oder eines Rennens brauchst.": "What you need during a long session or race.",
   "Was hast du gegessen?": "What did you eat?",
   "Wasser": "Water",
   "Wasser reicht": "water is enough",
