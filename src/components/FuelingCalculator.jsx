@@ -99,7 +99,7 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
     <div className="space-y-8">
       <div className="px-1">
         <h1 className="text-title-2 font-bold">Fueling</h1>
-        <p className="text-subhead text-label-2">{t('Was du während einer langen Einheit oder eines Rennens brauchst.')}</p>
+        <p className="text-subhead text-label-2">{t('Was du während dem Training oder Rennen brauchst.')}</p>
       </div>
 
       {weekNav}
