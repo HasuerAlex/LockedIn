@@ -156,7 +156,7 @@ export default function App() {
       const ofDay = sessionsFor(date)
       for (const s of ofDay) {
         if (s.sport === 'strength') continue
-        list.push({ ...s, key: `${toKey(date)}-${s.id}`, dayName: WEEKDAYS_LONG[i], dateLabel: fmtDate(date), sameDay: ofDay.length, upcoming: toKey(date) >= toKey(today) && !s.done })
+        list.push({ ...s, key: `${toKey(date)}-${s.id}`, dayName: WEEKDAYS_LONG[i], dateLabel: fmtDate(date), sameDay: ofDay.filter((x) => x.sport !== 'strength').length, upcoming: toKey(date) >= toKey(today) && !s.done })
       }
     }
     return list
