@@ -88,14 +88,14 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
 
   // Pro Stunde nur das Essen; das Getränk steht als Summe unter der Tabelle
   const itemText = (r) =>
-    r.items.length
-      ? r.items.map((it) => `${it.count} × ${labels[it.kind]}`).join(' + ')
+    r.items.length || r.bottles
+      ? [...(r.bottles ? [`${r.bottles} × ${t('Flasche')} ${labels.drink}`] : []), ...r.items.map((it) => `${it.count} × ${labels[it.kind]}`)].join(' + ')
       : r.sip
-        ? t('nur {name}', { name: labels.drink })
+        ? t('aus der offenen Flasche weitertrinken')
         : r.carbs > 0
           ? t('nichts, kommt in der nächsten Stunde')
           : t('nichts nötig')
-  const coveredCarbs = result.rows.reduce((a, r) => a + r.solidCarbs + r.drinkCarbs, 0)
+  const coveredCarbs = result.rows.reduce((a, r) => a + r.intake, 0)
 
   return (
     <div className="space-y-8">
@@ -256,7 +256,7 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
                       <td className="px-5 py-2.5 tabular-nums">
                         {r.hour}.{r.share < 1 && <span className="block text-footnote text-label-2">{Math.round(r.share * 60)} min</span>}
                       </td>
-                      <td className="py-2.5 text-right font-semibold whitespace-nowrap tabular-nums">{r.carbs} g</td>
+                      <td className="py-2.5 text-right font-semibold whitespace-nowrap tabular-nums">{use.gel || use.drink || use.bar ? r.intake : r.carbs} g</td>
                       <td className="py-2.5 pl-3 text-right whitespace-nowrap tabular-nums">{fmt(r.fluid)} ml</td>
                       <td className="hidden py-2.5 pl-3 text-right whitespace-nowrap tabular-nums sm:table-cell">{fmt(r.sodium)} mg</td>
                       <td className="px-5 py-2.5">
@@ -272,7 +272,7 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
                 {result.drink.bottles > 0 && (
                   <p>
                     <span className="font-semibold">{t('Laufend trinken:')}</span>{' '}
-                    {t(result.drink.bottles === 1 ? 'insgesamt {n} Flasche {name} (je {ml} ml, zusammen ≈ {carbs} g KH)' : 'insgesamt {n} Flaschen {name} (je {ml} ml, zusammen ≈ {carbs} g KH)', {
+                    {t(result.drink.bottles === 1 ? 'insgesamt {n} Flasche {name} (je {ml} ml, zusammen {carbs} g KH)' : 'insgesamt {n} Flaschen {name} (je {ml} ml, zusammen {carbs} g KH)', {
                       n: result.drink.bottles.toLocaleString(locale()),
                       name: labels.drink,
                       ml: result.drink.ml,
@@ -281,7 +281,7 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
                   </p>
                 )}
                 <p className="text-footnote text-label-2">
-                  {t('Deine Produkte ergeben ≈ {covered} g von {total} g. Was in einer Stunde fehlt, gleicht die nächste aus.', { covered: fmt(coveredCarbs), total: fmt(result.total.carbs) })}
+                  {t('Deine Produkte ergeben {covered} g von {total} g. Was in einer Stunde fehlt, gleicht die nächste aus.', { covered: fmt(coveredCarbs), total: fmt(result.total.carbs) })}
                 </p>
               </div>
             )}

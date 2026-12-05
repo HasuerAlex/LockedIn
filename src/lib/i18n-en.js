@@ -3,6 +3,8 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "Flasche": "bottle",
+  "aus der offenen Flasche weitertrinken": "keep drinking from the open bottle",
   "Bewertung": "Rating",
   "Wert": "Value",
   "{n} von {total}": "{n} of {total}",
@@ -85,7 +87,7 @@ export const EN = {
   "Dein Browser blockiert Benachrichtigungen für LockedIn. Erlaub sie in den Browser- oder Systemeinstellungen und versuch es dann noch einmal.": "Your browser blocks notifications for LockedIn. Allow them in your browser or system settings and try again.",
   "Dein Gerät hat die Test-Benachrichtigung nicht angezeigt. Schau in den Systemeinstellungen nach, ob LockedIn Benachrichtigungen schicken darf.": "Your device did not show the test notification. Check in your system settings whether LockedIn may send notifications.",
   "Dein Wochenrückblick": "Your weekly review",
-  "Deine Produkte ergeben ≈ {covered} g von {total} g. Was in einer Stunde fehlt, gleicht die nächste aus.": "Your products add up to ≈ {covered} g of {total} g. Whatever is missing in one hour, the next one makes up.",
+  "Deine Produkte ergeben {covered} g von {total} g. Was in einer Stunde fehlt, gleicht die nächste aus.": "Your products add up to {covered} g of {total} g. Whatever is missing in one hour, the next one makes up.",
   "Deine Woche im Überblick": "Your week at a glance",
   "Der Race Day muss nach dem Start der Vorbereitung liegen.": "Race day must be after the start of your preparation.",
   "Der Rechner arbeitet mit einer geplanten Einheit. Blättere zu einer anderen Woche oder leg eine im Training an.": "The calculator works with a planned session. Go to another week or add one in Training.",
@@ -167,8 +169,8 @@ export const EN = {
   "Im Profil speichern": "Save in profile",
   "im Wasser": "in the water",
   "Innerhalb von 1 h beginnen, Flüssigkeit nach Durst auffüllen": "Start within 1 h, drink to thirst",
-  "insgesamt {n} Flasche {name} (je {ml} ml, zusammen ≈ {carbs} g KH)": "{n} bottle of {name} in total ({ml} ml each, together ≈ {carbs} g carbs)",
-  "insgesamt {n} Flaschen {name} (je {ml} ml, zusammen ≈ {carbs} g KH)": "{n} bottles of {name} in total ({ml} ml each, together ≈ {carbs} g carbs)",
+  "insgesamt {n} Flasche {name} (je {ml} ml, zusammen {carbs} g KH)": "{n} bottle of {name} in total ({ml} ml each, together {carbs} g carbs)",
+  "insgesamt {n} Flaschen {name} (je {ml} ml, zusammen {carbs} g KH)": "{n} bottles of {name} in total ({ml} ml each, together {carbs} g carbs)",
   "insgesamt {n} Geräte": "{n} devices in total",
   "Intensität": "Intensity",
   "intensiv": "hard",

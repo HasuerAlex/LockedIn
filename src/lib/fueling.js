@@ -68,7 +68,7 @@ export function calcFueling(input) {
     const sodium = Math.round((fluid / 1000) * sodiumPerL / 50) * 50
     rows.push({ hour: i + 1, share, carbs, fluid, sodium })
   }
-  const drink = distribute(rows, products, use)
+  const drink = distribute(rows, products, use, max)
   const total = rows.reduce((a, r) => ({ carbs: a.carbs + r.carbs, fluid: a.fluid + r.fluid, sodium: a.sodium + r.sodium }), { carbs: 0, fluid: 0, sodium: 0 })
 
   // Vorher und nachher (g pro kg Körpergewicht)
@@ -87,28 +87,38 @@ export function calcFueling(input) {
 
 /**
  * Produkte über die ganze Einheit verteilen statt jede Stunde gleich:
- * - Das Getränk läuft nebenher (Flüssigkeit) und zählt mit seinen Kohlenhydraten; es steht nur als Summe da.
- * - Gels und Riegel kommen in ganzen Stück. Was in einer Stunde fehlt oder zu viel ist, wandert in die nächste.
+ * - Alles nur in ganzen Stück: ganze Gels, ganze Riegel, ganze Flaschen. Keine Anteile.
+ * - Das Getränk läuft nebenher; eine neue Flasche kommt dazu, sobald die Trinkmenge eine volle Flasche erreicht.
+ * - Gels und Riegel: Was in einer Stunde fehlt oder zu viel ist, wandert in die nächste.
  * - Die Stunden wechseln sich ab, womit sie beginnen (z. B. Riegel + Gel, dann 2 Gels), Riegel höchstens 1 pro Stunde
  *   und nicht in der ersten.
  */
-function distribute(rows, products, use) {
-  const ratio = use.drink && products.drink.ml > 0 ? products.drink.carbs / products.drink.ml : 0
+function distribute(rows, products, use, max = Infinity) {
+  const drinkOn = use.drink && products.drink.ml > 0
   const solids = ['bar', 'gel'].filter((k) => use[k])
+  // Ganze Flaschen: eine neue Flasche, sobald die getrunkene Menge die nächste volle Flasche erreicht
+  let fluidSoFar = 0
+  let bottlesSoFar = 0
   let deficit = 0
   let turn = 0
-  let fluid = 0
   for (const r of rows) {
-    const needsCarbs = r.carbs > 0
-    r.sip = Boolean(use.drink && needsCarbs)
-    r.drinkCarbs = r.sip ? Math.round(r.fluid * ratio) : 0
-    if (r.sip) fluid += r.fluid
+    r.sip = Boolean(drinkOn && r.carbs > 0)
+    r.bottles = 0
+    if (r.sip) {
+      fluidSoFar += r.fluid
+      const due = Math.max(1, Math.round(fluidSoFar / products.drink.ml))
+      r.bottles = due - bottlesSoFar
+      bottlesSoFar = due
+    }
+    r.drinkCarbs = r.bottles * products.drink.carbs
     deficit += r.carbs - r.drinkCarbs
     const order = solids.map((_, i) => solids[(turn + i) % solids.length])
     const counts = {}
     for (let guard = 0; guard < 12; guard++) {
       const k = order.find((kind) => {
         if (kind === 'bar' && (r.hour === 1 || counts.bar)) return false
+        const inHour = r.drinkCarbs + Object.entries(counts).reduce((a, [k2, c]) => a + c * products[k2].carbs, 0)
+        if (inHour + products[kind].carbs > max * Math.max(r.share, 0.5) + 15) return false // nicht über das, was der Darm pro Stunde verträgt
         return deficit >= products[kind].carbs * 0.6
       })
       if (!k) break
@@ -117,10 +127,10 @@ function distribute(rows, products, use) {
     }
     r.items = Object.entries(counts).map(([kind, count]) => ({ kind, count, carbs: count * products[kind].carbs }))
     r.solidCarbs = r.items.reduce((a, it) => a + it.carbs, 0)
+    r.intake = r.solidCarbs + r.drinkCarbs // tatsächlich eingenommen, nur ganze Stück und Flaschen
     if (r.items.length) turn++
   }
-  const bottles = ratio ? Math.round((fluid / products.drink.ml) * 2) / 2 : 0
-  return { bottles, ml: products.drink.ml, carbs: rows.reduce((a, r) => a + r.drinkCarbs, 0) }
+  return { bottles: bottlesSoFar, ml: products.drink.ml, carbs: bottlesSoFar * products.drink.carbs }
 }
 
 /** Einnahmeplan alle 20 Minuten (0:20, 0:40, 1:00 …): verteilt die Produkte jeder Stunde auf ihre Zeitpunkte */
