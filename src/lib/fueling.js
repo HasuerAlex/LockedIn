@@ -110,10 +110,10 @@ export function calcFueling(input) {
  * Einnahmeplan aus dem, was du dabeihast. Nur ganze Stück, jedes mit eigener Uhrzeit:
  * - Getränke trinkst du laufend; die nächste Flasche kommt dran, sobald die vorige leer ist
  *   (nach Trinkmenge pro Stunde). Eine Flasche wird nur geöffnet, wenn bis zum Ende mindestens die Hälfte davon getrunken wird.
- * - Gels, Riegel und Sonstiges kommen, sobald genug Kohlenhydrate fehlen (mind. 60 % des Stücks),
+ * - Gels, Riegel und Sonstiges kommen, sobald mindestens 10 g fehlen (lieber ein ganzes Stück mehr als zu wenig),
  *   frühestens nach 15 min, mit mindestens 15 min Abstand, nicht in den letzten 10 min.
  *   Riegel erst ab 30 min und nicht in der letzten Dreiviertelstunde; früh eher Riegel, später eher Gels.
- * - In 60 Minuten nie mehr als das, was der Darm verträgt (+15 g Spielraum); große Stücke mit mehr Abstand.
+ * - In 60 Minuten nie mehr als das beim Darm-Training angegebene Maximum; große Stücke mit mehr Abstand.
  * - Reicht es trotzdem nicht: fehlen Produkte, schlägt der Plan vor, wie viele mehr; sonst bremst das Darm-Limit (limited).
  */
 function planIntake({ rows, items, hours, fluidPerHour, max }) {
@@ -167,8 +167,11 @@ function planIntake({ rows, items, hours, fluidPerHour, max }) {
         const c = Number(it.carbs) || 0
         if (it.type === 'drink' || !(stock.get(it.id) > 0) || c <= 0) return false
         if (it.type === 'bar' && (m < 30 || m > end - 45)) return false
-        if (sinceLast < Math.min(40, (c / max) * 60 * 0.75)) return false // gleichmäßig verteilen statt Stücke zu ballen
-        return deficit >= c * 0.6 && inWindow + c <= max + 15
+        if (sinceLast < Math.min(20, (c / max) * 60)) return false // gleichmäßig verteilen statt Stücke zu ballen
+        // Lieber ein ganzes Stück zu viel als zu wenig: es reicht, wenn mindestens 10 g fehlen.
+        // Obergrenze ist allein das Darm-Training (z. B. 90 g in 60 Minuten).
+        if (deficit < Math.min(c * 0.6, 10)) return false
+        return inWindow + c <= max
       })
       if (!ok.length) continue
       // früh lieber Riegel, später Gels; jedes dritte Mal die andere Sorte für Abwechslung
