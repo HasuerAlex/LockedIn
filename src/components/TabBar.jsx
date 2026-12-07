@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CalendarRange, Apple, ListChecks, Fuel } from 'lucide-react'
+import { CalendarRange, Apple, ListChecks, Fuel, Route } from 'lucide-react'
 import { t } from '../lib/i18n'
 
 /**
@@ -36,6 +36,7 @@ function useKeyboardOpen() {
 
 export const TABS = [
   { id: 'training', label: 'Training', icon: CalendarRange },
+  { id: 'plan', label: 'Plan', icon: Route },
   { id: 'habits', label: 'Habits', icon: ListChecks },
   { id: 'ernaehrung', get label() { return t('Ernährung') }, icon: Apple },
   { id: 'fueling', label: 'Fueling', icon: Fuel },
@@ -82,7 +83,7 @@ export default function TabBar({ tab, setTab }) {
         // oder die Seite unten nachfedert, blitzt darunter kein Seiteninhalt durch.
         className="fixed inset-x-0 bottom-0 z-30 !m-0 border-t border-separator bg-surface pb-[env(safe-area-inset-bottom)] after:absolute after:inset-x-0 after:top-full after:h-[50vh] after:bg-surface lg:hidden"
       >
-        <div role="tablist" className="mx-auto grid max-w-lg grid-cols-4">
+        <div role="tablist" className="mx-auto grid max-w-lg grid-cols-5">
           {TABS.map((t) => {
             const Icon = t.icon
             const active = tab === t.id

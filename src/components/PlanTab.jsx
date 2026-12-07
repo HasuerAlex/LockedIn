@@ -1,0 +1,404 @@
+import { useState } from 'react'
+import { CalendarRange, Minus, Plus, Sparkles, Trash2, Waves, Bike, Footprints, FlaskConical } from 'lucide-react'
+import { fmtDate, fromKey, mondayOf, toKey, uid, WEEKDAYS_LONG, fmtDuration } from '../lib/utils'
+import { buildPlan, parseTime, PHASE_LABEL, zonesOf } from '../lib/trainingPlan'
+import { raceLabel, raceOf } from '../lib/races'
+import { t } from '../lib/i18n'
+
+export const DEFAULT_PLAN_SETTINGS = {
+  hours: 8,
+  currentHours: 5,
+  days: [0, 60, 60, 60, 45, 180, 120],
+  ftp: '',
+  runTime: '',
+  runDistance: '5k',
+  swimPace: '',
+  strength: true,
+}
+const DAY_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300, 360]
+const PHASE_TONE = { base: 'bg-heat-1', build: 'bg-heat-2', peak: 'bg-heat-3', taper: 'bg-heat-4' }
+
+/**
+ * Trainingsplan: Einstellungen links, Überblick rechts.
+ * Der Plan ist freiwillig: Erst „Plan erstellen“ trägt Einheiten (mit plan: true) in den Kalender ein.
+ * Neu berechnen ersetzt nur offene Plan-Einheiten ab heute; eigene und erledigte Einheiten bleiben.
+ */
+export default function PlanTab({ goal, today, plans, setPlans, planState, setPlanState, onDeleted, goToTraining }) {
+  const [draft, setDraft] = useState(() => ({ ...DEFAULT_PLAN_SETTINGS, ...planState?.settings }))
+  const set = (patch) => setDraft((d) => ({ ...d, ...patch }))
+  const race = raceOf(goal)
+  const isTri = race.type === 'triathlon'
+
+  const todayKey = toKey(today)
+  const startKey = toKey(mondayOf(today))
+  const firstDay = (today.getDay() + 6) % 7
+  const goalOk = goal?.targetDate && goal.targetDate > todayKey
+
+  const runError = draft.runTime && !parseTime(draft.runTime) ? t('Zeit als mm:ss eingeben, z. B. 22:30') : null
+  const swimError = isTri && draft.swimPace && !parseTime(draft.swimPace) ? t('Tempo als m:ss eingeben, z. B. 1:55') : null
+  const noDays = draft.days.every((m) => !m)
+  const valid = goalOk && !runError && !swimError && !noDays
+
+  // offene Plan-Einheiten ab heute entfernen
+  const withoutOpenPlan = (p) => {
+    const next = { ...p }
+    for (const k of Object.keys(next)) {
+      if (k < startKey) continue
+      next[k] = (next[k] ?? []).filter((s) => !(s.plan && !s.done && (k > startKey || s.day >= firstDay)))
+    }
+    return next
+  }
+
+  const apply = () => {
+    if (!valid) return
+    const result = buildPlan(draft, { ...goal, race }, startKey, firstDay)
+    const before = plans
+    const prevState = planState
+    setPlans((p) => {
+      const next = withoutOpenPlan(p)
+      for (const w of result.weeks) {
+        const add = w.sessions.map((s) => ({
+          id: uid(),
+          day: s.day,
+          sport: s.sport,
+          title: s.title,
+          duration: s.duration,
+          intensity: s.intensity,
+          details: s.details,
+          distance: null,
+          start: null,
+          done: false,
+          plan: true,
+        }))
+        next[w.weekKey] = [...(next[w.weekKey] ?? []), ...add]
+      }
+      return next
+    })
+    setPlanState({
+      settings: draft,
+      createdAt: todayKey,
+      raceKey: goal.targetDate,
+      weeks: result.weeks.map(({ weekKey, phase, recovery, test, minutes }) => ({ weekKey, phase, recovery, test, minutes })),
+    })
+    onDeleted(prevState ? t('Plan neu berechnet') : t('Plan in den Kalender übernommen'), () => {
+      setPlans(before)
+      setPlanState(prevState ?? null)
+    })
+  }
+
+  const remove = () => {
+    const before = plans
+    const prevState = planState
+    setPlans((p) => withoutOpenPlan(p))
+    setPlanState(null)
+    onDeleted(t('Plan gelöscht'), () => {
+      setPlans(before)
+      setPlanState(prevState)
+    })
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="px-1">
+        <h1 className="text-title-2 font-bold">{t('Trainingsplan')}</h1>
+        <p className="text-subhead text-label-2">{t('Ein Plan bis zu deinem Ziel, mit Schwimmen, Rad und Laufen. Er landet als Einheiten in deinem Kalender.')}</p>
+      </div>
+
+      {!goalOk ? (
+        <div className="rounded-3xl bg-surface p-6 text-center">
+          <CalendarRange className="mx-auto size-8 text-label-2" aria-hidden />
+          <p className="mt-2 text-headline font-semibold">{t('Zuerst ein Ziel festlegen')}</p>
+          <p className="text-subhead text-label-2">{t('Der Plan rechnet bis zu deinem Wettkampf. Leg im Training ein Ziel mit Datum in der Zukunft fest.')}</p>
+          <button onClick={goToTraining} className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-label px-4 font-semibold text-on-label hover:opacity-85">
+            <CalendarRange className="size-4" aria-hidden /> {t('Zum Training')}
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[400px_minmax(0,1fr)]">
+          {/* Einstellungen */}
+          <section aria-labelledby="plan-settings-title" className="space-y-5 rounded-3xl bg-surface p-5">
+            <div>
+              <h2 id="plan-settings-title" className="text-headline font-semibold">
+                {t('Dein Ziel')}
+              </h2>
+              <p className="text-subhead text-label-2">
+                {raceLabel(race)} · {fmtDate(fromKey(goal.targetDate), { day: 'numeric', month: 'long', year: 'numeric' })}
+              </p>
+            </div>
+
+            <Stepper label={t('Zeit pro Woche (höchstens)')} value={draft.hours} unit="h" min={2} max={25} onChange={(v) => set({ hours: v })} />
+            <Stepper label={t('Bisher pro Woche (letzte 4 Wochen)')} value={draft.currentHours} unit="h" min={0} max={25} onChange={(v) => set({ currentHours: v })} />
+
+            <fieldset>
+              <legend className="text-subhead text-label-2">{t('Wann hast du Zeit?')}</legend>
+              <div className="mt-1.5 divide-y divide-separator rounded-2xl bg-bg px-3">
+                {WEEKDAYS_LONG.map((name, d) => (
+                  <label key={d} className="flex min-h-11 items-center justify-between gap-3 text-body">
+                    {name}
+                    <select
+                      value={draft.days[d]}
+                      onChange={(e) => set({ days: draft.days.map((m, i) => (i === d ? Number(e.target.value) : m)) })}
+                      className="h-9 rounded-lg bg-surface px-2 text-subhead outline-none focus:ring-2 focus:ring-label"
+                    >
+                      {DAY_OPTIONS.map((m) => (
+                        <option key={m} value={m}>
+                          {m ? t('bis {d}', { d: fmtDuration(m) }) : t('Ruhetag')}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
+              {noDays && <p className="mt-1 text-footnote text-label-2">{t('Wähl mindestens einen Tag.')}</p>}
+            </fieldset>
+
+            <fieldset className="space-y-3">
+              <legend className="text-subhead text-label-2">{t('Dein aktueller Stand')}</legend>
+              <Field icon={Bike} label={t('FTP')} hint={t('Watt, die du etwa 1 h halten kannst')}>
+                <input
+                  inputMode="numeric"
+                  value={draft.ftp}
+                  onChange={(e) => set({ ftp: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+                  placeholder="250"
+                  aria-label={t('FTP in Watt')}
+                  className="h-10 w-20 rounded-lg border border-separator bg-bg px-2 text-right text-body tabular-nums outline-none focus:border-label"
+                />
+                <span className="text-footnote text-label-2">W</span>
+              </Field>
+              <Field icon={Footprints} label={t('Laufzeit')} hint={runError ?? t('aktuelle Bestzeit, mm:ss')} error={Boolean(runError)}>
+                <select
+                  value={draft.runDistance}
+                  onChange={(e) => set({ runDistance: e.target.value })}
+                  aria-label={t('Distanz')}
+                  className="h-10 rounded-lg border border-separator bg-bg px-2 text-subhead outline-none focus:border-label"
+                >
+                  <option value="5k">5 km</option>
+                  <option value="10k">10 km</option>
+                </select>
+                <input
+                  value={draft.runTime}
+                  onChange={(e) => set({ runTime: e.target.value.replace(/[^\d:]/g, '').slice(0, 8) })}
+                  placeholder="22:30"
+                  aria-label={t('Laufzeit in Minuten und Sekunden')}
+                  className="h-10 w-20 rounded-lg border border-separator bg-bg px-2 text-right text-body tabular-nums outline-none focus:border-label"
+                />
+              </Field>
+              {isTri && (
+                <Field icon={Waves} label={t('Schwimmen')} hint={swimError ?? t('lockeres Dauertempo pro 100 m')} error={Boolean(swimError)}>
+                  <input
+                    value={draft.swimPace}
+                    onChange={(e) => set({ swimPace: e.target.value.replace(/[^\d:]/g, '').slice(0, 5) })}
+                    placeholder="1:55"
+                    aria-label={t('Schwimmtempo pro 100 m')}
+                    className="h-10 w-20 rounded-lg border border-separator bg-bg px-2 text-right text-body tabular-nums outline-none focus:border-label"
+                  />
+                </Field>
+              )}
+            </fieldset>
+
+            <label className="flex items-center justify-between gap-3">
+              <span>
+                <span className="block text-body">{t('Krafttraining')}</span>
+                <span className="block text-footnote text-label-2">{t('1–2 × pro Woche, kurz')}</span>
+              </span>
+              <input type="checkbox" checked={draft.strength} onChange={(e) => set({ strength: e.target.checked })} className="size-5 accent-[var(--color-label)]" />
+            </label>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={apply}
+                disabled={!valid}
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-label px-5 font-semibold text-on-label hover:opacity-85 disabled:opacity-40"
+              >
+                <Sparkles className="size-4" aria-hidden />
+                {planState ? t('Plan neu berechnen') : t('Plan erstellen')}
+              </button>
+              {planState && (
+                <button onClick={remove} className="inline-flex h-11 items-center gap-2 rounded-full px-4 font-semibold text-label-2 hover:bg-fill hover:text-label">
+                  <Trash2 className="size-4" aria-hidden /> {t('Plan löschen')}
+                </button>
+              )}
+            </div>
+            <p className="text-footnote text-label-2">
+              {t('Deine eigenen und erledigten Einheiten bleiben. Neu berechnen ersetzt nur offene Plan-Einheiten ab heute.')}
+            </p>
+          </section>
+
+          {/* Überblick */}
+          {planState ? <Overview planState={planState} todayKey={todayKey} startKey={startKey} /> : <Explainer />}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Overview({ planState, todayKey, startKey }) {
+  const { weeks, settings } = planState
+  const z = zonesOf(settings)
+  const maxMin = Math.max(...weeks.map((w) => w.minutes), 60)
+  const left = weeks.filter((w) => w.weekKey >= startKey).length
+  const tests = weeks.filter((w) => w.test && w.weekKey >= startKey)
+  const current = weeks.find((w) => w.weekKey === startKey)
+  // Phasen zusammenfassen für die Zeitleiste
+  const phases = []
+  for (const w of weeks) {
+    const last = phases[phases.length - 1]
+    if (last && last.phase === w.phase) last.n++
+    else phases.push({ phase: w.phase, n: 1, from: w.weekKey })
+  }
+
+  return (
+    <section aria-labelledby="plan-overview-title" className="space-y-5">
+      <h2 id="plan-overview-title" className="sr-only">
+        {t('Überblick')}
+      </h2>
+      <div className="rounded-3xl bg-surface p-5">
+        <p className="text-subhead text-label-2">
+          {t('Noch {n} Wochen bis zum Ziel', { n: left })}
+          {current && ` · ${t('diese Woche: {phase}', { phase: PHASE_LABEL[current.phase] })}${current.recovery ? ` (${t('leichte Woche')})` : ''}`}
+        </p>
+        <h3 className="text-headline font-semibold">{t('Phasen und Umfang')}</h3>
+
+        {/* Phasen */}
+        <div className="mt-3 flex h-7 gap-0.5 overflow-hidden rounded-lg" aria-hidden>
+          {phases.map((p, i) => (
+            <div key={i} className={`${PHASE_TONE[p.phase]} flex min-w-0 items-center justify-center`} style={{ flexGrow: p.n }}>
+              <span className={`truncate px-1 text-caption font-semibold ${p.phase === 'base' ? 'text-label' : 'text-white'}`}>{PHASE_LABEL[p.phase]}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Wochenumfang */}
+        <div className="mt-3 flex h-28 items-end gap-0.5" aria-hidden>
+          {weeks.map((w) => (
+            <div
+              key={w.weekKey}
+              title={`${fmtDate(fromKey(w.weekKey))}: ${fmtDuration(w.minutes)}`}
+              className={`relative flex-1 rounded-t ${w.weekKey < startKey ? 'bg-fill' : w.recovery ? 'bg-heat-1' : 'bg-heat-3'} ${w.weekKey === startKey ? 'outline-2 outline-offset-1 outline-label' : ''}`}
+              style={{ height: `${Math.max(4, (w.minutes / maxMin) * 100)}%` }}
+            >
+              {w.test && <span className="absolute -top-2.5 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-label" />}
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-footnote text-label-2">
+          {t('Balken = Stunden pro Woche. Hell = leichte Woche, Punkt = Testwoche, umrandet = diese Woche.')}
+        </p>
+        <ul className="sr-only">
+          {weeks.map((w) => (
+            <li key={w.weekKey}>
+              {fmtDate(fromKey(w.weekKey))}: {PHASE_LABEL[w.phase]}, {fmtDuration(w.minutes)}
+              {w.recovery ? `, ${t('leichte Woche')}` : ''}
+              {w.test ? `, ${t('Testwoche')}` : ''}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div className="rounded-3xl bg-surface p-5">
+          <h3 className="text-headline font-semibold">{t('Deine Zonen')}</h3>
+          <dl className="mt-2 space-y-3 text-subhead">
+            <ZoneGroup icon={Bike} title={t('Rad')} rows={[[t('Zone 2'), z.bike.z2], ['Sweet Spot', z.bike.sweetspot], [t('Schwelle'), z.bike.threshold], ['VO2max', z.bike.vo2]]} />
+            <ZoneGroup icon={Footprints} title={t('Laufen')} rows={[[t('Locker'), z.run.easy], [t('Schwelle'), z.run.threshold], [t('Intervalle'), z.run.interval]]} />
+            {settings.swimPace && <ZoneGroup icon={Waves} title={t('Schwimmen')} rows={[[t('Locker'), z.swim.easy], ['CSS', z.swim.css]]} />}
+          </dl>
+        </div>
+        <div className="rounded-3xl bg-surface p-5">
+          <h3 className="flex items-center gap-2 text-headline font-semibold">
+            <FlaskConical className="size-5" aria-hidden /> {t('Tests')}
+          </h3>
+          <p className="text-footnote text-label-2">{t('Alle 6 Wochen ein FTP-Test und ein 5-km-Testlauf. Danach die neuen Werte links eintragen und den Plan neu berechnen.')}</p>
+          {tests.length ? (
+            <ul className="mt-2 divide-y divide-separator text-subhead">
+              {tests.map((w) => (
+                <li key={w.weekKey} className="py-2">
+                  {t('Woche ab {date}', { date: fmtDate(fromKey(w.weekKey), { day: 'numeric', month: 'long' }) })}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-subhead text-label-2">{t('Bis zum Ziel steht kein Test mehr an.')}</p>
+          )}
+        </div>
+      </div>
+      <p className="px-1 text-footnote text-label-2">
+        {t('Erstellt am {date}. Ein Vorschlag nach gängigen Trainingsregeln, kein Ersatz für einen Trainer. Bei Krankheit, Schmerzen oder großer Müdigkeit lieber eine Einheit auslassen.', {
+          date: fmtDate(fromKey(planState.createdAt), { day: 'numeric', month: 'long' }),
+        })}
+      </p>
+    </section>
+  )
+}
+
+function ZoneGroup({ icon: Icon, title, rows }) {
+  return (
+    <div>
+      <dt className="flex items-center gap-1.5 text-footnote font-semibold text-label-2">
+        <Icon className="size-3.5" aria-hidden /> {title}
+      </dt>
+      {rows.map(([label, value]) => (
+        <dd key={label} className="flex justify-between gap-3 py-0.5">
+          <span className="text-label-2">{label}</span>
+          <span className="text-right tabular-nums">{value}</span>
+        </dd>
+      ))}
+    </div>
+  )
+}
+
+function Explainer() {
+  const items = [
+    [t('Phasen'), t('Grundlage, Aufbau, Spitze und Tapering bis zum Renntag. Jede 4. Woche ist leichter.')],
+    [t('Intensität'), t('Etwa 80 % locker, 20 % hart: Zone 2, Sweet Spot, Schwelle und VO2max, harte Tage nie direkt hintereinander.')],
+    [t('Deine Zeit'), t('Lange Einheiten kommen auf deine längsten Tage, nichts auf Ruhetage.')],
+    [t('Tests'), t('Alle 6 Wochen FTP-Test und 5-km-Test, damit die Zonen stimmen.')],
+  ]
+  return (
+    <div className="rounded-3xl bg-surface p-5">
+      <h2 className="text-headline font-semibold">{t('So entsteht dein Plan')}</h2>
+      <dl className="mt-2 space-y-3">
+        {items.map(([title, text]) => (
+          <div key={title}>
+            <dt className="text-subhead font-semibold">{title}</dt>
+            <dd className="text-subhead text-label-2">{text}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
+function Stepper({ label, value, unit, min, max, onChange }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-subhead text-label-2">{label}</span>
+      <span className="flex items-center gap-2">
+        <button type="button" aria-label={t('{label}: weniger', { label })} onClick={() => onChange(Math.max(min, value - 1))} className="grid size-9 place-items-center rounded-full bg-fill hover:opacity-80">
+          <Minus className="size-4" />
+        </button>
+        <span className="min-w-12 text-center text-headline font-bold tabular-nums" aria-live="polite">
+          {value} {unit}
+        </span>
+        <button type="button" aria-label={t('{label}: mehr', { label })} onClick={() => onChange(Math.min(max, value + 1))} className="grid size-9 place-items-center rounded-full bg-fill hover:opacity-80">
+          <Plus className="size-4" />
+        </button>
+      </span>
+    </div>
+  )
+}
+
+function Field({ icon: Icon, label, hint, error, children }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="min-w-0">
+        <span className="flex items-center gap-1.5 text-body">
+          <Icon className="size-4 text-label-2" aria-hidden /> {label}
+        </span>
+        <span className={`block text-footnote ${error ? 'font-semibold text-label' : 'text-label-2'}`}>{hint}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-1.5">{children}</span>
+    </div>
+  )
+}
+

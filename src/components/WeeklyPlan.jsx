@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, Check, Trash2, Copy, Repeat, ChevronDown, Star, NotebookPen, Zap } from 'lucide-react'
+import { Plus, Check, Trash2, Copy, Repeat, ChevronDown, Star, NotebookPen, Zap, Route } from 'lucide-react'
 import { SPORTS, WEEKDAYS, WEEKDAYS_LONG, addDays, fmtDate, fmtDuration, fmtHours, toKey, uid } from '../lib/utils'
 
 import { weekSessions } from '../lib/week'
@@ -493,7 +493,17 @@ function SessionRow({ s, onToggle, onEdit, onDelete }) {
               </span>
             </>
           )}
+          {s.plan && (
+            <>
+              <span aria-hidden>·</span>
+              <span className="inline-flex items-center gap-1">
+                <Route className="size-3.5" aria-hidden />
+                {t('Plan')}
+              </span>
+            </>
+          )}
         </span>
+        {s.details && <span className={`mt-0.5 block text-footnote text-label-2 ${s.done ? 'line-through' : ''}`}>{s.details}</span>}
       </button>
 
       <button

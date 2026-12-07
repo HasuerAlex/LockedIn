@@ -14,9 +14,11 @@ npm run build    # fertige Seite in dist/
 
 | Datei | Inhalt |
 | --- | --- |
-| `src/App.jsx` | Tabs (Training, Habits, Ernährung, Fueling), Wochenwahl, Widerrufen |
+| `src/App.jsx` | Tabs (Training, Plan, Habits, Ernährung, Fueling), Wochenwahl, Widerrufen |
 | `src/components/Landing.jsx` | Startseite vor der Anmeldung mit dem Slogan „Same Days. Different Years.“ |
 | `src/components/YearAgo.jsx` | Karte „Heute vor einem Jahr“: derselbe Tag im Vorjahr neben heute (erscheint nur, wenn es von damals Einträge gibt) |
+| `src/components/PlanTab.jsx` | Tab „Plan“: Trainingsplan bis zum Ziel erstellen, neu berechnen oder löschen; Überblick mit Phasen, Wochenumfang, Zonen und Tests |
+| `src/lib/trainingPlan.js` | Plan-Generator: Phasen, 3:1-Belastung, Einheiten mit Watt/Pace, Tests alle 6 Wochen, Verteilung auf die Wochentage |
 | `src/components/GoalBanner.jsx` | Hauptziel mit Wettkampfart, Countdown und Rennstrecke als Fortschritt |
 | `src/components/WeeklyPlan.jsx` | Wochenplan, wiederkehrende Einheiten, Sterne und Notizen pro Tag |
 | `src/components/HabitTracker.jsx`, `HabitHistory.jsx` | Habits mit Serien; Verlauf als Kalender und Quote pro Woche oder Monat |
@@ -52,6 +54,10 @@ Am iPhone klappt das nur, wenn LockedIn über „Teilen“ und „Zum Home-Bilds
 Die Suche liest `public/foods-de.json`: rund 7.150 Lebensmittel mit Werten pro 100 g, die erst beim Öffnen der Suche geladen werden. Die Daten stammen aus dem **Bundeslebensmittelschlüssel (BLS) 4.0** des Max Rubner-Instituts (CC BY 4.0) und weiteren offenen Tabellen (CoFID, USDA, Livsmedelsverket), zusammengestellt im npm-Paket `@thereforejs/foods` 0.0.3. Das ist keine offizielle Veröffentlichung des Instituts. Die kcal hat LockedIn selbst aus den Nährstoffen berechnet, nach EU-Verordnung 1169/2011; die Werte sind nur stichprobenartig geprüft.
 
 Dazu kommt `public/foods-extra.json` mit 58 Ergänzungen, erzeugt von `node scripts/build-food-extras.mjs`. Österreichische Namen wie Semmel, Topfen, Schlagobers, Paradeiser oder Stelze tragen die Werte des passenden BLS-Eintrags. Proteinpulver, Proteinriegel, Energydrinks und Sportgetränk stammen aus USDA FoodData Central (über das Paket `tempo-food-db`). Kaspressknödel, Marillenknödel, Topfenknödel, Eiernockerl und Liptauer gibt es im BLS nicht; das Skript rechnet sie aus BLS-Zutaten nach einem typischen Rezept aus, und die App kennzeichnet sie als geschätzt. Markenprodukte wie Manner Schnitten oder Almdudler fehlen bewusst, weil ihre Werte nur auf der Packung stehen.
+
+## Trainingsplan
+
+Der Tab „Plan“ (zwischen Training und Habits) ist freiwillig. Erst „Plan erstellen“ trägt Einheiten in den Trainingskalender ein (`plans[weekKey]`, markiert mit `plan: true` und einer Beschreibung in `details`). Grundlage sind das Ziel (Wettkampf und Datum), die Stunden pro Woche, die freie Zeit je Wochentag und der aktuelle Stand (FTP, 5- oder 10-km-Zeit, Schwimmtempo pro 100 m). Der Plan läuft in Phasen (Grundlage, Aufbau, Spitze, Tapering), mit jeder 4. Woche leichter, etwa 80 % locker und harten Tagen nie direkt hintereinander. Alle 6 Wochen ersetzen ein FTP-Test eine Zone-2-Ausfahrt und ein 5-km-Test einen lockeren Lauf. Neu berechnen ersetzt nur offene Plan-Einheiten ab heute; eigene und erledigte Einheiten bleiben. Einstellungen und Wochenüberblick liegen unter `trainingPlan`.
 
 ## Fueling-Rechner
 

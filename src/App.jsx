@@ -12,6 +12,7 @@ import { HabitHistory } from './components/HabitHistory'
 import TabBar, { TABS } from './components/TabBar'
 import FoodTracker from './components/FoodTracker'
 import FuelingCalculator from './components/FuelingCalculator'
+import PlanTab from './components/PlanTab'
 import SettingsSheet from './components/SettingsSheet'
 import { weekSessions, weekSummary } from './lib/week'
 import { syncAvailable, useAuth, useSyncedState } from './lib/sync'
@@ -129,6 +130,7 @@ export default function App() {
   const [food, setFood] = useSyncedState('food', {}, user, onSyncError)
   const [foodFavorites, setFoodFavorites] = useSyncedState('foodFavorites', [], user, onSyncError)
   const [fuelSettings, setFuelSettings] = useSyncedState('fuelSettings', {}, user, onSyncError)
+  const [trainingPlan, setTrainingPlan] = useSyncedState('trainingPlan', null, user, onSyncError)
 
   // Sprache: gespeicherte Wahl aus dem Konto gilt auf allen Geräten, sonst die des Geräts
   const [lang, setLangState] = useState(getLang)
@@ -328,6 +330,19 @@ export default function App() {
               onDeleted={onDeleted}
             />
           </>
+        )}
+
+        {tab === 'plan' && (
+          <PlanTab
+            goal={goal}
+            today={today}
+            plans={plans}
+            setPlans={setPlans}
+            planState={trainingPlan}
+            setPlanState={setTrainingPlan}
+            onDeleted={onDeleted}
+            goToTraining={() => setTab('training')}
+          />
         )}
 
         {tab === 'habits' && (
