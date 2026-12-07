@@ -50,13 +50,13 @@ export function zonesOf(s) {
       vo2: watts(1.06, 1.2),
     },
     run: {
-      easy: pace(1.25, 1.35) ?? t('locker, du kannst dich unterhalten'),
+      easy: pace(1.25, 1.35) ?? t('Gesprächstempo'),
       marathon: pace(1.13, 1.17) ?? t('Marathon-Tempo'),
       threshold: pace(1.05, 1.08) ?? t('Schwellentempo, ca. 1 h Renntempo'),
       interval: pace(0.97, 1.0) ?? t('5-km-Renntempo'),
     },
     swim: {
-      easy: swim(0, 6) ?? t('locker'),
+      easy: swim(0, 6) ?? t('ruhiges Tempo'),
       css: swim(-10, -6) ?? t('zügig, gleichmäßig'),
     },
   }
@@ -392,4 +392,47 @@ export function buildPlan(settings, goal, startKey, firstDay) {
     out.push({ weekKey, phase, recovery, test, minutes: Math.round(placed.filter((s) => !s.race).reduce((a, s) => a + s.duration, 0)), sessions: placed, dropped })
   }
   return { weeks: out, zones: z, race }
+}
+
+/* ---------- Krankheit ---------- */
+
+const keyParts = (key) => {
+  const [y, m, d] = key.split('-').map(Number)
+  const day = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7
+  return { weekKey: addDaysKey(key, -day), day }
+}
+
+/**
+ * Krank an `dateKey`: offene Plan-Einheiten an diesem Tag fallen aus, die nächsten 3 Tage werden locker und kürzer
+ * (harte und lange Einheiten → höchstens 45 min locker, lockere → 70 %). Das Original bleibt in `orig` gespeichert.
+ */
+export function applySick(plans, dateKey) {
+  const next = { ...plans }
+  for (let k = 0; k <= 3; k++) {
+    const { weekKey, day } = keyParts(addDaysKey(dateKey, k))
+    if (!next[weekKey]) continue
+    next[weekKey] = next[weekKey].map((s) => {
+      if (!s.plan || s.done || s.sick || s.day !== day) return s
+      const orig = { title: s.title, duration: s.duration, intensity: s.intensity, details: s.details ?? null }
+      if (k === 0) return { ...s, cancelled: true, sick: dateKey, orig }
+      const hard = s.intensity === 'high' || s.kind === 'long' || s.kind === 'test' || s.duration >= 90
+      return hard
+        ? { ...s, sick: dateKey, orig, intensity: 'low', duration: Math.min(45, round5(s.duration * 0.5)), title: t('Locker nach Krankheit'), details: t('Kurz und locker statt „{name}“. Wenn du dich noch krank fühlst, lass die Einheit aus.', { name: s.title }) }
+        : { ...s, sick: dateKey, orig, duration: Math.max(20, round5(s.duration * 0.7)), details: [s.details, t('Wegen Krankheit gekürzt.')].filter(Boolean).join(' ') }
+    })
+  }
+  return next
+}
+
+/** Krank-Markierung zurücknehmen: betroffene Einheiten wieder wie vorher */
+export function undoSick(plans, dateKey) {
+  const next = {}
+  for (const [k, list] of Object.entries(plans)) {
+    next[k] = list.map((s) => {
+      if (s.sick !== dateKey) return s
+      const { orig, sick, cancelled, ...rest } = s // eslint-disable-line no-unused-vars
+      return { ...rest, ...orig }
+    })
+  }
+  return next
 }

@@ -3,6 +3,19 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "Gesprächstempo": "conversational pace",
+  "ruhiges Tempo": "relaxed pace",
+  "Locker nach Krankheit": "Easy after illness",
+  "Kurz und locker statt „{name}“. Wenn du dich noch krank fühlst, lass die Einheit aus.": "Short and easy instead of “{name}”. If you still feel ill, skip it.",
+  "Wegen Krankheit gekürzt.": "Shortened because of illness.",
+  "Plan gelöscht, deine eigenen Einheiten sind zurück": "Plan deleted, your own sessions are back",
+  "{n} eigene Einheiten sind ausgeblendet, solange der Plan läuft. Wenn du den Plan löschst, sind sie wieder im Kalender.": "{n} of your own sessions are hidden while the plan runs. Delete the plan and they are back in your calendar.",
+  "Neu berechnen ersetzt nur offene Plan-Einheiten ab heute. Erledigte Einheiten bleiben.": "Recalculating only replaces open plan sessions from today on. Completed sessions stay.",
+  "Deine eigenen Einheiten ab heute werden ausgeblendet und gespeichert. Wenn du den Plan löschst, sind sie wieder da.": "Your own sessions from today on are hidden and saved. Delete the plan and they come back.",
+  "krank": "ill",
+  "Krank gewesen": "Was ill",
+  "Plan-Einheiten an diesem Tag fallen aus, die nächsten 3 Tage sind locker und kürzer.": "Plan sessions on this day are cancelled, the next 3 days are easier and shorter.",
+  "Der Plan lässt diesen Tag aus und nimmt die nächsten 3 Tage zurück.": "The plan skips this day and eases off for the next 3 days.",
   "locker, du kannst dich unterhalten": "easy, conversational",
   "Marathon-Tempo": "marathon pace",
   "Schwellentempo, ca. 1 h Renntempo": "threshold pace, about 1-hour race pace",

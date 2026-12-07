@@ -24,7 +24,8 @@ export function weekSessions({ plans = {}, recurring = [], recurringState = {} }
     .filter(activeIn(weekKey))
     .filter((r) => state[r.id] !== 'skipped')
     .map((r) => ({ ...r, done: state[r.id] === 'done', recurring: true }))
-  return [...rec, ...(plans[weekKey] ?? [])]
+  // Plan-Einheiten, die wegen Krankheit ausfallen, bleiben gespeichert (zum Zurückholen), zählen aber nirgends
+  return [...rec, ...(plans[weekKey] ?? []).filter((s) => !s.cancelled)]
 }
 
 const SPORT_ORDER = ['swim', 'bike', 'run', 'strength', 'other']

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, Check, Trash2, Copy, Repeat, ChevronDown, Star, NotebookPen, Zap, Route } from 'lucide-react'
+import { Plus, Check, Trash2, Copy, Repeat, ChevronDown, Star, NotebookPen, Zap, Route, Thermometer } from 'lucide-react'
 import { SPORTS, WEEKDAYS, WEEKDAYS_LONG, addDays, fmtDate, fmtDuration, fmtHours, toKey, uid } from '../lib/utils'
 
 import { weekSessions } from '../lib/week'
+import { applySick, undoSick } from '../lib/trainingPlan'
 import { num, t, translatedList } from '../lib/i18n'
 
 export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurring, setRecurring, recurringState, setRecurringState, dayNotes, setDayNotes, onDeleted }) {
@@ -30,6 +31,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
       const entry = { ...(all[dateKey] ?? {}), ...patch }
       if (!entry.rating) delete entry.rating
       if (!entry.note?.trim()) delete entry.note
+      if (!entry.sick) delete entry.sick
       const next = { ...all }
       if (Object.keys(entry).length) next[dateKey] = entry
       else delete next[dateKey]
@@ -53,6 +55,12 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
     repeat
       ? setRecurring((list) => [...list, { ...session, id: uid(), since: weekKey }])
       : updateWeek((list) => [...list, { ...session, id: uid(), done: false }])
+
+  // Krank: Plan-Einheiten an diesem Tag fallen aus, die nächsten 3 Tage werden locker (zurücknehmbar)
+  const setSick = (dateKey, sick) => {
+    updateDay(dateKey, { sick })
+    setPlans((p) => (sick ? applySick(p, dateKey) : undoSick(p, dateKey)))
+  }
 
   /* ---------- Bearbeiten ---------- */
 
@@ -237,19 +245,22 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
           const dayMin = daySessions.reduce((a, s) => a + s.duration, 0)
           const dateKey = toKey(date)
           const entry = dayNotes[dateKey] ?? {}
-          const open = expanded.has(dateKey)
+          // Ruhetage (nichts geplant) haben keine Bewertung und keine Notizen
+          const canNote = daySessions.length > 0 || entry.sick
+          const open = canNote && expanded.has(dateKey)
           return (
             <li key={name} className="border-separator [&:not(:first-child)]:border-t">
               <div className="flex items-center gap-1 py-1 pr-2 pl-2">
                 <h3 className="min-w-0 flex-1">
                   <button
-                    onClick={() => toggleExpanded(dateKey)}
-                    aria-expanded={open}
-                    aria-controls={`day-${dateKey}`}
-                    className="flex min-h-11 w-full items-center gap-2 rounded-xl px-1 text-left hover:bg-fill/60"
+                    onClick={() => canNote && toggleExpanded(dateKey)}
+                    aria-expanded={canNote ? open : undefined}
+                    aria-controls={canNote ? `day-${dateKey}` : undefined}
+                    disabled={!canNote}
+                    className="flex min-h-11 w-full items-center gap-2 rounded-xl px-1 text-left enabled:hover:bg-fill/60"
                   >
                     <ChevronDown
-                      className={`size-5 shrink-0 text-label-2 transition-transform ${open ? '' : '-rotate-90'}`}
+                      className={`size-5 shrink-0 text-label-2 transition-transform ${open ? '' : '-rotate-90'} ${canNote ? '' : 'invisible'}`}
                       aria-hidden
                     />
                     <span className="min-w-0 flex-1">
@@ -270,7 +281,13 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
                         {entry.rating}
                       </span>
                     )}
-                    {entry.note && <NotebookPen className="size-4 shrink-0 text-label-2" aria-label={t('Notiz vorhanden')} />}
+                    {entry.sick && (
+                      <span className="inline-flex shrink-0 items-center gap-0.5 text-footnote font-semibold text-label">
+                        <Thermometer className="size-4" aria-hidden />
+                        {t('krank')}
+                      </span>
+                    )}
+                    {canNote && entry.note && <NotebookPen className="size-4 shrink-0 text-label-2" aria-label={t('Notiz vorhanden')} />}
                   </button>
                 </h3>
                 <button
@@ -295,9 +312,8 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
               {open && (
                 <DayDetails
                   id={`day-${dateKey}`}
-                  dayName={name}
-                  hasTraining={daySessions.length > 0}
                   entry={entry}
+                  onSick={(sick) => setSick(dateKey, sick)}
                   onRate={(rating) => updateDay(dateKey, { rating })}
                   onNote={(note) => updateDay(dateKey, { note })}
                 />
@@ -361,7 +377,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
 const RATING_WORDS = translatedList(['', 'Schlecht', 'Mäßig', 'Okay', 'Gut', 'Top'])
 
 /** Aufgeklappter Bereich eines Tages: Sterne-Bewertung (nur an Trainingstagen) und Notiz */
-function DayDetails({ id, dayName, hasTraining, entry, onRate, onNote }) {
+function DayDetails({ id, entry, onRate, onNote, onSick }) {
   const [text, setText] = useState(entry.note ?? '')
   const focused = useRef(false)
   const timer = useRef(null)
@@ -381,32 +397,44 @@ function DayDetails({ id, dayName, hasTraining, entry, onRate, onNote }) {
   const rating = entry.rating ?? 0
   return (
     <div id={id} className="space-y-4 px-5 pt-1 pb-5">
-      {hasTraining && (
-        <div>
-          <p className="text-subhead text-label-2" id={`${id}-rating`}>
-            {t('Wie war das Training?')}
-          </p>
-          <div className="mt-1 flex items-center gap-1">
-            <div role="radiogroup" aria-labelledby={`${id}-rating`} className="-ml-2.5 flex">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button
-                  key={n}
-                  role="radio"
-                  aria-checked={rating === n}
-                  aria-label={`${n === 1 ? t('1 Stern') : t('{n} Sterne', { n })}, ${RATING_WORDS[n]}`}
-                  onClick={() => onRate(rating === n ? 0 : n)}
-                  className="grid size-11 place-items-center rounded-full hover:bg-fill"
-                >
-                  <Star className={`size-7 transition-colors ${n <= rating ? 'fill-rating text-rating' : 'text-label-2'}`} strokeWidth={1.75} />
-                </button>
-              ))}
-            </div>
-            <span className="text-subhead font-semibold" aria-live="polite">
-              {RATING_WORDS[rating]}
-            </span>
+      <div>
+        <p className="text-subhead text-label-2" id={`${id}-rating`}>
+          {t('Wie war das Training?')}
+        </p>
+        <div className="mt-1 flex items-center gap-1">
+          <div role="radiogroup" aria-labelledby={`${id}-rating`} className="-ml-2.5 flex">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                role="radio"
+                aria-checked={rating === n}
+                aria-label={`${n === 1 ? t('1 Stern') : t('{n} Sterne', { n })}, ${RATING_WORDS[n]}`}
+                onClick={() => onRate(rating === n ? 0 : n)}
+                className="grid size-11 place-items-center rounded-full hover:bg-fill"
+              >
+                <Star className={`size-7 transition-colors ${n <= rating ? 'fill-rating text-rating' : 'text-label-2'}`} strokeWidth={1.75} />
+              </button>
+            ))}
           </div>
+          <span className="text-subhead font-semibold" aria-live="polite">
+            {RATING_WORDS[rating]}
+          </span>
         </div>
-      )}
+      </div>
+
+      <label className="flex items-center justify-between gap-3">
+        <span>
+          <span className="flex items-center gap-1.5 text-body">
+            <Thermometer className="size-4 text-label-2" aria-hidden /> {t('Krank gewesen')}
+          </span>
+          <span className="block text-footnote text-label-2">
+            {entry.sick
+              ? t('Plan-Einheiten an diesem Tag fallen aus, die nächsten 3 Tage sind locker und kürzer.')
+              : t('Der Plan lässt diesen Tag aus und nimmt die nächsten 3 Tage zurück.')}
+          </span>
+        </span>
+        <input type="checkbox" checked={Boolean(entry.sick)} onChange={(e) => onSick(e.target.checked)} className="size-5 shrink-0 accent-[var(--color-label)]" />
+      </label>
 
       <label className="block text-subhead text-label-2">
         {t('Notizen')}
@@ -424,7 +452,7 @@ function DayDetails({ id, dayName, hasTraining, entry, onRate, onNote }) {
             focused.current = false
             save(text)
           }}
-          placeholder={hasTraining ? t('Wie hast du dich gefühlt? Puls, Wetter, Material …') : t('Notizen zum {day}', { day: dayName })}
+          placeholder={t('Wie hast du dich gefühlt? Puls, Wetter, Material …')}
           className="mt-1 block w-full resize-y rounded-xl border border-separator bg-bg px-3 py-2.5 text-body text-label outline-none placeholder:text-label-2/70 focus:border-label"
         />
       </label>

@@ -338,6 +338,9 @@ export default function App() {
             today={today}
             plans={plans}
             setPlans={setPlans}
+            recurring={recurring}
+            recurringState={recurringState}
+            setRecurringState={setRecurringState}
             planState={trainingPlan}
             setPlanState={setTrainingPlan}
             onDeleted={onDeleted}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CalendarRange, Minus, Plus, Sparkles, Trash2, Waves, Bike, Footprints, FlaskConical } from 'lucide-react'
 import { fmtDate, fromKey, mondayOf, toKey, uid, WEEKDAYS_LONG, fmtDuration } from '../lib/utils'
 import { buildPlan, parseTime, PHASE_LABEL, zonesOf } from '../lib/trainingPlan'
+import { activeIn } from '../lib/week'
 import { raceLabel, raceOf } from '../lib/races'
 import { t } from '../lib/i18n'
 
@@ -23,7 +24,7 @@ const PHASE_TONE = { base: 'bg-heat-1', build: 'bg-heat-2', peak: 'bg-heat-3', t
  * Der Plan ist freiwillig: Erst „Plan erstellen“ trägt Einheiten (mit plan: true) in den Kalender ein.
  * Neu berechnen ersetzt nur offene Plan-Einheiten ab heute; eigene und erledigte Einheiten bleiben.
  */
-export default function PlanTab({ goal, today, plans, setPlans, planState, setPlanState, onDeleted, goToTraining }) {
+export default function PlanTab({ goal, today, plans, setPlans, recurring, recurringState, setRecurringState, planState, setPlanState, onDeleted, goToTraining }) {
   const [draft, setDraft] = useState(() => ({ ...DEFAULT_PLAN_SETTINGS, ...planState?.settings }))
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }))
   const race = raceOf(goal)
@@ -49,53 +50,98 @@ export default function PlanTab({ goal, today, plans, setPlans, planState, setPl
     return next
   }
 
+  const isOpen = (k, s) => !s.done && (k > startKey || s.day >= firstDay)
+
   const apply = () => {
     if (!valid) return
     const result = buildPlan(draft, { ...goal, race }, startKey, firstDay)
-    const before = plans
-    const prevState = planState
-    setPlans((p) => {
-      const next = withoutOpenPlan(p)
-      for (const w of result.weeks) {
-        const add = w.sessions.map((s) => ({
-          id: uid(),
-          day: s.day,
-          sport: s.sport,
-          title: s.title,
-          duration: s.duration,
-          intensity: s.intensity,
-          details: s.details,
-          distance: null,
-          start: null,
-          done: false,
-          plan: true,
-        }))
-        next[w.weekKey] = [...(next[w.weekKey] ?? []), ...add]
+    const before = { plans, recurringState, planState }
+    const next = withoutOpenPlan(plans)
+    let stash = planState?.stash ?? { sessions: {}, skipped: {} }
+    let nextRecState = recurringState
+
+    // Beim ersten Erstellen: eigene offene Einheiten ab heute wegräumen (gespeichert, kommen beim Löschen zurück)
+    if (!planState) {
+      stash = { sessions: {}, skipped: {} }
+      for (const k of Object.keys(next)) {
+        if (k < startKey) continue
+        const own = next[k].filter((s) => !s.plan && isOpen(k, s))
+        if (!own.length) continue
+        stash.sessions[k] = own
+        next[k] = next[k].filter((s) => !own.includes(s))
       }
-      return next
-    })
+      nextRecState = { ...recurringState }
+      for (const w of result.weeks) {
+        const state = { ...(nextRecState[w.weekKey] ?? {}) }
+        const ids = recurring.filter(activeIn(w.weekKey)).filter((r) => !state[r.id] && (w.weekKey > startKey || r.day >= firstDay)).map((r) => r.id)
+        if (!ids.length) continue
+        ids.forEach((id) => (state[id] = 'skipped'))
+        nextRecState[w.weekKey] = state
+        stash.skipped[w.weekKey] = ids
+      }
+    }
+
+    for (const w of result.weeks) {
+      const add = w.sessions.map((s) => ({
+        id: uid(),
+        day: s.day,
+        sport: s.sport,
+        title: s.title,
+        duration: s.duration,
+        intensity: s.intensity,
+        kind: s.kind,
+        details: s.details,
+        distance: null,
+        start: null,
+        done: false,
+        plan: true,
+      }))
+      next[w.weekKey] = [...(next[w.weekKey] ?? []), ...add]
+    }
+    setPlans(next)
+    if (nextRecState !== recurringState) setRecurringState(nextRecState)
     setPlanState({
       settings: draft,
       createdAt: todayKey,
       raceKey: goal.targetDate,
+      stash,
       weeks: result.weeks.map(({ weekKey, phase, recovery, test, minutes }) => ({ weekKey, phase, recovery, test, minutes })),
     })
-    onDeleted(prevState ? t('Plan neu berechnet') : t('Plan in den Kalender übernommen'), () => {
-      setPlans(before)
-      setPlanState(prevState ?? null)
+    onDeleted(before.planState ? t('Plan neu berechnet') : t('Plan in den Kalender übernommen'), () => {
+      setPlans(before.plans)
+      setRecurringState(before.recurringState)
+      setPlanState(before.planState ?? null)
     })
   }
 
   const remove = () => {
-    const before = plans
-    const prevState = planState
-    setPlans((p) => withoutOpenPlan(p))
+    const before = { plans, recurringState, planState }
+    const stash = planState?.stash ?? { sessions: {}, skipped: {} }
+    // Plan-Einheiten ab heute raus, weggeräumte eigene Einheiten wieder rein
+    const next = withoutOpenPlan(plans)
+    for (const [k, list] of Object.entries(stash.sessions)) {
+      const ids = new Set((next[k] ?? []).map((s) => s.id))
+      next[k] = [...(next[k] ?? []), ...list.filter((s) => !ids.has(s.id))]
+    }
+    const nextRecState = { ...recurringState }
+    for (const [w, ids] of Object.entries(stash.skipped)) {
+      const state = { ...(nextRecState[w] ?? {}) }
+      ids.forEach((id) => state[id] === 'skipped' && delete state[id])
+      nextRecState[w] = state
+    }
+    setPlans(next)
+    setRecurringState(nextRecState)
     setPlanState(null)
-    onDeleted(t('Plan gelöscht'), () => {
-      setPlans(before)
-      setPlanState(prevState)
+    onDeleted(t('Plan gelöscht, deine eigenen Einheiten sind zurück'), () => {
+      setPlans(before.plans)
+      setRecurringState(before.recurringState)
+      setPlanState(before.planState)
     })
   }
+
+  const stashCount = planState?.stash
+    ? Object.values(planState.stash.sessions).reduce((a, l) => a + l.length, 0) + Object.values(planState.stash.skipped).reduce((a, l) => a + l.length, 0)
+    : 0
 
   return (
     <div className="space-y-6">
@@ -220,7 +266,11 @@ export default function PlanTab({ goal, today, plans, setPlans, planState, setPl
               )}
             </div>
             <p className="text-footnote text-label-2">
-              {t('Deine eigenen und erledigten Einheiten bleiben. Neu berechnen ersetzt nur offene Plan-Einheiten ab heute.')}
+              {planState
+                ? stashCount
+                  ? t('{n} eigene Einheiten sind ausgeblendet, solange der Plan läuft. Wenn du den Plan löschst, sind sie wieder im Kalender.', { n: stashCount })
+                  : t('Neu berechnen ersetzt nur offene Plan-Einheiten ab heute. Erledigte Einheiten bleiben.')
+                : t('Deine eigenen Einheiten ab heute werden ausgeblendet und gespeichert. Wenn du den Plan löschst, sind sie wieder da.')}
             </p>
           </section>
 
