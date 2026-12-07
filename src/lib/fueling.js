@@ -2,9 +2,8 @@
  * Fueling-Rechner: Kohlenhydrate, Flüssigkeit und Natrium für eine Einheit oder ein Rennen.
  *
  * Richtwerte aus der Sporternährung (keine medizinische Beratung):
- * - Unter ~75 min reichen die Glykogenspeicher; bei harten Einheiten hilft eine kleine Menge.
- * - Danach je nach Dauer 30–60 g/h, bei langen oder harten Einheiten bis 90 g/h (Glukose + Fruktose),
- *   mit gut trainiertem Darm auch mehr. Die erste Stunde braucht etwa die Hälfte.
+ * - Kohlenhydrate pro Stunde kommen aus deinem Darm-Training: locker die Untergrenze, intensiv die Obergrenze
+ *   (Wenig 30–60, Normal 60–90, Viel 90–120 g/h), jeweils ab der ersten Stunde.
  * - Trinken nach Temperatur (grob 400–800 ml/h), Natrium ~500 mg pro Liter, bei salzigem Schweiß mehr.
  * - Koffein (optional, Wettkampf): rund 3 mg/kg, ein Teil vor dem Start, der Rest später im Rennen.
  */
@@ -21,9 +20,9 @@ export const TEMPS = {
   get hot() { return t('Heiß') },
 }
 export const GUT = {
-  low: { get label() { return t('Wenig') }, get hint() { return t('bisher kaum unterwegs gegessen') }, max: 60 },
-  normal: { get label() { return t('Normal') }, get hint() { return t('regelmäßig 60–90 g/h vertragen') }, max: 90 },
-  high: { get label() { return t('Viel') }, get hint() { return t('gezielt auf über 90 g/h trainiert') }, max: 120 },
+  low: { get label() { return t('Wenig') }, get hint() { return t('bisher kaum unterwegs gegessen') }, min: 30, max: 60 },
+  normal: { get label() { return t('Normal') }, get hint() { return t('regelmäßig 60–90 g/h vertragen') }, min: 60, max: 90 },
+  high: { get label() { return t('Viel') }, get hint() { return t('gezielt auf über 90 g/h trainiert') }, min: 90, max: 120 },
 }
 
 export const DEFAULT_PRODUCTS = {
@@ -55,16 +54,17 @@ export function itemsOf(settings = {}) {
 const FLUID = { cold: 400, mild: 600, hot: 800 } // ml pro Stunde
 const round5 = (v) => Math.round(v / 5) * 5
 
-/** Ziel in g/h nach der ersten Stunde */
-function baseTarget({ race, intensity, hours, double }) {
-  const hard = race || intensity === 'high'
-  const base = hard ? (hours < 1.25 ? 30 : hours < 2.5 ? 60 : 90) : hours < 1.5 ? 0 : hours < 2.5 ? 30 : hours < 4 ? 45 : 60
-  // Zwei Einheiten am Tag: die Speicher müssen für beide reichen → immer mehr als an einem Tag mit nur einer Einheit
-  return double ? Math.max(base + 15, 30) : base
+/**
+ * Ziel in g/h, ab der ersten Stunde, für jede Einheit:
+ * - locker: die Untergrenze deines Darm-Trainings (z. B. 60 g/h bei „Normal“)
+ * - intensiv oder Wettkampf: die Obergrenze (z. B. 90 g/h bei „Normal“)
+ * - zwei Ausdauereinheiten am Tag: locker 15 g/h mehr, höchstens bis zur Obergrenze
+ */
+function targetPerHour({ race, intensity, double, gut }) {
+  const { min, max } = GUT[gut] ?? GUT.normal
+  if (race || intensity === 'high') return max
+  return double ? Math.min(max, min + 15) : min
 }
-
-/** Gewicht verschiebt den Bedarf leicht: leichtere Athlet:innen verbrauchen weniger */
-const weightFactor = (kg) => (kg < 60 ? 0.8 : kg > 80 ? 1.1 : 1)
 
 /**
  * Plan berechnen.
@@ -72,8 +72,8 @@ const weightFactor = (kg) => (kg < 60 ? 0.8 : kg > 80 ? 1.1 : 1)
  */
 export function calcFueling(input) {
   const { race, temp, hours, weight, gut, salty, caffeine, items = [] } = input
-  const max = GUT[gut]?.max ?? 90
-  const target = Math.min(max, round5(baseTarget(input) * weightFactor(weight || 70)))
+  const max = (GUT[gut] ?? GUT.normal).max
+  const target = targetPerHour(input)
   const fluidPerHour = Math.round((FLUID[temp] ?? 600) * (weight > 85 ? 1.1 : weight && weight < 55 ? 0.9 : 1) / 50) * 50
   const sodiumPerL = salty ? 900 : temp === 'hot' ? 700 : 500
   const sodiumPerHour = Math.round(((fluidPerHour / 1000) * sodiumPerL) / 50) * 50
@@ -83,7 +83,7 @@ export function calcFueling(input) {
   const fullHours = Math.ceil(hours)
   for (let i = 0; i < fullHours; i++) {
     const share = Math.min(1, hours - i) // z. B. 0,5 für die letzte halbe Stunde
-    const perHour = i === 0 && !input.double ? round5(target / 2) : target // an Tagen mit zwei Einheiten schon ab der ersten Stunde voll
+    const perHour = target
     const carbs = round5(perHour * share)
     const fluid = Math.round((fluidPerHour * share) / 50) * 50
     const sodium = Math.round((fluid / 1000) * sodiumPerL / 50) * 50
@@ -103,7 +103,7 @@ export function calcFueling(input) {
   const after = hours >= 1.5 ? { carbs: round5(1.2 * w), protein: round5(0.3 * w) } : { carbs: round5(0.6 * w), protein: round5(0.3 * w) }
   const caf = race && caffeine ? { total: round5(3 * w), before: round5(1.5 * w), during: hours >= 2.5 ? round5(1.5 * w) : 0 } : null
 
-  return { target, max, fluidPerHour, sodiumPerL, sodiumPerHour, rows, total, plan, loading: { ...loading, grams: loading.perKg.map((g) => round5(g * w)) }, before, after, caffeine: caf, capped: target === max && baseTarget(input) * weightFactor(w) > max }
+  return { target, max, fluidPerHour, sodiumPerL, sodiumPerHour, rows, total, plan, loading: { ...loading, grams: loading.perKg.map((g) => round5(g * w)) }, before, after, caffeine: caf }
 }
 
 /**

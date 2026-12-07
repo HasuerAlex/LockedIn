@@ -3,6 +3,10 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "{hint}. Locker {min} g pro Stunde, intensiv {max} g.": "{hint}. Easy {min} g per hour, hard {max} g.",
+  "Obergrenze deines Darm-Trainings": "upper limit of your gut training",
+  "Untergrenze deines Darm-Trainings": "lower limit of your gut training",
+  "Untergrenze + 15 g wegen 2. Einheit": "lower limit + 15 g for the 2nd session",
   "Getränk": "Drink",
   "trag unten ein, was du dabeihast": "add below what you carry",
   "Deine Produkte ergeben {covered} g von {total} g.": "Your products add up to {covered} g of {total} g.",

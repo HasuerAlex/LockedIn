@@ -197,7 +197,7 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
           </label>
 
           <Segments label={t('Darm-Training')} value={gut} options={GUT} onChange={(v) => saveSetting({ gut: v })} />
-          <p className="-mt-3 text-footnote text-label-2">{t('{hint}, höchstens {max} g pro Stunde.', { hint: GUT[gut].hint, max: GUT[gut].max })}</p>
+          <p className="-mt-3 text-footnote text-label-2">{t('{hint}. Locker {min} g pro Stunde, intensiv {max} g.', { hint: GUT[gut].hint, min: GUT[gut].min, max: GUT[gut].max })}</p>
 
           <div className="divide-y divide-separator">
             <Toggle label={t('Salziger Schweiß')} hint={t('Weiße Ränder auf Kleidung oder Haut')} checked={salty} onChange={(v) => saveSetting({ salty: v })} />
@@ -222,7 +222,7 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
           <>
 
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat label={t('Kohlenhydrate')} value={result.target ? `${result.target} g/h` : t('keine nötig')} sub={result.target ? (double ? t('ab der 1. Stunde') : t('ab der 2. Stunde')) : t('Wasser reicht')} />
+            <Stat label={t('Kohlenhydrate')} value={result.target ? `${result.target} g/h` : t('keine nötig')} sub={intensity === 'high' || race ? t('Obergrenze deines Darm-Trainings') : double ? t('Untergrenze + 15 g wegen 2. Einheit') : t('Untergrenze deines Darm-Trainings')} />
             <Stat label={t('Trinken')} value={`${fmt(result.fluidPerHour)} ml/h`} sub={TEMPS[temp]} />
             <Stat label={t('Natrium')} value={`${fmt(result.sodiumPerHour)} mg/h`} sub={t('{n} mg pro Liter', { n: result.sodiumPerL })} />
             <Stat label={t('Gesamt')} value={`${fmt(result.total.carbs)} g`} sub={t('{fluid} · {sodium} mg Natrium', { fluid: liters(result.total.fluid), sodium: fmt(result.total.sodium) })} />
@@ -274,11 +274,6 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
             {double && (
               <p className="border-t border-separator px-5 py-3 text-footnote text-label-2">
                 {t('An diesem Tag steht noch eine Einheit. Deshalb rechnet LockedIn mit mehr Kohlenhydraten, damit die Speicher für beide reichen.')}
-              </p>
-            )}
-            {result.capped && (
-              <p className="border-t border-separator px-5 py-3 text-footnote text-label-2">
-                {t('Begrenzt auf {max} g/h durch dein Darm-Training. Mit mehr Übung im Training verträgst du mehr.', { max: result.max })}
               </p>
             )}
           </div>
