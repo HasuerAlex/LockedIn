@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { CalendarRange, Minus, Plus, Sparkles, Trash2, Waves, Bike, Footprints, FlaskConical } from 'lucide-react'
+import { CalendarRange, Minus, Plus, Sparkles, Trash2, X, Waves, Bike, Footprints, FlaskConical } from 'lucide-react'
 import { fmtDate, fromKey, mondayOf, toKey, uid, WEEKDAYS_LONG, fmtDuration } from '../lib/utils'
 import { buildPlan, parseTime, PHASE_LABEL, zonesOf } from '../lib/trainingPlan'
 import { activeIn } from '../lib/week'
+import TimeWheel from './TimeWheel'
 import { raceLabel, raceOf } from '../lib/races'
 import { t } from '../lib/i18n'
 
@@ -35,10 +36,8 @@ export default function PlanTab({ goal, today, plans, setPlans, recurring, recur
   const firstDay = (today.getDay() + 6) % 7
   const goalOk = goal?.targetDate && goal.targetDate > todayKey
 
-  const runError = draft.runTime && !parseTime(draft.runTime) ? t('Zeit als mm:ss eingeben, z. B. 22:30') : null
-  const swimError = isTri && draft.swimPace && !parseTime(draft.swimPace) ? t('Tempo als m:ss eingeben, z. B. 1:55') : null
   const noDays = draft.days.every((m) => !m)
-  const valid = goalOk && !runError && !swimError && !noDays
+  const valid = goalOk && !noDays
 
   // offene Plan-Einheiten ab heute entfernen
   const withoutOpenPlan = (p) => {
@@ -211,34 +210,47 @@ export default function PlanTab({ goal, today, plans, setPlans, recurring, recur
                 />
                 <span className="text-footnote text-label-2">W</span>
               </Field>
-              <Field icon={Footprints} label={t('Laufzeit')} hint={runError ?? t('aktuelle Bestzeit, mm:ss')} error={Boolean(runError)}>
+              <TimeField
+                icon={Footprints}
+                label={t('Laufzeit')}
+                hint={t('aktuelle Bestzeit')}
+                value={draft.runTime}
+                onChange={(v) => set({ runTime: v })}
+                defaultValue={draft.runDistance === '10k' ? '52:00' : '25:00'}
+                minMinutes={draft.runDistance === '10k' ? 25 : 12}
+                maxMinutes={draft.runDistance === '10k' ? 99 : 59}
+                wheelLabel={t('Laufzeit über {d}', { d: draft.runDistance === '10k' ? '10 km' : '5 km' })}
+              >
                 <select
                   value={draft.runDistance}
-                  onChange={(e) => set({ runDistance: e.target.value })}
+                  onChange={(e) => {
+                    const runDistance = e.target.value
+                    // Zeit grob umrechnen (Riegel), damit sie zur neuen Strecke passt
+                    const sec = parseTime(draft.runTime)
+                    const conv = sec ? Math.round(sec * Math.pow(runDistance === '10k' ? 2 : 0.5, 1.06)) : null
+                    const [lo, hi] = runDistance === '10k' ? [25, 99] : [12, 59]
+                    const c = conv ? Math.min(hi * 60 + 59, Math.max(lo * 60, conv)) : null
+                    set({ runDistance, runTime: c ? `${Math.floor(c / 60)}:${String(c % 60).padStart(2, '0')}` : draft.runTime })
+                  }}
                   aria-label={t('Distanz')}
                   className="h-10 rounded-lg border border-separator bg-bg px-2 text-subhead outline-none focus:border-label"
                 >
                   <option value="5k">5 km</option>
                   <option value="10k">10 km</option>
                 </select>
-                <input
-                  value={draft.runTime}
-                  onChange={(e) => set({ runTime: e.target.value.replace(/[^\d:]/g, '').slice(0, 8) })}
-                  placeholder="22:30"
-                  aria-label={t('Laufzeit in Minuten und Sekunden')}
-                  className="h-10 w-20 rounded-lg border border-separator bg-bg px-2 text-right text-body tabular-nums outline-none focus:border-label"
-                />
-              </Field>
+              </TimeField>
               {isTri && (
-                <Field icon={Waves} label={t('Schwimmen')} hint={swimError ?? t('lockeres Dauertempo pro 100 m')} error={Boolean(swimError)}>
-                  <input
-                    value={draft.swimPace}
-                    onChange={(e) => set({ swimPace: e.target.value.replace(/[^\d:]/g, '').slice(0, 5) })}
-                    placeholder="1:55"
-                    aria-label={t('Schwimmtempo pro 100 m')}
-                    className="h-10 w-20 rounded-lg border border-separator bg-bg px-2 text-right text-body tabular-nums outline-none focus:border-label"
-                  />
-                </Field>
+                <TimeField
+                  icon={Waves}
+                  label={t('Schwimmen')}
+                  hint={t('lockeres Dauertempo pro 100 m')}
+                  value={draft.swimPace}
+                  onChange={(v) => set({ swimPace: v })}
+                  defaultValue="2:00"
+                  minMinutes={1}
+                  maxMinutes={4}
+                  wheelLabel={t('Schwimmtempo pro 100 m')}
+                />
               )}
             </fieldset>
 
@@ -452,3 +464,33 @@ function Field({ icon: Icon, label, hint, error, children }) {
   )
 }
 
+
+/** Zeit mit Drehrad. Leer = noch nicht angegeben; dann erst „Zeit eintragen“. */
+function TimeField({ icon: Icon, label, hint, value, onChange, defaultValue, minMinutes, maxMinutes, wheelLabel, children }) {
+  const set = Boolean(parseTime(value))
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <span className="min-w-0">
+          <span className="flex items-center gap-1.5 text-body">
+            <Icon className="size-4 text-label-2" aria-hidden /> {label}
+          </span>
+          <span className="block text-footnote text-label-2">{hint}</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5">
+          {children}
+          {set ? (
+            <button type="button" onClick={() => onChange('')} aria-label={t('{name} entfernen', { name: label })} className="grid size-9 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label">
+              <X className="size-4" />
+            </button>
+          ) : (
+            <button type="button" onClick={() => onChange(defaultValue)} className="h-10 rounded-lg bg-fill px-3 text-subhead font-semibold hover:opacity-80">
+              {t('Zeit eintragen')}
+            </button>
+          )}
+        </span>
+      </div>
+      {set && <TimeWheel value={value} onChange={onChange} minMinutes={minMinutes} maxMinutes={maxMinutes} label={wheelLabel} />}
+    </div>
+  )
+}
