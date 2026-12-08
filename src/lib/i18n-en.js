@@ -3,6 +3,17 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "Wird beim Tag vermerkt, damit du später siehst, warum es weniger war.": "Marked on the day so you can later see why you trained less.",
+  "Dein Weg bis zum Ziel: Phasen, Steigerung, leichte Wochen, Tests und deine Trainingszonen.": "Your road to the goal: phases, progression, easy weeks, tests and your training zones.",
+  "Im Kalender stehen noch Einheiten aus dem früheren automatischen Plan. Entfernen holt auch deine ausgeblendeten eigenen Einheiten zurück.": "Your calendar still has sessions from the earlier automatic plan. Removing them also brings back your hidden own sessions.",
+  "Alten Plan entfernen": "Remove old plan",
+  "Alter Plan entfernt, deine eigenen Einheiten sind zurück": "Old plan removed, your own sessions are back",
+  "Die Übersicht rechnet bis zu deinem Wettkampf. Leg im Training ein Ziel mit Datum in der Zukunft fest.": "The overview works towards your race. Set a goal with a future date in Training.",
+  "Wird automatisch gespeichert. Nach jedem Test die neuen Werte hier eintragen.": "Saved automatically. Enter your new values here after each test.",
+  "Phasen und Belastung": "Phases and load",
+  "Balken = Belastung der Woche im Vergleich zur stärksten. Hell = leichte Woche, Punkt = Testwoche, umrandet = diese Woche, letzter Balken = Rennwoche.": "Bars = weekly load compared with the hardest week. Light = easy week, dot = test week, outlined = this week, last bar = race week.",
+  "Alle 6 Wochen ein FTP-Test und ein 5-km-Testlauf. Danach die neuen Werte links eintragen.": "Every 6 weeks an FTP test and a 5 km test run. Afterwards enter the new values.",
+  "Ein Überblick nach gängigen Trainingsregeln, kein Ersatz für einen Trainer.": "An overview based on common training principles, not a replacement for a coach.",
   "Minuten": "minutes",
   "Sekunden": "seconds",
   "aktuelle Bestzeit": "current best",

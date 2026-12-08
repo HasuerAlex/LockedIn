@@ -428,9 +428,7 @@ function DayDetails({ id, entry, onRate, onNote, onSick }) {
             <Thermometer className="size-4 text-label-2" aria-hidden /> {t('Krank gewesen')}
           </span>
           <span className="block text-footnote text-label-2">
-            {entry.sick
-              ? t('Plan-Einheiten an diesem Tag fallen aus, die nächsten 3 Tage sind locker und kürzer.')
-              : t('Der Plan lässt diesen Tag aus und nimmt die nächsten 3 Tage zurück.')}
+            {t('Wird beim Tag vermerkt, damit du später siehst, warum es weniger war.')}
           </span>
         </span>
         <input type="checkbox" checked={Boolean(entry.sick)} onChange={(e) => onSick(e.target.checked)} className="size-5 shrink-0 accent-[var(--color-label)]" />

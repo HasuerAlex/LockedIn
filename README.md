@@ -17,8 +17,9 @@ npm run build    # fertige Seite in dist/
 | `src/App.jsx` | Tabs (Training, Plan, Habits, Ernährung, Fueling), Wochenwahl, Widerrufen |
 | `src/components/Landing.jsx` | Startseite vor der Anmeldung mit dem Slogan „Same Days. Different Years.“ |
 | `src/components/YearAgo.jsx` | Karte „Heute vor einem Jahr“: derselbe Tag im Vorjahr neben heute (erscheint nur, wenn es von damals Einträge gibt) |
-| `src/components/PlanTab.jsx` | Tab „Plan“: Trainingsplan bis zum Ziel erstellen, neu berechnen oder löschen; Überblick mit Phasen, Wochenumfang, Zonen und Tests |
-| `src/lib/trainingPlan.js` | Plan-Generator: Phasen, 3:1-Belastung, Einheiten mit Watt/Pace, Tests alle 6 Wochen, Verteilung auf die Wochentage |
+| `src/components/PlanTab.jsx` | Tab „Plan“: Überblick bis zum Ziel mit Phasen, Belastung, leichten Wochen, Tests und Trainingszonen |
+| `src/lib/trainingPlan.js` | Wochen bis zum Ziel (Phasen, 3:1-Belastung, Tests alle 6 Wochen) und Trainingszonen |
+| `src/components/TimeWheel.jsx` | Drehrad für Zeiten (Minuten, Sekunden) |
 | `src/components/GoalBanner.jsx` | Hauptziel mit Wettkampfart, Countdown und Rennstrecke als Fortschritt |
 | `src/components/WeeklyPlan.jsx` | Wochenplan, wiederkehrende Einheiten, Sterne und Notizen pro Tag |
 | `src/components/HabitTracker.jsx`, `HabitHistory.jsx` | Habits mit Serien; Verlauf als Kalender und Quote pro Woche oder Monat |
@@ -55,9 +56,9 @@ Die Suche liest `public/foods-de.json`: rund 7.150 Lebensmittel mit Werten pro 1
 
 Dazu kommt `public/foods-extra.json` mit 58 Ergänzungen, erzeugt von `node scripts/build-food-extras.mjs`. Österreichische Namen wie Semmel, Topfen, Schlagobers, Paradeiser oder Stelze tragen die Werte des passenden BLS-Eintrags. Proteinpulver, Proteinriegel, Energydrinks und Sportgetränk stammen aus USDA FoodData Central (über das Paket `tempo-food-db`). Kaspressknödel, Marillenknödel, Topfenknödel, Eiernockerl und Liptauer gibt es im BLS nicht; das Skript rechnet sie aus BLS-Zutaten nach einem typischen Rezept aus, und die App kennzeichnet sie als geschätzt. Markenprodukte wie Manner Schnitten oder Almdudler fehlen bewusst, weil ihre Werte nur auf der Packung stehen.
 
-## Trainingsplan
+## Plan
 
-Der Tab „Plan“ (zwischen Training und Habits) ist freiwillig. Erst „Plan erstellen“ trägt Einheiten in den Trainingskalender ein (`plans[weekKey]`, markiert mit `plan: true` und einer Beschreibung in `details`). Grundlage sind das Ziel (Wettkampf und Datum), die Stunden pro Woche, die freie Zeit je Wochentag und der aktuelle Stand (FTP, 5- oder 10-km-Zeit, Schwimmtempo pro 100 m). Der Plan läuft in Phasen (Grundlage, Aufbau, Spitze, Tapering), mit jeder 4. Woche leichter, etwa 80 % locker und harten Tagen nie direkt hintereinander. Alle 6 Wochen ersetzen ein FTP-Test eine Zone-2-Ausfahrt und ein 5-km-Test einen lockeren Lauf. Bei jedem Erstellen und Neuberechnen werden eigene offene Einheiten ab heute ausgeblendet: einmalige wandern in `trainingPlan.stash.sessions`, wiederkehrende werden in den Planwochen übersprungen (`stash.skipped`). Löschen holt beides zurück. Neu berechnen ersetzt nur offene Plan-Einheiten ab heute; erledigte bleiben. In der Tagesansicht gibt es „Krank gewesen“: Plan-Einheiten an diesem Tag fallen aus (`cancelled`), die nächsten 3 Tage werden locker und kürzer; das Original steht in `orig` und kommt zurück, wenn man den Haken wieder entfernt. Tage ohne Einheiten haben keine Bewertung und keine Notizen. Einstellungen und Wochenüberblick liegen unter `trainingPlan`.
+Der Tab „Plan“ (zwischen Training und Habits) erstellt keine Einheiten. Er zeigt bis zum Ziel aus dem Trainings-Tab die Phasen (Grundlage, Aufbau, Spitze, Tapering), die Belastung pro Woche im Vergleich zur stärksten Woche, die leichten Wochen (jede 4.) und alle 6 Wochen eine Testwoche (FTP-Test und 5-km-Testlauf). Aus FTP, 5- oder 10-km-Zeit (Drehrad) und Schwimmtempo pro 100 m berechnet er die Trainingszonen. Der Stand liegt synchronisiert unter `trainingPlan.settings`. Einheiten aus der früheren Version mit automatischem Plan lassen sich dort mit „Alten Plan entfernen“ löschen; dabei kommen damals ausgeblendete eigene Einheiten zurück.
 
 ## Fueling-Rechner
 
