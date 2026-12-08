@@ -6,7 +6,7 @@ import { weekSessions } from '../lib/week'
 import { applySick, undoSick } from '../lib/trainingPlan'
 import { num, t, translatedList } from '../lib/i18n'
 
-export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurring, setRecurring, recurringState, setRecurringState, dayNotes, setDayNotes, onDeleted }) {
+export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurring, setRecurring, recurringState, setRecurringState, dayNotes, setDayNotes, onDeleted, ftp, onFtp }) {
   const weekKey = toKey(weekStart)
   const ownSessions = plans[weekKey] ?? []
   const weekState = recurringState[weekKey] ?? {}
@@ -304,7 +304,18 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
               ) : (
                 <ul className="pb-2">
                   {daySessions.map((s) => (
-                    <SessionRow key={s.id} s={s} onToggle={() => toggle(s)} onEdit={() => setEditing(s)} onDelete={() => remove(s)} />
+                    <SessionRow key={s.id} s={s} onToggle={() => toggle(s)} onEdit={() => setEditing(s)} onDelete={() => remove(s)}>
+                      {s.test === 'ftp' && s.done && !s.recurring && (
+                        <FtpResult
+                          s={s}
+                          ftp={ftp}
+                          onSave={(watts) => {
+                            updateWeek((list) => list.map((x) => (x.id === s.id ? { ...x, watts } : x)))
+                            onFtp(Math.round(watts * 0.95))
+                          }}
+                        />
+                      )}
+                    </SessionRow>
                   ))}
                 </ul>
               )}
@@ -458,11 +469,12 @@ function DayDetails({ id, entry, onRate, onNote, onSick }) {
   )
 }
 
-function SessionRow({ s, onToggle, onEdit, onDelete }) {
+function SessionRow({ s, onToggle, onEdit, onDelete, children }) {
   const sport = SPORTS[s.sport] ?? SPORTS.run
   const Icon = sport.icon
   return (
-    <li className="flex items-center gap-1 pr-2 pl-2">
+    <li>
+    <div className="flex items-center gap-1 pr-2 pl-2">
       <button
         role="checkbox"
         aria-checked={s.done}
@@ -539,7 +551,50 @@ function SessionRow({ s, onToggle, onEdit, onDelete }) {
       >
         <Trash2 className="size-[18px]" />
       </button>
+    </div>
+    {children}
     </li>
+  )
+}
+
+/** Nach dem FTP-Test: Ø-Watt der 20 min eintragen → neue FTP (95 %) landet im Plan-Tab */
+function FtpResult({ s, ftp, onSave }) {
+  const [watts, setWatts] = useState(s.watts ? String(s.watts) : '')
+  const value = Math.round(Number(watts))
+  const valid = value >= 50 && value <= 700
+  const saved = s.watts && Math.round(s.watts * 0.95) === Number(ftp)
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (valid) onSave(value)
+      }}
+      className="mb-2 ml-14 mr-3 flex flex-wrap items-center gap-2 rounded-2xl bg-bg p-3"
+    >
+      <label className="flex items-center gap-2 text-subhead">
+        <span className="text-label-2">{t('Ø Watt der 20 min')}</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={50}
+          max={700}
+          value={watts}
+          onChange={(e) => setWatts(e.target.value)}
+          className="w-20 rounded-lg bg-fill px-2 py-1.5 text-body tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-label"
+        />
+      </label>
+      {valid && <span className="text-subhead tabular-nums">→ {t('FTP {n} W', { n: Math.round(value * 0.95) })}</span>}
+      {saved && value === s.watts ? (
+        <span className="inline-flex items-center gap-1 text-subhead font-semibold">
+          <Check className="size-4" aria-hidden />
+          {t('Im Plan gespeichert')}
+        </span>
+      ) : (
+        <button type="submit" disabled={!valid} className="rounded-full bg-label px-3 py-1.5 text-subhead font-semibold text-bg disabled:opacity-40">
+          {t('Als FTP speichern')}
+        </button>
+      )}
+    </form>
   )
 }
 

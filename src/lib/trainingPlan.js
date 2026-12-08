@@ -9,7 +9,7 @@
  * - Alle 6 Wochen ein FTP-Test und ein 5-km-Testlauf.
  */
 import { t } from './i18n.js'
-import { addDaysKey } from './week.js'
+import { addDaysKey, weekSessions } from './week.js'
 
 const round5 = (v) => Math.round(v / 5) * 5
 
@@ -74,6 +74,18 @@ function taperWeeksOf(race = {}) {
   if (race.type === 'bike') return 2
   if (race.type === 'run') return race.variant === 'marathon' || race.variant === 'half' ? 2 : 1
   return race.variant === 'sprint' || race.variant === 'olympic' ? 1 : 2
+}
+
+/** Montag der Woche, in der `key` liegt */
+export const mondayKey = (key) => {
+  const [y, m, d] = key.split('-').map(Number)
+  return addDaysKey(key, -((new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7))
+}
+
+/** Erste Planwoche: Woche des Zielstarts (aus dem Ziel-Banner), damit Phasen und Tests fest bleiben */
+export const anchorOf = (goal, fallbackKey) => {
+  const start = goal?.startDate ? mondayKey(goal.startDate) : fallbackKey
+  return start <= fallbackKey ? start : fallbackKey
 }
 
 /**
@@ -160,4 +172,65 @@ export function undoSick(plans, dateKey) {
     })
   }
   return next
+}
+
+/* ---------- Tests automatisch eintragen ---------- */
+
+let seq = 0
+const newId = () => `test${Date.now().toString(36)}${(seq++).toString(36)}`
+
+const FTP_TEST = () => ({
+  sport: 'bike',
+  test: 'ftp',
+  title: t('Rad: FTP-Test'),
+  duration: 60,
+  intensity: 'high',
+  details: t('20 min einrollen mit 3 × 1 min zügig, 5 min locker, 20 min so hart wie gleichmäßig möglich, 10 min ausrollen. Neue FTP = 95 % der Durchschnittswatt.'),
+})
+const RUN_TEST = () => ({
+  sport: 'run',
+  test: 'run5k',
+  title: t('Laufen: 5-km-Test'),
+  duration: 45,
+  intensity: 'high',
+  details: t('15 min einlaufen mit 3 Steigerungen, 5 km so schnell wie gleichmäßig möglich, 10 min auslaufen. Zeit danach im Plan-Tab eintragen.'),
+})
+
+/**
+ * Testwoche: FTP-Test statt der letzten Radeinheit unter 2 h (sonst der letzten langen; ohne Rad am Samstag dazu),
+ * 5-km-Test statt der letzten lockeren Laufeinheit unter 1,5 h, möglichst nicht am FTP-Tag (ohne Lauf am Sonntag dazu).
+ * Nur offene Einheiten ab `firstDay`. Wiederkehrende werden nur in dieser Woche ersetzt.
+ * Gibt neue { plans, recurringState } zurück.
+ */
+export function placeTests({ plans, recurring, recurringState }, weekKey, firstDay = 0) {
+  const sessions = weekSessions({ plans, recurring, recurringState }, weekKey).filter((s) => !s.done && !s.test && s.day >= firstDay)
+  let list = [...(plans[weekKey] ?? [])]
+  const state = { ...(recurringState[weekKey] ?? {}) }
+  const lastOf = (arr) => arr.reduce((best, s) => (!best || s.day >= best.day ? s : best), null)
+
+  const replace = (target, test, fallbackDay) => {
+    if (!target) {
+      const day = Math.max(fallbackDay, firstDay)
+      list.push({ id: newId(), day: Math.min(6, day), ...test(), done: false, distance: null, start: null })
+      return Math.min(6, day)
+    }
+    const orig = { title: target.title, duration: target.duration, intensity: target.intensity ?? 'low', details: target.details ?? null }
+    if (target.recurring) {
+      state[target.id] = 'skipped'
+      list.push({ id: newId(), day: target.day, ...test(), replaces: target.id, orig, done: false, distance: null, start: target.start ?? null })
+    } else {
+      list = list.map((s) => (s.id === target.id ? { ...s, ...test(), orig } : s))
+    }
+    return target.day
+  }
+
+  const bike = sessions.filter((s) => s.sport === 'bike')
+  const ftpDay = replace(lastOf(bike.filter((s) => (Number(s.duration) || 0) < 120)) ?? lastOf(bike), FTP_TEST, 5)
+
+  const run = sessions.filter((s) => s.sport === 'run')
+  const easy = run.filter((s) => s.intensity !== 'high' && (Number(s.duration) || 0) < 90)
+  const target = lastOf(easy.filter((s) => s.day !== ftpDay)) ?? lastOf(easy) ?? lastOf(run.filter((s) => (Number(s.duration) || 0) < 90))
+  replace(target, RUN_TEST, ftpDay === 6 ? 5 : 6)
+
+  return { plans: { ...plans, [weekKey]: list }, recurringState: { ...recurringState, [weekKey]: state } }
 }

@@ -1,6 +1,6 @@
 import { CalendarRange, Waves, Bike, Footprints, FlaskConical, Undo2, X } from 'lucide-react'
 import { fmtDate, fromKey, mondayOf, toKey } from '../lib/utils'
-import { parseTime, PHASE_LABEL, planWeeks, zonesOf } from '../lib/trainingPlan'
+import { anchorOf, parseTime, PHASE_LABEL, planWeeks, zonesOf } from '../lib/trainingPlan'
 import TimeWheel from './TimeWheel'
 import { raceLabel, raceOf } from '../lib/races'
 import { t } from '../lib/i18n'
@@ -42,7 +42,7 @@ export default function PlanTab({ goal, today, plans, setPlans, recurringState, 
     }
     setPlans(next)
     setRecurringState(rec)
-    setPlanState({ settings })
+    setPlanState({ settings, tests: planState?.tests, autoTests: planState?.autoTests })
     onDeleted(t('Alter Plan entfernt, deine eigenen Einheiten sind zurück'), () => {
       setPlans(before.plans)
       setRecurringState(before.recurringState)
@@ -145,14 +145,14 @@ export default function PlanTab({ goal, today, plans, setPlans, recurringState, 
             <p className="text-footnote text-label-2">{t('Wird automatisch gespeichert. Nach jedem Test die neuen Werte hier eintragen.')}</p>
           </section>
 
-          <Overview weeks={planWeeks({ ...goal, race }, startKey)} settings={settings} startKey={startKey} isTri={isTri} />
+          <Overview weeks={planWeeks({ ...goal, race }, anchorOf(goal, startKey)).filter((w) => w.weekKey >= startKey)} settings={settings} startKey={startKey} isTri={isTri} auto={planState?.autoTests !== false} setAuto={(on) => setPlanState({ ...(planState ?? {}), settings, autoTests: on })} />
         </div>
       )}
     </div>
   )
 }
 
-function Overview({ weeks, settings, startKey, isTri }) {
+function Overview({ weeks, settings, startKey, isTri, auto, setAuto }) {
   const z = zonesOf(settings)
   const tests = weeks.filter((w) => w.test)
   const current = weeks[0]
@@ -221,7 +221,13 @@ function Overview({ weeks, settings, startKey, isTri }) {
           <h3 className="flex items-center gap-2 text-headline font-semibold">
             <FlaskConical className="size-5" aria-hidden /> {t('Tests')}
           </h3>
-          <p className="text-footnote text-label-2">{t('Alle 6 Wochen ein FTP-Test und ein 5-km-Testlauf. Danach die neuen Werte links eintragen.')}</p>
+          <p className="text-footnote text-label-2">
+            {t('Alle 6 Wochen ein FTP-Test und ein 5-km-Testlauf. Sie ersetzen deine letzte kürzere Rad- und lockere Laufeinheit der Woche (ohne passende Einheit: Samstag bzw. Sonntag).')}
+          </p>
+          <label className="mt-3 flex items-center justify-between gap-3 text-subhead">
+            <span>{t('Tests automatisch in den Kalender eintragen')}</span>
+            <input type="checkbox" role="switch" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="size-5 accent-label" />
+          </label>
           {tests.length ? (
             <ul className="mt-2 divide-y divide-separator text-subhead">
               {tests.map((w) => (

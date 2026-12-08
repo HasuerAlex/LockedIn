@@ -3,6 +3,13 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "20 min einrollen mit 3 × 1 min zügig, 5 min locker, 20 min so hart wie gleichmäßig möglich, 10 min ausrollen. Neue FTP = 95 % der Durchschnittswatt.": "20 min warm-up with 3 × 1 min brisk, 5 min easy, 20 min as hard as you can hold evenly, 10 min cool-down. New FTP = 95 % of the average watts.",
+  "Ø Watt der 20 min": "Avg. watts over 20 min",
+  "FTP {n} W": "FTP {n} W",
+  "Im Plan gespeichert": "Saved to plan",
+  "Als FTP speichern": "Save as FTP",
+  "Alle 6 Wochen ein FTP-Test und ein 5-km-Testlauf. Sie ersetzen deine letzte kürzere Rad- und lockere Laufeinheit der Woche (ohne passende Einheit: Samstag bzw. Sonntag).": "An FTP test and a 5 km test run every 6 weeks. They replace your last shorter bike session and easy run of the week (if there is none: Saturday or Sunday).",
+  "Tests automatisch in den Kalender eintragen": "Add tests to the calendar automatically",
   "Wird beim Tag vermerkt, damit du später siehst, warum es weniger war.": "Marked on the day so you can later see why you trained less.",
   "Dein Weg bis zum Ziel: Phasen, Steigerung, leichte Wochen, Tests und deine Trainingszonen.": "Your road to the goal: phases, progression, easy weeks, tests and your training zones.",
   "Im Kalender stehen noch Einheiten aus dem früheren automatischen Plan. Entfernen holt auch deine ausgeblendeten eigenen Einheiten zurück.": "Your calendar still has sessions from the earlier automatic plan. Removing them also brings back your hidden own sessions.",

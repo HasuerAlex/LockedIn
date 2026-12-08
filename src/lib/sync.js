@@ -93,6 +93,7 @@ const init = (v) => (typeof v === 'function' ? v() : v)
  */
 export function useSyncedState(key, emptyValue, user, onError) {
   const [value, setValue] = useState(() => init(emptyValue))
+  const [ready, setReady] = useState(false) // erster Stand aus der Cloud da (für automatische Änderungen)
   const valueRef = useRef(value)
   const connected = useRef(false) // erster Stand aus der Cloud empfangen?
   const remoteValue = useRef(value) // zuletzt aus der Cloud übernommener Wert → nicht zurückschreiben
@@ -108,6 +109,7 @@ export function useSyncedState(key, emptyValue, user, onError) {
 
   useEffect(() => {
     connected.current = false
+    setReady(false)
     // Kontowechsel / Abmelden: wieder leer starten
     const empty = init(emptyValue)
     remoteValue.current = empty
@@ -128,6 +130,7 @@ export function useSyncedState(key, emptyValue, user, onError) {
           // damit ein leerer Offline-Cache nie vorhandene Cloud-Daten überschreibt.
           if (snap.metadata.fromCache || connected.current) return
           connected.current = true
+          setReady(true)
           // Was schon vor der Server-Antwort eingegeben wurde, jetzt hochladen
           if (valueRef.current !== remoteValue.current) write(ref, valueRef.current)
           return
@@ -138,6 +141,7 @@ export function useSyncedState(key, emptyValue, user, onError) {
           remoteValue.current = remote
           setValue(remote)
         }
+        setReady(true)
       },
       onError,
     )
@@ -152,7 +156,7 @@ export function useSyncedState(key, emptyValue, user, onError) {
     write(doc(db, 'users', uid, 'data', key), value)
   }, [value, uid, key, onError])
 
-  return [value, setValue]
+  return [value, setValue, ready]
 }
 
 export { app, db }

@@ -13,6 +13,8 @@ import TabBar, { TABS } from './components/TabBar'
 import FoodTracker from './components/FoodTracker'
 import FuelingCalculator from './components/FuelingCalculator'
 import PlanTab from './components/PlanTab'
+import { anchorOf, placeTests, planWeeks } from './lib/trainingPlan'
+import { raceOf } from './lib/races'
 import SettingsSheet from './components/SettingsSheet'
 import { weekSessions, weekSummary } from './lib/week'
 import { syncAvailable, useAuth, useSyncedState } from './lib/sync'
@@ -119,18 +121,42 @@ export default function App() {
   }, [user])
   const [syncError, setSyncError] = useState(null)
   const onSyncError = useCallback((e) => setSyncError(e?.code || e?.message || t('unbekannt')), [])
-  const [goal, setGoal] = useSyncedState('goal', null, user, onSyncError)
-  const [plans, setPlans] = useSyncedState('plans', {}, user, onSyncError)
+  const [goal, setGoal, goalReady] = useSyncedState('goal', null, user, onSyncError)
+  const [plans, setPlans, plansReady] = useSyncedState('plans', {}, user, onSyncError)
   const [habits, setHabits] = useSyncedState('habits', DEFAULT_HABITS, user, onSyncError)
   const [habitLog, setHabitLog] = useSyncedState('habitLog', {}, user, onSyncError)
-  const [recurring, setRecurring] = useSyncedState('recurring', [], user, onSyncError)
-  const [recurringState, setRecurringState] = useSyncedState('recurringState', {}, user, onSyncError)
+  const [recurring, setRecurring, recurringReady] = useSyncedState('recurring', [], user, onSyncError)
+  const [recurringState, setRecurringState, recurringStateReady] = useSyncedState('recurringState', {}, user, onSyncError)
   const [dayNotes, setDayNotes] = useSyncedState('dayNotes', {}, user, onSyncError)
   const [profile, setProfile] = useSyncedState('profile', {}, user, onSyncError)
   const [food, setFood] = useSyncedState('food', {}, user, onSyncError)
   const [foodFavorites, setFoodFavorites] = useSyncedState('foodFavorites', [], user, onSyncError)
   const [fuelSettings, setFuelSettings] = useSyncedState('fuelSettings', {}, user, onSyncError)
-  const [trainingPlan, setTrainingPlan] = useSyncedState('trainingPlan', null, user, onSyncError)
+  const [trainingPlan, setTrainingPlan, trainingPlanReady] = useSyncedState('trainingPlan', null, user, onSyncError)
+
+  // Alle 6 Wochen FTP- und 5-km-Test automatisch eintragen – erst wenn alles aus der Cloud geladen ist,
+  // und pro Woche nur einmal (was du danach änderst oder löschst, bleibt so)
+  const allReady = goalReady && plansReady && recurringReady && recurringStateReady && trainingPlanReady
+  useEffect(() => {
+    if (!user || !allReady || !goal?.targetDate || trainingPlan?.autoTests === false) return
+    const thisWeek = toKey(currentMonday)
+    const nextWeek = toKey(addDays(currentMonday, 7))
+    const todayIdx = (today.getDay() + 6) % 7
+    const done = trainingPlan?.tests ?? {}
+    const due = planWeeks({ ...goal, race: raceOf(goal) }, anchorOf(goal, thisWeek))
+      .filter((w) => w.test && !done[w.weekKey] && (w.weekKey === thisWeek || (w.weekKey === nextWeek && todayIdx >= 5)))
+    if (!due.length) return
+    let data = { plans, recurring, recurringState }
+    const tests = { ...done }
+    for (const w of due) {
+      data = { ...data, ...placeTests(data, w.weekKey, w.weekKey === thisWeek ? todayIdx : 0) }
+      tests[w.weekKey] = toKey(today)
+    }
+    setPlans(data.plans)
+    setRecurringState(data.recurringState)
+    setTrainingPlan({ ...(trainingPlan ?? {}), tests })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, allReady, goal, trainingPlan, currentMonday.getTime()])
 
   // Sprache: gespeicherte Wahl aus dem Konto gilt auf allen Geräten, sonst die des Geräts
   const [lang, setLangState] = useState(getLang)
@@ -328,6 +354,8 @@ export default function App() {
               dayNotes={dayNotes}
               setDayNotes={setDayNotes}
               onDeleted={onDeleted}
+              ftp={trainingPlan?.settings?.ftp}
+              onFtp={(ftp) => setTrainingPlan({ ...(trainingPlan ?? {}), settings: { runDistance: '5k', ...trainingPlan?.settings, ftp: String(ftp) } })}
             />
           </>
         )}
