@@ -57,28 +57,28 @@ export default function PlanTab({ goal, today, plans, setPlans, recurring, recur
     const result = buildPlan(draft, { ...goal, race }, startKey, firstDay)
     const before = { plans, recurringState, planState }
     const next = withoutOpenPlan(plans)
-    let stash = planState?.stash ?? { sessions: {}, skipped: {} }
+    let stash
     let nextRecState = recurringState
 
-    // Beim ersten Erstellen: eigene offene Einheiten ab heute wegräumen (gespeichert, kommen beim Löschen zurück)
-    if (!planState) {
-      stash = { sessions: {}, skipped: {} }
-      for (const k of Object.keys(next)) {
-        if (k < startKey) continue
-        const own = next[k].filter((s) => !s.plan && isOpen(k, s))
-        if (!own.length) continue
-        stash.sessions[k] = own
-        next[k] = next[k].filter((s) => !own.includes(s))
-      }
-      nextRecState = { ...recurringState }
-      for (const w of result.weeks) {
-        const state = { ...(nextRecState[w.weekKey] ?? {}) }
-        const ids = recurring.filter(activeIn(w.weekKey)).filter((r) => !state[r.id] && (w.weekKey > startKey || r.day >= firstDay)).map((r) => r.id)
-        if (!ids.length) continue
-        ids.forEach((id) => (state[id] = 'skipped'))
-        nextRecState[w.weekKey] = state
-        stash.skipped[w.weekKey] = ids
-      }
+    // Bei jedem Erstellen und Neuberechnen: eigene offene Einheiten ab heute wegräumen.
+    // Sie kommen in den Zwischenspeicher (zusätzlich zu dem, was schon drin ist) und beim Löschen zurück.
+    const old = planState?.stash ?? { sessions: {}, skipped: {} }
+    stash = { sessions: { ...old.sessions }, skipped: { ...old.skipped } }
+    for (const k of Object.keys(next)) {
+      if (k < startKey) continue
+      const own = next[k].filter((s) => !s.plan && isOpen(k, s))
+      if (!own.length) continue
+      stash.sessions[k] = [...(stash.sessions[k] ?? []), ...own]
+      next[k] = next[k].filter((s) => !own.includes(s))
+    }
+    nextRecState = { ...recurringState }
+    for (const w of result.weeks) {
+      const state = { ...(nextRecState[w.weekKey] ?? {}) }
+      const ids = recurring.filter(activeIn(w.weekKey)).filter((r) => !state[r.id] && (w.weekKey > startKey || r.day >= firstDay)).map((r) => r.id)
+      if (!ids.length) continue
+      ids.forEach((id) => (state[id] = 'skipped'))
+      nextRecState[w.weekKey] = state
+      stash.skipped[w.weekKey] = [...new Set([...(stash.skipped[w.weekKey] ?? []), ...ids])]
     }
 
     for (const w of result.weeks) {
@@ -269,7 +269,7 @@ export default function PlanTab({ goal, today, plans, setPlans, recurring, recur
               {planState
                 ? stashCount
                   ? t('{n} eigene Einheiten sind ausgeblendet, solange der Plan läuft. Wenn du den Plan löschst, sind sie wieder im Kalender.', { n: stashCount })
-                  : t('Neu berechnen ersetzt nur offene Plan-Einheiten ab heute. Erledigte Einheiten bleiben.')
+                  : t('Neu berechnen räumt auch eigene Einheiten weg, die du inzwischen eingetragen hast. Beim Löschen kommen alle zurück.')
                 : t('Deine eigenen Einheiten ab heute werden ausgeblendet und gespeichert. Wenn du den Plan löschst, sind sie wieder da.')}
             </p>
           </section>

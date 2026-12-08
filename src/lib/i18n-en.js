@@ -3,6 +3,7 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "Neu berechnen räumt auch eigene Einheiten weg, die du inzwischen eingetragen hast. Beim Löschen kommen alle zurück.": "Recalculating also hides sessions you added in the meantime. Deleting the plan brings them all back.",
   "Gesprächstempo": "conversational pace",
   "ruhiges Tempo": "relaxed pace",
   "Locker nach Krankheit": "Easy after illness",
