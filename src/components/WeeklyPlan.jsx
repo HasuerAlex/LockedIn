@@ -557,7 +557,7 @@ function SessionRow({ s, onToggle, onEdit, onDelete, children }) {
   )
 }
 
-/** Nach dem FTP-Test: Ø-Watt der 20 min eintragen → neue FTP (95 %) landet im Plan-Tab */
+/** Nach dem FTP-Test: Ø-Watt der 20 min eintragen → neue FTP (95 %) landet im Saison-Tab */
 function FtpResult({ s, ftp, onSave }) {
   const [watts, setWatts] = useState(s.watts ? String(s.watts) : '')
   const value = Math.round(Number(watts))

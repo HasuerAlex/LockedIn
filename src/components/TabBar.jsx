@@ -36,7 +36,7 @@ function useKeyboardOpen() {
 
 export const TABS = [
   { id: 'training', label: 'Training', icon: CalendarRange },
-  { id: 'plan', label: 'Plan', icon: Route },
+  { id: 'plan', get label() { return t('Saison') }, icon: Route },
   { id: 'habits', label: 'Habits', icon: ListChecks },
   { id: 'ernaehrung', get label() { return t('Ernährung') }, icon: Apple },
   { id: 'fueling', label: 'Fueling', icon: Fuel },

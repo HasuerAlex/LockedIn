@@ -8,7 +8,7 @@ import { t } from '../lib/i18n'
 const PHASE_TONE = { base: 'bg-heat-1', build: 'bg-heat-2', peak: 'bg-heat-3', taper: 'bg-heat-4' }
 
 /**
- * Tab „Plan“: Überblick bis zum Ziel (Phasen, Steigerung, leichte Wochen, Tests) und Trainingszonen.
+ * Tab „Saison“: Überblick bis zum Ziel (Phasen, Steigerung, leichte Wochen, Tests) und Trainingszonen.
  * Es werden keine Einheiten in den Kalender eingetragen. Gespeichert wird nur der Stand unter trainingPlan.settings.
  */
 export default function PlanTab({ goal, today, plans, setPlans, recurringState, setRecurringState, planState, setPlanState, onDeleted, goToTraining }) {
@@ -53,7 +53,7 @@ export default function PlanTab({ goal, today, plans, setPlans, recurringState, 
   return (
     <div className="space-y-6">
       <div className="px-1">
-        <h1 className="text-title-2 font-bold">{t('Plan')}</h1>
+        <h1 className="text-title-2 font-bold">{t('Saison')}</h1>
         <p className="text-subhead text-label-2">{t('Dein Weg bis zum Ziel: Phasen, Steigerung, leichte Wochen, Tests und deine Trainingszonen.')}</p>
       </div>
 

@@ -193,7 +193,7 @@ const RUN_TEST = () => ({
   title: t('Laufen: 5-km-Test'),
   duration: 45,
   intensity: 'high',
-  details: t('15 min einlaufen mit 3 Steigerungen, 5 km so schnell wie gleichmäßig möglich, 10 min auslaufen. Zeit danach im Plan-Tab eintragen.'),
+  details: t('15 min einlaufen mit 3 Steigerungen, 5 km so schnell wie gleichmäßig möglich, 10 min auslaufen. Zeit danach im Saison-Tab eintragen.'),
 })
 
 /**
