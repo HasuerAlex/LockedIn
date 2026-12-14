@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CalendarRange, Apple, ListChecks, Fuel, Route } from 'lucide-react'
+import { CalendarRange, Apple, ListChecks, Fuel, Mountain } from 'lucide-react'
 import { t } from '../lib/i18n'
 
 /**
@@ -36,7 +36,7 @@ function useKeyboardOpen() {
 
 export const TABS = [
   { id: 'training', label: 'Training', icon: CalendarRange },
-  { id: 'plan', get label() { return t('Saison') }, icon: Route },
+  { id: 'plan', get label() { return t('Saison') }, icon: Mountain },
   { id: 'habits', label: 'Habits', icon: ListChecks },
   { id: 'ernaehrung', get label() { return t('Ernährung') }, icon: Apple },
   { id: 'fueling', label: 'Fueling', icon: Fuel },
