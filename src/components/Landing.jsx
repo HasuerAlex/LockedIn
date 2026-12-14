@@ -91,6 +91,11 @@ export default function Landing({ lang, setLang, onGuest }) {
             </li>
           ))}
         </ul>
+        <p className="mt-10 text-footnote">
+          <a href={t('datenschutz/')} className="text-label-2 underline hover:text-label">
+            {t('Datenschutzerklärung')}
+          </a>
+        </p>
       </main>
     </div>
   )

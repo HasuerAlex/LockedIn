@@ -3,6 +3,8 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "datenschutz/": "privacy/",
+  "Datenschutzerklärung": "Privacy policy",
   "20 min einrollen mit 3 × 1 min zügig, 5 min locker, 20 min so hart wie gleichmäßig möglich, 10 min ausrollen. Neue FTP = 95 % der Durchschnittswatt.": "20 min warm-up with 3 × 1 min brisk, 5 min easy, 20 min as hard as you can hold evenly, 10 min cool-down. New FTP = 95 % of the average watts.",
   "Ø Watt der 20 min": "Avg. watts over 20 min",
   "FTP {n} W": "FTP {n} W",

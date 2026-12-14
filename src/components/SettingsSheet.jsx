@@ -52,6 +52,11 @@ export default function SettingsSheet({ user, profile, setProfile, lang, setLang
           <Language lang={lang} setLang={setLang} />
           <Profile profile={profile} setProfile={setProfile} loggedIn={Boolean(user)} />
           {user ? <Notifications uid={user.uid} /> : <p className="rounded-2xl bg-surface p-4 text-subhead text-label-2">{t('Melde dich an, um Erinnerungen zu nutzen.')}</p>}
+          <p className="pb-2 text-center text-footnote">
+            <a href={t('datenschutz/')} className="text-label-2 underline hover:text-label">
+              {t('Datenschutzerklärung')}
+            </a>
+          </p>
         </div>
       </div>
     </div>
