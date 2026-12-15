@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ACTIVITY_LEVELS, SEXES, bmr, profileComplete } from '../lib/nutrition'
-import { Bell, CalendarCheck, Dumbbell, Languages, ListChecks, Share, X } from 'lucide-react'
+import { Bell, CalendarCheck, Dumbbell, Languages, ListChecks, Share, Trash2, X } from 'lucide-react'
+import { deleteAccount } from '../lib/sync'
 import { LANGS, locale, t } from '../lib/i18n'
 import {
   disablePush,
@@ -52,6 +53,7 @@ export default function SettingsSheet({ user, profile, setProfile, lang, setLang
           <Language lang={lang} setLang={setLang} />
           <Profile profile={profile} setProfile={setProfile} loggedIn={Boolean(user)} />
           {user ? <Notifications uid={user.uid} /> : <p className="rounded-2xl bg-surface p-4 text-subhead text-label-2">{t('Melde dich an, um Erinnerungen zu nutzen.')}</p>}
+          {user && <DeleteAccount />}
           <p className="pb-2 text-center text-footnote">
             <a href={t('datenschutz/')} className="text-label-2 underline hover:text-label">
               {t('Datenschutzerklärung')}
@@ -380,6 +382,94 @@ function Profile({ profile, setProfile, loggedIn }) {
         {SEXES[p.sex] && p.sex === 'x' && ` ${t('Ohne Angabe zum Geschlecht wird ein Mittelwert verwendet.')}`}
         {!loggedIn && ` ${t('Ohne Anmeldung wird nichts gespeichert.')}`}
       </p>
+    </section>
+  )
+}
+
+/** Konto löschen: zweistufig, mit Bestätigung durch Eintippen */
+function DeleteAccount() {
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const word = t('LÖSCHEN')
+  const ok = text.trim().toUpperCase() === word
+
+  const run = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await deleteAccount()
+    } catch (e) {
+      setBusy(false)
+      setError(
+        e?.code === 'auth/popup-closed-by-user' || e?.code === 'auth/cancelled-popup-request'
+          ? t('Abgebrochen. Zum Löschen musst du dich kurz bei Google bestätigen.')
+          : e?.code === 'auth/popup-blocked'
+            ? t('Das Google-Fenster wurde blockiert. Erlaube Pop-ups für diese Seite und versuch es nochmal.')
+            : t('Löschen hat nicht geklappt. Prüf deine Internetverbindung und versuch es nochmal.'),
+      )
+    }
+  }
+
+  return (
+    <section aria-labelledby="delete-title" className="rounded-2xl bg-surface p-4">
+      <h3 id="delete-title" className="flex items-center gap-2 text-headline font-semibold">
+        <Trash2 className="size-5" aria-hidden />
+        {t('Konto löschen')}
+      </h3>
+      {!open ? (
+        <>
+          <p className="mt-1 text-subhead text-label-2">{t('Löscht dein Konto und alle Daten in LockedIn endgültig.')}</p>
+          <button onClick={() => setOpen(true)} className="mt-3 h-11 rounded-full bg-fill px-4 text-subhead font-semibold text-danger hover:opacity-85">
+            {t('Konto löschen …')}
+          </button>
+        </>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (ok && !busy) run()
+          }}
+          className="mt-1 space-y-3"
+        >
+          <p className="text-subhead">
+            {t('Alle Trainings, Habits, Mahlzeiten, Notizen, Einstellungen und Erinnerungen werden gelöscht. Das lässt sich nicht rückgängig machen.')}
+          </p>
+          <label className="block text-subhead">
+            <span className="text-label-2">{t('Zum Bestätigen „{word}“ eintippen', { word })}</span>
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              className="mt-1 h-11 w-full rounded-xl bg-fill px-3 text-body outline-none focus-visible:ring-2 focus-visible:ring-label"
+            />
+          </label>
+          {error && (
+            <p role="alert" className="text-subhead text-danger">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={!ok || busy} className="h-11 rounded-full bg-danger px-4 text-subhead font-semibold text-white disabled:opacity-40">
+              {busy ? t('Wird gelöscht …') : t('Endgültig löschen')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                setText('')
+                setError(null)
+              }}
+              className="h-11 rounded-full px-4 text-subhead font-semibold text-label-2 hover:bg-fill hover:text-label"
+            >
+              {t('Abbrechen')}
+            </button>
+          </div>
+        </form>
+      )}
     </section>
   )
 }

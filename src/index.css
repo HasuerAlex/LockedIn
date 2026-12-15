@@ -25,6 +25,7 @@
   --color-on-tint: #ffffff;
   --color-rating: #b45309; /* nur für Sterne-Bewertung, 5.0:1 auf Weiß */
   --color-other: #be185d; /* Sportart „Sonstiges“, 6.0:1 auf Weiß */
+  --color-danger: #d70015; /* Löschen, 5.5:1 auf Weiß */
   /* Habit-Verlauf: eine neutrale Stufenskala, hell → dunkel (Stufe 0 = nichts erledigt) */
   --color-heat-0: #e9e9ee;
   --color-heat-1: #b0b0b5;
@@ -76,6 +77,7 @@
     --color-on-tint: #000000;
     --color-rating: #fbbf24;
     --color-other: #f472b6;
+    --color-danger: #ff6961;
     --color-heat-0: #2c2c2e;
     --color-heat-1: #4a4a4e;
     --color-heat-2: #7c7c80;

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { initializeApp } from 'firebase/app'
-import { connectAuthEmulator, getAuth, GoogleAuthProvider, signInWithCredential, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth'
-import { clearIndexedDbPersistence, connectFirestoreEmulator, doc, terminate, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, serverTimestamp, setDoc } from 'firebase/firestore'
+import { connectAuthEmulator, deleteUser, getAuth, GoogleAuthProvider, reauthenticateWithPopup, signInWithCredential, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth'
+import { clearIndexedDbPersistence, collection, connectFirestoreEmulator, deleteDoc, doc, getDocs, terminate, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, serverTimestamp, setDoc } from 'firebase/firestore'
 import { firebaseConfig } from './firebase-config'
 
 /*
@@ -69,6 +69,38 @@ export async function signIn() {
 /** Abmelden und alle Daten dieses Kontos vom Gerät entfernen (Firestore-Offline-Cache). */
 export async function signOutUser() {
   await signOut(auth)
+  try {
+    await terminate(db)
+    await clearIndexedDbPersistence(db)
+  } finally {
+    location.reload()
+  }
+}
+
+/**
+ * Konto endgültig löschen: alle Daten (users/{uid}/data/*), Erinnerungen und Geräte (reminders/{uid}),
+ * dann das Anmeldekonto selbst; danach den Offline-Speicher leeren und neu laden.
+ * Google verlangt dafür eine frische Anmeldung – liegt sie länger zurück, kommt vorher das Google-Fenster.
+ */
+export async function deleteAccount() {
+  const user = auth.currentUser
+  if (!user) return
+  const recent = Date.now() - new Date(user.metadata.lastSignInTime).getTime() < 4 * 60 * 1000
+  if (!recent && !useEmulator) {
+    const provider = new GoogleAuthProvider()
+    provider.setCustomParameters({ prompt: 'select_account' })
+    await reauthenticateWithPopup(user, provider)
+  }
+  const data = await getDocs(collection(db, 'users', user.uid, 'data'))
+  await Promise.all(data.docs.map((d) => deleteDoc(d.ref)))
+  await deleteDoc(doc(db, 'reminders', user.uid))
+  await deleteUser(user)
+  try {
+    localStorage.removeItem('lockedin:push-device')
+    sessionStorage.removeItem('lockedin:guest')
+  } catch {
+    /* Speicher nicht verfügbar */
+  }
   try {
     await terminate(db)
     await clearIndexedDbPersistence(db)

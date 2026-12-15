@@ -3,6 +3,17 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "LÖSCHEN": "DELETE",
+  "Abgebrochen. Zum Löschen musst du dich kurz bei Google bestätigen.": "Cancelled. To delete, you need to confirm with Google briefly.",
+  "Das Google-Fenster wurde blockiert. Erlaube Pop-ups für diese Seite und versuch es nochmal.": "The Google window was blocked. Allow pop-ups for this site and try again.",
+  "Löschen hat nicht geklappt. Prüf deine Internetverbindung und versuch es nochmal.": "Deleting didn’t work. Check your connection and try again.",
+  "Konto löschen": "Delete account",
+  "Löscht dein Konto und alle Daten in LockedIn endgültig.": "Permanently deletes your account and all your data in LockedIn.",
+  "Konto löschen …": "Delete account…",
+  "Alle Trainings, Habits, Mahlzeiten, Notizen, Einstellungen und Erinnerungen werden gelöscht. Das lässt sich nicht rückgängig machen.": "All training, habits, meals, notes, settings and reminders will be deleted. This can’t be undone.",
+  "Zum Bestätigen „{word}“ eintippen": "Type “{word}” to confirm",
+  "Wird gelöscht …": "Deleting…",
+  "Endgültig löschen": "Delete permanently",
   "datenschutz/": "privacy/",
   "Datenschutzerklärung": "Privacy policy",
   "20 min einrollen mit 3 × 1 min zügig, 5 min locker, 20 min so hart wie gleichmäßig möglich, 10 min ausrollen. Neue FTP = 95 % der Durchschnittswatt.": "20 min warm-up with 3 × 1 min brisk, 5 min easy, 20 min as hard as you can hold evenly, 10 min cool-down. New FTP = 95 % of the average watts.",
