@@ -183,6 +183,11 @@ body {
   }
 }
 
+/* Magnetische Kacheln (Startseite): gleiten weich zur Maus und zurück */
+.magnetic-card {
+  transition: translate 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Spotlight: Licht genau unter der Maus (Position setzt lib/motion.js) */
 [data-spotlight] {
   position: relative;

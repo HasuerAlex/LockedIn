@@ -95,7 +95,7 @@ export default function Landing({ lang, setLang, theme, setTheme, onGuest }) {
 
         <ul className="mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {features.map(([Icon, title, text]) => (
-            <li key={title} className="rounded-3xl bg-surface p-5">
+            <li key={title} data-spotlight data-magnetic className="magnetic-card rounded-3xl bg-surface p-5">
               <Icon className="size-6" aria-hidden />
               <p className="mt-3 text-headline font-semibold">{title}</p>
               <p className="mt-0.5 text-subhead text-label-2">{text}</p>
