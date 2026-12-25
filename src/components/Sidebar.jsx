@@ -22,9 +22,7 @@ export default function Sidebar({ tab, setTab, user, lang, setLang, onOpenSettin
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-separator bg-bg px-4 pt-7 pb-5 lg:flex">
       <div className="px-1">
-        <p className="flex items-center gap-1.5 text-headline font-bold tracking-tight uppercase">
-          LockedIn <span className="size-1.5 rounded-full bg-label" aria-hidden />
-        </p>
+        <p className="text-headline font-bold tracking-tight">LockedIn</p>
         <p lang="en" className="mt-1 text-footnote text-label-2">
           Same Days. Different Years.
         </p>
