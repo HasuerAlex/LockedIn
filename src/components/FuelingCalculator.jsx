@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Clock, Coffee, CalendarRange, Zap, Minus, Plus, Trash2 } from 'lucide-react'
+import Switch from './Toggle'
 import { SPORTS, fmtDuration, uid } from '../lib/utils'
 import { GUT, PRODUCT_TYPES, TEMPS, calcFueling, fmtClock, itemsOf } from '../lib/fueling'
 import { locale, t } from '../lib/i18n'
@@ -39,16 +40,7 @@ function Toggle({ label, hint, checked, onChange }) {
         <span className="block text-body">{label}</span>
         {hint && <span className="block text-footnote text-label-2">{hint}</span>}
       </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        onClick={() => onChange(!checked)}
-        className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors ${checked ? 'bg-label' : 'bg-fill ring-1 ring-separator'}`}
-      >
-        <span className={`absolute top-0.5 left-0.5 size-[27px] rounded-full bg-surface shadow transition-transform ${checked ? 'translate-x-5' : ''}`} />
-      </button>
+      <Switch label={label} checked={checked} onChange={onChange} />
     </label>
   )
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ACTIVITY_LEVELS, SEXES, bmr, profileComplete } from '../lib/nutrition'
 import { Bell, CalendarCheck, Dumbbell, Languages, ListChecks, Moon, Share, Sun, SunMoon, Trash2, X } from 'lucide-react'
 import { effectiveTheme } from '../lib/theme'
+import Toggle from './Toggle'
 import { deleteAccount } from '../lib/sync'
 import { LANGS, locale, t } from '../lib/i18n'
 import {
@@ -87,10 +88,13 @@ function SlideSwitch({ label, value, options, onChange }) {
           toggle()
         }
       }}
-      className="relative ml-auto grid h-10 w-32 shrink-0 grid-cols-2 items-center rounded-full bg-fill p-1 outline-none focus-visible:ring-2 focus-visible:ring-label"
+      className="group relative ml-auto grid h-10 w-32 shrink-0 grid-cols-2 items-center rounded-full bg-fill p-1 outline-none focus-visible:ring-2 focus-visible:ring-label"
     >
+      {/* Knopf: beim Drücken länger („squash“), danach wieder rund */}
       <span
-        className={`absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-surface shadow transition-transform duration-200 ${right ? 'translate-x-full' : ''}`}
+        className={`absolute top-1 bottom-1 w-[calc(50%-0.25rem)] rounded-full bg-surface shadow transition-all duration-200 ease-out group-active:w-[calc(50%+0.5rem)] ${
+          right ? 'left-1/2 group-active:left-[calc(50%-0.75rem)]' : 'left-1'
+        }`}
         aria-hidden
       />
       {options.map((o) => {
@@ -149,8 +153,8 @@ function Display({ lang, setLang, theme, setTheme }) {
             value={current}
             onChange={setTheme}
             options={[
-              { value: 'light', name: t('Hell'), icon: Sun },
-              { value: 'dark', name: t('Dunkel'), icon: Moon },
+              { value: 'light', name: t('Hell'), short: '', icon: Sun },
+              { value: 'dark', name: t('Dunkel'), short: '', icon: Moon },
             ]}
           />
         </SwitchRow>
@@ -354,19 +358,7 @@ function ReminderRow({ icon, title, subtitle, value, onChange }) {
 }
 
 function Switch({ label, checked, disabled, onChange }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={onChange}
-      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors disabled:opacity-40 ${checked ? 'bg-label' : 'bg-fill ring-1 ring-separator'}`}
-    >
-      <span className={`absolute top-0.5 left-0.5 size-[27px] rounded-full bg-surface shadow transition-transform ${checked ? 'translate-x-5' : ''}`} />
-    </button>
-  )
+  return <Toggle label={label} checked={checked} disabled={disabled} onChange={() => onChange()} />
 }
 
 function Profile({ profile, setProfile, loggedIn }) {

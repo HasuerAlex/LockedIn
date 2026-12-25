@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Plus, Check, Trash2, Copy, Repeat, ChevronLeft, ChevronRight, Star, MessageSquare, Zap, Thermometer } from 'lucide-react'
+import Toggle from './Toggle'
 import { SPORTS, WEEKDAYS, WEEKDAYS_LONG, addDays, fmtDate, fmtDuration, fmtHours, toKey, uid } from '../lib/utils'
 
 import { weekSessions } from '../lib/week'
@@ -792,20 +793,7 @@ function AddSessionSheet({ initial, defaultDay, onClose, onAdd, onDelete }) {
                 {t('Ab dieser Woche jeden {day}', { day: WEEKDAYS_LONG[Number(form.day)] })}
               </span>
             </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={form.repeat}
-              aria-label={t('Jede Woche wiederholen')}
-              onClick={() => setForm({ ...form, repeat: !form.repeat })}
-              className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors ${form.repeat ? 'bg-label' : 'bg-fill ring-1 ring-separator'}`}
-            >
-              <span
-                className={`absolute top-0.5 left-0.5 size-[27px] rounded-full bg-surface shadow transition-transform ${
-                  form.repeat ? 'translate-x-5' : ''
-                }`}
-              />
-            </button>
+            <Toggle label={t('Jede Woche wiederholen')} checked={form.repeat} onChange={(repeat) => setForm({ ...form, repeat })} />
           </label>
           )}
 

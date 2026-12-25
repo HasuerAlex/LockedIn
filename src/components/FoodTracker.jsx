@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus, Trash2, Star, UserRound, Clock, Droplets, Zap, Utensils, Search, History } from 'lucide-react'
+import Toggle from './Toggle'
 import { loadFoodDb, portion, searchFoods } from '../lib/foodDb'
 import { SPORTS, addDays, fmtDate, fmtDuration, toKey, uid } from '../lib/utils'
 import {
@@ -671,12 +672,12 @@ function QuickList({ title, items, icon: Icon, onPick, onRemove }) {
 
 function FavoriteToggle({ checked, onChange, hint }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-bg px-4 py-2">
+    <div className="flex min-h-11 items-center gap-3 rounded-2xl bg-bg px-4 py-2">
       <Star className="size-5 shrink-0 text-label-2" aria-hidden />
-      <span className="flex-1 text-body">
+      <span className="flex-1 text-body" aria-hidden>
         {t('Als Favorit speichern')}{hint && <span className="text-footnote text-label-2"> ({hint})</span>}
       </span>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-5 accent-[var(--color-label)]" />
-    </label>
+      <Toggle label={t('Als Favorit speichern')} checked={checked} onChange={onChange} />
+    </div>
   )
 }

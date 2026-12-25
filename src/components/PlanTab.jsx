@@ -4,6 +4,7 @@ import { fmtDate, fromKey, mondayOf, toKey } from '../lib/utils'
 import { anchorOf, parseTime, PHASE_LABEL, planWeeks, zoneTable } from '../lib/trainingPlan'
 import { addDaysKey } from '../lib/week'
 import TimeWheel from './TimeWheel'
+import Toggle from './Toggle'
 import { raceLabel, raceOf } from '../lib/races'
 import { t } from '../lib/i18n'
 
@@ -189,10 +190,10 @@ function Overview({ onEnter, weeks, allWeeks, settings, startKey, isTri, auto, s
             </button>
           </li>
         </ul>
-        <label className="mt-4 flex items-center justify-between gap-3 text-subhead">
-          <span>{t('Tests automatisch in den Kalender eintragen')}</span>
-          <input type="checkbox" role="switch" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="size-5 accent-label" />
-        </label>
+        <div className="mt-4 flex items-center justify-between gap-3 text-subhead">
+          <span aria-hidden>{t('Tests automatisch in den Kalender eintragen')}</span>
+          <Toggle label={t('Tests automatisch in den Kalender eintragen')} checked={auto} onChange={setAuto} />
+        </div>
         {tests.length ? (
           <ul className="mt-2 divide-y divide-separator">
             {tests.map((w) => (
