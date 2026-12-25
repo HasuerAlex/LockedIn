@@ -4,7 +4,7 @@ import HoldButton from './HoldButton'
 import Toggle from './Toggle'
 import Morph from './Morph'
 import { useSlideClass } from '../lib/motion'
-import { SPORTS, WEEKDAYS, WEEKDAYS_LONG, addDays, fmtDate, fmtClock, fmtDuration, toKey, uid } from '../lib/utils'
+import { SPORTS, WEEKDAYS, WEEKDAYS_LONG, addDays, fmtDate, fmtDuration, fmtHours, toKey, uid } from '../lib/utils'
 
 import { weekSessions } from '../lib/week'
 import { applySick, undoSick } from '../lib/trainingPlan'
@@ -201,10 +201,10 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
     <section aria-labelledby="plan-title" className="space-y-4">
       {/* Zusammenfassung */}
       {sessions.length > 0 && bySport.length > 0 && (
-        <div className="rounded-3xl bg-surface p-5">
+        <div data-spotlight className="rounded-3xl bg-surface p-5">
           <p className="text-subhead text-label-2">{t('Trainingsstunden diese Woche')}</p>
-          <p className="mt-0.5 text-title-2 font-semibold tabular-nums">
-            {fmtClock(doneMin)} <span className="font-medium text-label-2">{t('von {n} h', { n: fmtClock(plannedMin) })}</span>
+          <p className="mt-0.5 text-title-2 font-bold tabular-nums">
+            {fmtHours(doneMin)} <span className="font-semibold text-label-2">{t('von {n} h', { n: fmtHours(plannedMin) })}</span>
           </p>
           <div
             role="progressbar"
@@ -227,7 +227,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
                     {sport.label}
                   </div>
                   <div className="mt-0.5 text-footnote tabular-nums text-label-2">
-                    {t('{done} von {planned} h', { done: fmtClock(done), planned: fmtClock(planned) })}
+                    {t('{done} von {planned} h', { done: fmtHours(done), planned: fmtHours(planned) })}
                   </div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-fill" aria-hidden>
                     <div className={`h-full rounded-full ${sport.bg} transition-[width] duration-500`} style={{ width: `${(done / planned) * 100}%` }} />
@@ -241,7 +241,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
 
       {sessions.length === 0 && prevSessions.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-surface p-5 text-subhead text-label-2">
-          <p>{t('Für diese Woche ist noch nichts geplant')}</p>
+          <p>{t('Für diese Woche ist noch nichts geplant.')}</p>
           <button onClick={copyPrevWeek} className="inline-flex h-11 items-center gap-2 rounded-full bg-fill px-4 font-semibold text-label hover:opacity-80">
             <Copy className="size-4" /> {t('Plan der Vorwoche übernehmen')}
           </button>
@@ -249,11 +249,11 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
       )}
 
       {/* Kalender: Kopf mit Woche und Navigation, darunter eine Zeile pro Tag */}
-      <div className="overflow-hidden rounded-3xl bg-surface">
+      <div data-spotlight className="overflow-hidden rounded-3xl bg-surface">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-separator px-5 py-4">
           <div aria-live="polite">
-            <p className="text-footnote font-medium text-label-2">{isCurrentWeek ? t('Diese Woche') : t('Woche')}</p>
-            <h2 id="plan-title" className="text-title-3 font-semibold tracking-tight">
+            <p className="text-caption font-semibold tracking-[0.12em] text-label-2 uppercase">{isCurrentWeek ? t('Diese Woche') : t('Woche')}</p>
+            <h2 id="plan-title" className="text-title-3 font-bold tracking-tight uppercase">
               {rangeLabel}
             </h2>
           </div>
@@ -261,7 +261,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
             {sessions.length > 0 && (
               <p className="flex gap-3 text-footnote text-label-2 tabular-nums">
                 <span>
-                  <span className="font-semibold text-label">{fmtClock(plannedMin)}</span> h
+                  <span className="font-semibold text-label">{fmtHours(plannedMin)}</span> {t('Std')}
                 </span>
                 <span>
                   <span className="font-semibold text-label">
@@ -310,8 +310,8 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
               >
                 <div className="grid grid-cols-[3rem_1fr] items-center gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[3.5rem_1fr_auto] sm:px-5">
                   <div className="row-span-2 self-start sm:row-span-1 sm:self-center" aria-hidden>
-                    <p className={`text-footnote font-medium ${isToday ? 'text-accent-ink' : 'text-label-2'}`}>{WEEKDAYS[dayIdx]}</p>
-                    <p className={`mt-0.5 text-footnote font-normal tabular-nums ${isToday ? 'text-accent-ink' : 'text-label-2'}`}>{date.getDate()}</p>
+                    <p className="text-caption font-semibold tracking-[0.1em] text-label-2 uppercase">{WEEKDAYS[dayIdx]}</p>
+                    <p className={`mt-0.5 text-caption font-normal tabular-nums ${isToday ? 'text-label' : 'text-label-2'}`}>{date.getDate()}</p>
                   </div>
 
                   <ul className="flex min-w-0 flex-wrap items-center gap-2">
@@ -322,10 +322,10 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
                       <button
                         onClick={() => setSheetDay(dayIdx)}
                         aria-label={t('Einheit am {day} hinzufügen', { day: name })}
-                        className="inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-full border border-dashed border-separator px-2.5 text-footnote font-semibold text-label-2 hover:border-label-2 hover:text-label"
+                        className="expand-btn inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-full border border-dashed border-separator px-2.5 text-footnote font-semibold text-label-2 hover:border-label-2 hover:text-label"
                       >
                         <Plus className="size-4 shrink-0" aria-hidden />
-                        <span className={trainingDay ? 'max-sm:hidden' : ''}>{t('Einheit')}</span>
+                        <span className={`expand-label ${trainingDay ? 'max-sm:hidden' : ''}`}>{t('Einheit')}</span>
                       </button>
                     </li>
                   </ul>
@@ -472,7 +472,7 @@ function InlineRating({ rating, day, onRate }) {
         const popping = changed && filled && n > from // neu dazugekommener Stern
         const dropping = changed && !filled && n <= from // gerade geleerter Stern
         // Reihenfolge: neu gefüllte Sterne von links nach rechts, geleerte von rechts nach links
-        const delay = changed ? (rating > from ? Math.max(0, n - from - 1) * 50 : Math.max(0, from - n) * 40) : 0
+        const delay = changed ? (rating > from ? Math.max(0, n - from - 1) * 90 : Math.max(0, from - n) * 60) : 0
         return (
           <button
             key={n}
@@ -538,6 +538,12 @@ function DayNote({ id, entry, onNote }) {
       </label>
     </div></div>
   )
+}
+
+/** Dauer kompakt in Stunden: 45 → 0:45, 75 → 1:15, 180 → 3:00 */
+const fmtClock = (min) => {
+  const m = Math.round(Number(min) || 0)
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
 }
 
 /** Einheit als Chip: Kreis zum Abhaken, Rest öffnet das Bearbeiten (dort auch Löschen) */

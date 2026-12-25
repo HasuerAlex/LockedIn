@@ -57,7 +57,7 @@ export default function SettingsSheet({ user, profile, setProfile, lang, setLang
         <div className="space-y-6 px-4 pt-2">
           <Display lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} />
           <Profile profile={profile} setProfile={setProfile} loggedIn={Boolean(user)} />
-          {user ? <Notifications uid={user.uid} /> : <p className="rounded-2xl bg-surface p-4 text-subhead text-label-2">{t('Melde dich an, um Erinnerungen zu nutzen')}</p>}
+          {user ? <Notifications uid={user.uid} /> : <p className="rounded-2xl bg-surface p-4 text-subhead text-label-2">{t('Melde dich an, um Erinnerungen zu nutzen.')}</p>}
           {user && <DeleteAccount />}
           <p className="pb-2 text-center text-footnote">
             <a href={t('datenschutz/')} className="text-label-2 underline hover:text-label">
@@ -395,7 +395,7 @@ function Profile({ profile, setProfile, loggedIn }) {
           ? t('Grundumsatz ≈ {kcal} kcal. Dazu kommen Alltag und Training.', { kcal: Math.round(bmr(p)).toLocaleString(locale()) })
           : t('Für Kalorienziel und Verpflegungsplan im Bereich Ernährung.')}
         {SEXES[p.sex] && p.sex === 'x' && ` ${t('Ohne Angabe zum Geschlecht wird ein Mittelwert verwendet.')}`}
-        {!loggedIn && ` ${t('Ohne Anmeldung wird nichts gespeichert')}`}
+        {!loggedIn && ` ${t('Ohne Anmeldung wird nichts gespeichert.')}`}
       </p>
     </section>
   )

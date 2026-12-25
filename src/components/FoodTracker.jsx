@@ -160,11 +160,11 @@ function Bar({ label, value, goal, unit }) {
 function Targets({ target, eaten }) {
   const left = target ? target.kcal - eaten.kcal : 0
   return (
-    <section aria-labelledby="targets-title" className="rounded-3xl bg-surface p-5">
+    <section data-spotlight aria-labelledby="targets-title" className="rounded-3xl bg-surface p-5">
       <h2 id="targets-title" className="text-subhead text-label-2">
         {t('Kalorien')}
       </h2>
-      <p className="mt-0.5 text-title-2 font-semibold tabular-nums">
+      <p className="mt-0.5 text-title-2 font-bold tabular-nums">
         {fmt(eaten.kcal)} {target && <span className="font-semibold text-label-2">{t('von {n} kcal', { n: fmt(target.kcal) })}</span>}
         {!target && <span className="font-semibold text-label-2">kcal</span>}
       </p>
@@ -195,15 +195,16 @@ function Meals({ entries, onAdd, onRemove }) {
   return (
     <section aria-labelledby="meals-title" className="space-y-4">
       <div className="flex items-end justify-between gap-3 px-1">
-        <h2 id="meals-title" className="text-title-2 font-semibold">
+        <h2 id="meals-title" className="text-title-2 font-bold">
           {t('Mahlzeiten')}
         </h2>
         <button
+          data-magnetic
           onClick={() => onAdd(mealForNow())}
           aria-label={t('Eintrag')}
-          className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-label px-3 text-subhead font-semibold text-on-label hover:opacity-85"
+          className="expand-btn inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-label px-3 text-subhead font-semibold text-on-label hover:opacity-85"
         >
-          <Plus className="size-5 shrink-0" aria-hidden /> <span>{t('Eintrag')}</span>
+          <Plus className="size-5 shrink-0" aria-hidden /> <span className="expand-label">{t('Eintrag')}</span>
         </button>
       </div>
       <ol className="overflow-hidden rounded-3xl bg-surface">
@@ -262,12 +263,12 @@ function Meals({ entries, onAdd, onRemove }) {
 function FuelPlanner({ sessions, profile, target }) {
   return (
     <section aria-labelledby="fuel-title" className="space-y-4">
-      <h2 id="fuel-title" className="px-1 text-title-2 font-semibold">
+      <h2 id="fuel-title" className="px-1 text-title-2 font-bold">
         {t('Training & Verpflegung')}
       </h2>
       {sessions.length === 0 ? (
         <div className="rounded-3xl bg-surface p-5 text-subhead text-label-2">
-          {t('Kein Training an diesem Tag')}
+          {t('Kein Training an diesem Tag.')}
           {target && ` ${t('Ruhetag: Kohlenhydrate etwas niedriger ({n} g pro kg), Protein gleich hoch.', { n: target.carbsPerKg.toLocaleString(locale()) })}`}
         </div>
       ) : !profile ? (

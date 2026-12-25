@@ -90,7 +90,7 @@ export default function PlanTab({ goal, today, plans, setPlans, recurringState, 
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-surface px-5 py-3.5 text-subhead">
             <p className="min-w-0">
               <span className="font-semibold">{goal.title || raceLabel(race)}</span>
-              <span className="ml-3 text-label-2">{fmtDate(fromKey(goal.targetDate), { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+              <span className="ml-3 text-label-2">{fmtDate(fromKey(goal.targetDate), { day: '2-digit', month: 'long', year: 'numeric' })}</span>
             </p>
             <p className="text-footnote text-label-2 tabular-nums">{t('{n} Wochen bis zum Ziel', { n: weeks.length })}</p>
           </div>
@@ -135,7 +135,7 @@ function Overview({ onEnter, weeks, allWeeks, settings, startKey, isTri, auto, s
       last.to = w.weekKey
     } else phases.push({ phase: w.phase, n: 1, from: w.weekKey, to: w.weekKey })
   }
-  const short = (key) => fmtDate(fromKey(key), { day: 'numeric', month: 'short' })
+  const short = (key) => fmtDate(fromKey(key), { day: '2-digit', month: 'short' })
   const stamp = (key) => (key ? fmtDate(fromKey(key), { day: 'numeric', month: 'short' }) : t('noch offen'))
   const runLabel = settings.runDistance === '10k' ? '10 km' : '5 km'
 
@@ -145,9 +145,9 @@ function Overview({ onEnter, weeks, allWeeks, settings, startKey, isTri, auto, s
         <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {phases.map((p) => (
             <li key={p.from} className={`rounded-2xl border p-4 ${weeks[0] && p.from <= startKey && startKey <= p.to ? 'border-label' : 'border-separator'}`}>
-              <p className="text-footnote font-medium text-label-2">{PHASE_LABEL[p.phase]}</p>
-              <p className="mt-1 text-title-2 font-semibold tabular-nums">
-                {p.n} <span className="text-footnote font-medium text-label-2">{p.n === 1 ? t('Woche') : t('Wochen')}</span>
+              <p className="text-caption font-semibold tracking-[0.12em] text-label-2 uppercase">{PHASE_LABEL[p.phase]}</p>
+              <p className="mt-1 text-title-2 font-bold tabular-nums">
+                {p.n} <span className="text-caption font-semibold text-label-2 uppercase">{p.n === 1 ? t('Woche') : t('Wochen')}</span>
               </p>
               <p className="mt-1 text-caption text-label-2 tabular-nums">
                 {short(p.from)} – {short(addDaysKey(p.to, 6))}
@@ -157,47 +157,19 @@ function Overview({ onEnter, weeks, allWeeks, settings, startKey, isTri, auto, s
         </ul>
       </Card>
 
-      <Card title={t('Belastung pro Woche')} note={t('Jede vierte Woche ist leichter')}>
-        {/* Hauptdiagramm: neutrale Wochen, die aktuelle Woche im Akzent; ruhiges Raster mit 50/100 % und Monatsnamen */}
-        <div className="relative mt-2 h-44" aria-hidden>
-          {[100, 50].map((v) => (
-            <div key={v} className="absolute inset-x-0 border-t border-dashed border-separator" style={{ bottom: `${v}%` }}>
-              <span className="absolute -top-2.5 right-0 bg-surface pl-1.5 text-caption text-label-2 tabular-nums">{v} %</span>
+      <Card title={t('Belastung pro Woche')} note={t('Jede vierte Woche ist leichter.')}>
+        <div className="mt-1 flex h-36 items-end gap-0.5" aria-hidden>
+          {weeks.map((w) => (
+            <div
+              key={w.weekKey}
+              title={`${fmtDate(fromKey(w.weekKey))}: ${w.load} %`}
+              className={`relative flex-1 rounded-t ${w.recovery ? 'bg-heat-1' : w.raceWeek ? 'bg-label' : 'bg-heat-3'} ${w.weekKey === startKey ? 'outline-2 outline-offset-1 outline-label' : ''}`}
+              style={{ height: `${Math.max(4, w.load)}%` }}
+            >
+              {w.test && <span className="absolute -top-2.5 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-label" />}
             </div>
           ))}
-          <div className="absolute inset-0 right-10 flex items-end gap-0.5">
-            {weeks.map((w) => {
-              const now = w.weekKey === startKey
-              return (
-                <div
-                  key={w.weekKey}
-                  title={`${fmtDate(fromKey(w.weekKey))}: ${w.load} %`}
-                  className={`relative flex-1 rounded-t-sm ${now ? 'bg-accent' : w.recovery ? 'bg-heat-1' : w.raceWeek ? 'bg-label' : 'bg-heat-2'}`}
-                  style={{ height: `${Math.max(4, w.load)}%` }}
-                >
-                  {w.test && <span className="absolute -top-2.5 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-label-2" />}
-                </div>
-              )
-            })}
-          </div>
         </div>
-        <div className="mt-2 flex gap-0.5 pr-10" aria-hidden>
-          {weeks.map((w, i) => {
-            const d = fromKey(w.weekKey)
-            const first = i === 0 || fromKey(weeks[i - 1].weekKey).getMonth() !== d.getMonth()
-            return (
-              <span key={w.weekKey} className="relative flex-1 text-caption text-label-2">
-                {first && <span className="absolute left-0 whitespace-nowrap">{fmtDate(d, { month: 'short' })}</span>}
-              </span>
-            )
-          })}
-        </div>
-        <p className="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-footnote text-label-2">
-          <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-accent" aria-hidden />{t('Diese Woche')}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-heat-1" aria-hidden />{t('Leichte Woche')}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-label-2" aria-hidden />{t('Testwoche')}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-label" aria-hidden />{t('Rennwoche')}</span>
-        </p>
         <ul className="sr-only">
           {weeks.map((w) => (
             <li key={w.weekKey}>
@@ -208,13 +180,13 @@ function Overview({ onEnter, weeks, allWeeks, settings, startKey, isTri, auto, s
         </ul>
       </Card>
 
-      <Card title={t('Tests alle 6 Wochen')} note={t('FTP-Test und 5-km-Test werden automatisch eingetragen')}>
+      <Card title={t('Tests alle 6 Wochen')} note={t('FTP-Test und 5-km-Test werden automatisch eingetragen.')}>
         <ul className="flex flex-wrap gap-3">
           <TestTile label="FTP" num={Number(settings.ftp) || null} format={(v) => `${Math.round(v)} W`} date={stamp(settings.ftp && settings.ftpDate)} />
           <TestTile label={runLabel} num={parseTime(settings.runTime)} format={fmtPace} date={stamp(parseTime(settings.runTime) && settings.runDate)} />
           {isTri && <TestTile label={t('100 m')} num={parseTime(settings.swimPace)} format={fmtPace} date={stamp(parseTime(settings.swimPace) && settings.swimDate)} />}
           <li className="flex items-center">
-            <button onClick={onEnter} className="h-11 rounded-full bg-label px-4 text-subhead font-semibold text-on-label hover:opacity-85">
+            <button data-magnetic onClick={onEnter} className="h-11 rounded-full bg-label px-4 text-subhead font-semibold text-on-label hover:opacity-85">
               {t('Ergebnis eintragen')}
             </button>
           </li>
@@ -239,11 +211,11 @@ function Overview({ onEnter, weeks, allWeeks, settings, startKey, isTri, auto, s
             ))}
           </ul>
         ) : (
-          <p className="mt-3 text-subhead text-label-2">{t('Bis zum Ziel steht kein Test mehr an')}</p>
+          <p className="mt-3 text-subhead text-label-2">{t('Bis zum Ziel steht kein Test mehr an.')}</p>
         )}
       </Card>
 
-      <Card title={t('Trainingszonen')} note={t('Berechnet aus deinen letzten Tests')}>
+      <Card title={t('Trainingszonen')} note={t('Berechnet aus deinen letzten Tests.')}>
         <div className={`grid gap-6 ${isTri ? 'lg:grid-cols-3' : 'md:grid-cols-2'}`}>
           <ZoneTable title={t('Rad — Leistung')} rows={z.bike} hint={z.hasBike ? null : t('Mit deiner FTP siehst du hier Watt statt % FTP.')} />
           <ZoneTable title={t('Laufen — Tempo')} rows={z.run} hint={z.hasRun ? null : t('Trag deine Laufzeit ein, dann stehen hier die Tempos.')} />
@@ -365,9 +337,9 @@ function ResultDialog({ settings, isTri, onClose, onSave }) {
 function Card({ id, title, note, children }) {
   const headingId = `${id ?? title.replace(/\W+/g, '-').toLowerCase()}-title`
   return (
-    <section id={id} aria-labelledby={headingId} className="scroll-mt-6 rounded-3xl bg-surface p-5 sm:p-6">
+    <section id={id} aria-labelledby={headingId} data-spotlight className="scroll-mt-6 rounded-3xl bg-surface p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id={headingId} className="text-headline font-semibold tracking-tight">
+        <h2 id={headingId} className="text-headline font-bold tracking-tight uppercase">
           {title}
         </h2>
         {note && <p className="text-footnote text-label-2">{note}</p>}
@@ -382,8 +354,8 @@ function TestTile({ label, num, format, date }) {
   const shown = useCountUp(num)
   return (
     <li className="min-w-24 rounded-2xl border border-separator px-4 py-3">
-      <p className="text-footnote font-medium text-label-2">{label}</p>
-      <p className="mt-0.5 text-title-3 font-semibold tabular-nums">{num ? format(Math.round(shown)) : '–'}</p>
+      <p className="text-caption font-semibold tracking-[0.12em] text-label-2 uppercase">{label}</p>
+      <p className="mt-0.5 text-title-3 font-bold tabular-nums">{num ? format(Math.round(shown)) : '–'}</p>
       <p className="text-caption text-label-2">{date}</p>
     </li>
   )
@@ -392,7 +364,7 @@ function TestTile({ label, num, format, date }) {
 function ZoneTable({ title, rows, hint }) {
   return (
     <div>
-      <h3 className="mb-2 text-footnote font-medium text-label-2">{title}</h3>
+      <h3 className="mb-2 text-caption font-semibold tracking-[0.12em] text-label-2 uppercase">{title}</h3>
       <dl>
         {rows.map(([zone, name, value], i) => (
           <div key={zone} className={`flex items-center gap-3 rounded-xl px-3 py-2 text-subhead ${i % 2 === 0 ? 'bg-fill/70' : ''}`}>

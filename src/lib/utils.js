@@ -63,12 +63,6 @@ export function fmtDuration(min) {
   return `${h} h ${String(m).padStart(2, '0')}`
 }
 
-/** Dauer als Zwischenzeit „h:mm“ (Signatur von LockedIn: alle Zeiten in diesem Format) */
-export const fmtClock = (min) => {
-  const m = Math.round(Number(min) || 0)
-  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
-}
-
 export const fmtHours = (min) => (min / 60).toLocaleString(locale(), { maximumFractionDigits: 1 })
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)

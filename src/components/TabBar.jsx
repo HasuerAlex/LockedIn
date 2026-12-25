@@ -63,7 +63,7 @@ export default function TabBar({ tab, setTab }) {
           {/* Markierung gleitet unter den aktiven Tab */}
           <span
             aria-hidden
-            className="pointer-events-none absolute top-1.5 bottom-1.5 left-0 w-1/5 px-2 transition-[translate] duration-250 ease-[var(--ease-in-out)]"
+            className="pointer-events-none absolute top-1.5 bottom-1.5 left-0 w-1/5 px-2 transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{ translate: `${Math.max(0, TABS.findIndex((x) => x.id === tab)) * 100}% 0` }}
           >
             <span className="block h-full rounded-xl bg-fill" />

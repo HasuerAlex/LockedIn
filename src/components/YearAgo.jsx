@@ -52,11 +52,11 @@ export default function YearAgo({ today, plans, recurring, recurringState, habit
   ]
 
   return (
-    <section aria-labelledby="year-ago-title" className="rounded-3xl bg-surface p-5 sm:p-6">
+    <section data-spotlight aria-labelledby="year-ago-title" className="rounded-3xl bg-surface p-5 sm:p-6">
       <p lang="en" className="text-subhead text-label-2">
         Same Days. Different Years.
       </p>
-      <h2 id="year-ago-title" className="text-title-2 font-semibold">
+      <h2 id="year-ago-title" className="text-title-2 font-bold">
         {t('Heute vor einem Jahr')}
       </h2>
       <p className="mt-0.5 text-subhead text-label-2">

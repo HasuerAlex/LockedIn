@@ -72,7 +72,7 @@ function Wheel({ values, value, onChange, label, format = (v) => v }) {
           key={v}
           onClick={() => step(i - index)}
           aria-hidden
-          className={`grid snap-center cursor-pointer place-items-center text-title-3 tabular-nums transition-colors ${v === value ? 'font-semibold text-label' : 'text-label-2'}`}
+          className={`grid snap-center cursor-pointer place-items-center text-title-3 tabular-nums transition-colors ${v === value ? 'font-bold text-label' : 'text-label-2'}`}
           style={{ height: ROW }}
         >
           {format(v)}
@@ -104,7 +104,7 @@ export default function TimeWheel({ value, onChange, minMinutes, maxMinutes, lab
       <div className="pointer-events-none absolute inset-x-3 rounded-xl bg-fill" style={{ height: ROW, top: `calc(50% - ${ROW / 2}px)` }} aria-hidden />
       <div className="relative flex items-center">
         <Wheel values={minutes} value={mm} onChange={(v) => set(v, ss)} label={t('Minuten')} />
-        <span className="w-4 text-center text-title-3 font-semibold" aria-hidden>
+        <span className="w-4 text-center text-title-3 font-bold" aria-hidden>
           :
         </span>
         <Wheel values={SECONDS} value={ss} onChange={(v) => set(mm, v)} label={t('Sekunden')} format={pad} />
