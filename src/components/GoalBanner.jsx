@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pencil } from 'lucide-react'
+import { ArrowUpRight, Pencil } from 'lucide-react'
 import { SPORTS, daysBetween, fmtDate, fromKey, toKey } from '../lib/utils'
 import { DEFAULT_RACE, RACE_TYPES, fmtKm, isValidRace, legsOf, raceLabel, raceOf } from '../lib/races'
 import { locale, t } from '../lib/i18n'
@@ -30,18 +30,17 @@ export default function GoalBanner({ goal, setGoal, today }) {
             onSave={(g) => (setGoal(g), setEditing(false))}
           />
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h1 id="goal-title" className="text-title-2 font-bold">
-                {t('Noch kein Ziel')}
-              </h1>
-              <p className="mt-1 text-subhead text-label-2">{t('Leg deinen Wettkampf fest, dann zählt die App die Tage bis zum Start.')}</p>
-            </div>
+          <div className="max-w-xl">
+            <p className="text-caption font-semibold tracking-[0.14em] text-label-2 uppercase">{t('Noch kein Ziel')}</p>
+            <h2 id="goal-title" className="mt-2 text-title-2 font-bold tracking-tight uppercase">
+              {t('Hauptziel festlegen')}
+            </h2>
+            <p className="mt-2 text-subhead text-label-2">{t('Leg deinen Wettkampf fest, dann zählt die App die Tage bis zum Start.')}</p>
             <button
               onClick={() => setEditing(true)}
-              className="h-11 rounded-full bg-label px-5 text-headline font-semibold text-on-label hover:opacity-85 active:opacity-70"
+              className="mt-5 inline-flex h-11 items-center gap-1.5 rounded-full bg-label px-5 text-subhead font-semibold text-on-label hover:opacity-85 active:opacity-70"
             >
-              {t('Ziel festlegen')}
+              {t('Hauptziel')} <ArrowUpRight className="size-4" aria-hidden />
             </button>
           </div>
         )}
@@ -82,9 +81,9 @@ export default function GoalBanner({ goal, setGoal, today }) {
           <div className="min-w-0">
             <p className="text-subhead text-label-2">{t('Hauptziel')}</p>
             <div className="flex items-start gap-1">
-              <h1 id="goal-title" className="text-large-title font-bold tracking-tight text-balance">
+              <h2 id="goal-title" className="text-large-title font-bold tracking-tight text-balance uppercase">
                 {goal.title}
-              </h1>
+              </h2>
               <button
                 onClick={() => setEditing(true)}
                 aria-label={t('Ziel bearbeiten')}

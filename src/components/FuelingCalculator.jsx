@@ -98,11 +98,6 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
 
   return (
     <div className="space-y-8">
-      <div className="px-1">
-        <h1 className="text-title-2 font-bold">Fueling</h1>
-        <p className="text-subhead text-label-2">{t('Was du während dem Training oder Rennen brauchst.')}</p>
-      </div>
-
       {weekNav}
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[380px_minmax(0,1fr)]">

@@ -6,7 +6,7 @@ import { weekSessions } from '../lib/week'
 import { applySick, undoSick } from '../lib/trainingPlan'
 import { num, t, translatedList } from '../lib/i18n'
 
-export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurring, setRecurring, recurringState, setRecurringState, dayNotes, setDayNotes, onDeleted, ftp, onFtp, isCurrentWeek, onPrevWeek, onNextWeek, onToday }) {
+export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurring, setRecurring, recurringState, setRecurringState, dayNotes, setDayNotes, onDeleted, ftp, onFtp, isCurrentWeek, onPrevWeek, onNextWeek, onToday, addSignal = 0 }) {
   const weekKey = toKey(weekStart)
   const ownSessions = plans[weekKey] ?? []
   const weekState = recurringState[weekKey] ?? {}
@@ -160,6 +160,14 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
     .filter((s) => s.planned > 0)
 
   const todayIdx = Math.round((today - weekStart) / 864e5)
+
+  // „Einheit hinzufügen“ im Seitenkopf: Sheet für heute (bzw. Montag in anderen Wochen) öffnen
+  const seenSignal = useRef(addSignal)
+  useEffect(() => {
+    if (addSignal === seenSignal.current) return
+    seenSignal.current = addSignal
+    setSheetDay(todayIdx >= 0 && todayIdx <= 6 ? todayIdx : 0)
+  }, [addSignal, todayIdx])
 
   const doneCount = sessions.filter((s) => s.done).length
   const weekEnd = addDays(weekStart, 6)

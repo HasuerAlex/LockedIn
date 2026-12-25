@@ -3,6 +3,20 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "Hauptziel festlegen": "Set your main goal",
+  "Deine Ernährung": "Your nutrition",
+  "Mahlzeiten, Kalorien und Makros für jeden Tag.": "Meals, calories and macros for every day.",
+  "Deine Verpflegung": "Your fueling",
+  "1 Einheit wartet heute noch auf dich.": "1 session is still waiting for you today.",
+  "{n} Einheiten warten heute noch auf dich.": "{n} sessions are still waiting for you today.",
+  "Deine Woche": "Your week",
+  "Jeden Tag dasselbe. Nach einem Jahr der Unterschied.": "The same every day. A year later, the difference.",
+  "Einheit hinzufügen": "Add session",
+  "Dein Weg zum Ziel": "Your road to the goal",
+  "Phasen, Steigerung, leichte Wochen, Tests und deine Trainingszonen.": "Phases, progression, easy weeks, tests and your training zones.",
+  "Deine Gewohnheiten": "Your habits",
+  "Kleine Dinge, jeden Tag. Daraus wird der Unterschied.": "Small things, every day. That is what makes the difference.",
+  "Nicht angemeldet": "Not signed in",
   "Std": "h",
   "Für diese Woche ist noch nichts geplant.": "Nothing planned for this week yet.",
   "Notiz am {day} (vorhanden)": "Note on {day} (saved)",

@@ -32,7 +32,7 @@ export default function AccountBar({ brand, user, ready, error, clearError, onOp
   const [busy, setBusy] = useState(false)
   const [loginError, setLoginError] = useState(null)
 
-  if (!syncAvailable || !ready) return <header>{brand}</header>
+  if (!syncAvailable || !ready) return <header className="lg:hidden">{brand}</header>
 
   const login = async () => {
     setBusy(true)
@@ -51,7 +51,7 @@ export default function AccountBar({ brand, user, ready, error, clearError, onOp
 
   return (
     <header className="space-y-2">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 lg:hidden">
         <div className="min-w-0 flex-1">
           {brand}
           {user ? (

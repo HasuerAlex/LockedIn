@@ -52,10 +52,6 @@ export default function PlanTab({ goal, today, plans, setPlans, recurringState, 
 
   return (
     <div className="space-y-6">
-      <div className="px-1">
-        <h1 className="text-title-2 font-bold">{t('Saison')}</h1>
-        <p className="text-subhead text-label-2">{t('Dein Weg bis zum Ziel: Phasen, Steigerung, leichte Wochen, Tests und deine Trainingszonen.')}</p>
-      </div>
 
       {leftovers && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-surface p-5">

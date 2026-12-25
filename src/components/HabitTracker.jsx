@@ -79,11 +79,9 @@ export default function HabitTracker({ weekStart, today, habits, setHabits, log,
 
   return (
     <section aria-labelledby="habits-title" className="space-y-4">
-      <div className="px-1">
-        <h2 id="habits-title" className="text-title-2 font-bold">
-          Habits
-        </h2>
-      </div>
+      <h2 id="habits-title" className="sr-only">
+        Habits
+      </h2>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-3xl bg-surface p-4">

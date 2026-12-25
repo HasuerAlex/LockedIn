@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Undo2, X } from 'lucide-react'
+import { Bell, ChevronLeft, ChevronRight, Plus, Undo2, X } from 'lucide-react'
+import Sidebar, { PageHeader } from './components/Sidebar'
 import YearAgo from './components/YearAgo'
 import GoalBanner from './components/GoalBanner'
 import WeeklyPlan from './components/WeeklyPlan'
@@ -91,6 +92,15 @@ export default function App() {
   const today = useToday()
   const [tab, setTab] = useTab()
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [addSignal, setAddSignal] = useState(0) // „Einheit hinzufügen“ im Seitenkopf öffnet das Sheet im Kalender
+  // Hinweis „Einheiten warten heute“: geschlossen gilt bis Tagesende (nur in diesem Tab des Browsers)
+  const [bannerDay, setBannerDay] = useState(() => {
+    try {
+      return sessionStorage.getItem('lockedin:banner') || ''
+    } catch {
+      return ''
+    }
+  })
   const currentMonday = mondayOf(today)
   const [weekStart, setWeekStart] = useState(currentMonday)
 
@@ -226,11 +236,20 @@ export default function App() {
   })
 
   const isCurrentWeek = toKey(weekStart) === toKey(currentMonday)
+  const openToday = sessionsFor(today).filter((s) => !s.done).length
   const weekEnd = addDays(weekStart, 6)
 
   // Wochenrückblick: vergangene Wochen immer, die laufende Woche ab Sonntag
   const weekKey = toKey(weekStart)
   const todayKey = toKey(today)
+  const closeBanner = () => {
+    setBannerDay(todayKey)
+    try {
+      sessionStorage.setItem('lockedin:banner', todayKey)
+    } catch {
+      /* egal */
+    }
+  }
   const showSummary = weekKey < toKey(currentMonday) || (isCurrentWeek && today.getDay() === 0)
   const summaryData = { plans, recurring, recurringState, habits, habitLog, dayNotes }
   const summary = showSummary ? weekSummary(summaryData, weekKey, todayKey) : null
@@ -280,8 +299,9 @@ export default function App() {
   if (syncAvailable && !user && !guest) return <Landing lang={lang} setLang={chooseLang} onGuest={startGuest} />
 
   return (
-    <div className="min-h-dvh pb-28" lang={lang}>
-      <main className="mx-auto max-w-6xl space-y-8 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 lg:pt-6">
+    <div className="min-h-dvh pb-28 lg:pb-12 lg:pl-60" lang={lang}>
+      <Sidebar tab={tab} setTab={setTab} user={user} lang={lang} setLang={chooseLang} onOpenSettings={() => setSettingsOpen(true)} />
+      <main className="mx-auto max-w-5xl space-y-8 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 lg:px-10 lg:pt-8">
         <AccountBar
           brand={<Brand />}
           user={user}
@@ -292,6 +312,7 @@ export default function App() {
         />
         <TabBar tab={tab} setTab={setTab} />
 
+        {tab === 'ernaehrung' && <PageHeader eyebrow={t('Ernährung')} title={t('Deine Ernährung')} subtitle={t('Mahlzeiten, Kalorien und Makros für jeden Tag.')} />}
         {tab === 'ernaehrung' && (
           <FoodTracker
             today={today}
@@ -306,6 +327,7 @@ export default function App() {
           />
         )}
 
+        {tab === 'fueling' && <PageHeader eyebrow="Fueling" title={t('Deine Verpflegung')} subtitle={t('Was du während dem Training oder Rennen brauchst.')} />}
         {tab === 'fueling' && (
           <FuelingCalculator
             profile={profile}
@@ -320,6 +342,30 @@ export default function App() {
 
         {tab === 'training' && (
           <>
+            {openToday > 0 && bannerDay !== todayKey && (
+              <div role="status" className="flex items-center gap-3 rounded-2xl bg-surface py-2 pr-2 pl-4 text-subhead">
+                <Bell className="size-4 shrink-0 text-label-2" aria-hidden />
+                <p className="min-w-0 flex-1">
+                  {openToday === 1 ? t('1 Einheit wartet heute noch auf dich.') : t('{n} Einheiten warten heute noch auf dich.', { n: openToday })}
+                </p>
+                <button onClick={closeBanner} aria-label={t('Hinweis schließen')} className="grid size-9 shrink-0 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label">
+                  <X className="size-4" />
+                </button>
+              </div>
+            )}
+            <PageHeader
+              eyebrow={t('Training')}
+              title={t('Deine Woche')}
+              subtitle={t('Jeden Tag dasselbe. Nach einem Jahr der Unterschied.')}
+              action={
+                <button
+                  onClick={() => setAddSignal((n) => n + 1)}
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-label px-5 text-subhead font-semibold text-on-label hover:opacity-85 active:opacity-70"
+                >
+                  <Plus className="size-4" aria-hidden /> {t('Einheit hinzufügen')}
+                </button>
+              }
+            />
             <GoalBanner goal={goal} setGoal={setGoal} today={today} />
             {isCurrentWeek && (
               <YearAgo
@@ -359,10 +405,14 @@ export default function App() {
               onPrevWeek={() => setWeekStart(addDays(weekStart, -7))}
               onNextWeek={() => setWeekStart(addDays(weekStart, 7))}
               onToday={() => setWeekStart(currentMonday)}
+              addSignal={addSignal}
             />
           </>
         )}
 
+        {tab === 'plan' && (
+          <PageHeader eyebrow={t('Saison')} title={t('Dein Weg zum Ziel')} subtitle={t('Phasen, Steigerung, leichte Wochen, Tests und deine Trainingszonen.')} />
+        )}
         {tab === 'plan' && (
           <PlanTab
             goal={goal}
@@ -381,6 +431,7 @@ export default function App() {
 
         {tab === 'habits' && (
           <>
+            <PageHeader eyebrow="Habits" title={t('Deine Gewohnheiten')} subtitle={t('Kleine Dinge, jeden Tag. Daraus wird der Unterschied.')} />
             {weekNav}
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[400px_minmax(0,1fr)]">
               <HabitTracker
