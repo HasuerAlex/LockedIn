@@ -3,6 +3,11 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "Hellen Modus einschalten": "Switch to light mode",
+  "Dunklen Modus einschalten": "Switch to dark mode",
+  "Hell": "Light",
+  "Dunkel": "Dark",
+  "Automatisch": "Automatic",
   "Testergebnis": "Test result",
   "Trag deine neuen Werte aus dem Test ein. Die Zonen rechnen sich danach neu.": "Enter your new values from the test. Your zones update afterwards.",
   "{n} Wochen bis zum Ziel": "{n} weeks to go",

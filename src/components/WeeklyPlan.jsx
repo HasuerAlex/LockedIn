@@ -854,7 +854,7 @@ function ActionSheet({ title, actions, onClose }) {
                 onClose()
               }}
               className={`block h-14 w-full border-t border-separator text-body hover:bg-fill ${
-                a.destructive ? 'font-semibold text-[#d70015] dark:text-[#ff6961]' : 'text-label'
+                a.destructive ? 'font-semibold text-danger' : 'text-label'
               }`}
             >
               {a.label}

@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { LogOut, Settings } from 'lucide-react'
+import { LogOut, Moon, Settings, Sun } from 'lucide-react'
+import { effectiveTheme } from '../lib/theme'
 import { TABS } from './TabBar'
 import { GoogleMark } from './AccountBar'
 import { LANGS, t } from '../lib/i18n'
 import { signIn, signOutUser, syncAvailable } from '../lib/sync'
 
 /** Seitenleiste ab großen Bildschirmen: Marke, Bereiche, unten Einstellungen, Sprache, Konto */
-export default function Sidebar({ tab, setTab, user, lang, setLang, onOpenSettings }) {
+export default function Sidebar({ tab, setTab, user, lang, setLang, theme, setTheme, onOpenSettings }) {
+  const dark = effectiveTheme(theme) === 'dark'
   const [busy, setBusy] = useState(false)
   const login = async () => {
     setBusy(true)
@@ -76,6 +78,14 @@ export default function Sidebar({ tab, setTab, user, lang, setLang, onOpenSettin
                 </button>
               ))}
             </div>
+            <button
+              onClick={() => setTheme(dark ? 'light' : 'dark')}
+              aria-label={dark ? t('Hellen Modus einschalten') : t('Dunklen Modus einschalten')}
+              title={dark ? t('Hell') : t('Dunkel')}
+              className="ml-auto grid size-9 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label"
+            >
+              {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
+            </button>
             {syncAvailable &&
               (user ? (
                 <button onClick={() => signOutUser()} aria-label={t('Abmelden')} title={t('Abmelden')} className="grid size-9 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label">

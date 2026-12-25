@@ -22,6 +22,7 @@ import { syncAvailable, useAuth, useSyncedState } from './lib/sync'
 import { mondayOf, addDays, toKey, fmtDate, isoWeek, startOfDay, WEEKDAYS_LONG } from './lib/utils'
 import { getLang, setLang, t } from './lib/i18n'
 import { saveReminderLang } from './lib/push'
+import { getTheme, setTheme } from './lib/theme'
 
 function useToday() {
   const [today, setToday] = useState(() => startOfDay(new Date()))
@@ -92,6 +93,11 @@ export default function App() {
   const today = useToday()
   const [tab, setTab] = useTab()
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [theme, setThemeState] = useState(getTheme) // 'system' | 'light' | 'dark'
+  const chooseTheme = (mode) => {
+    setTheme(mode)
+    setThemeState(mode)
+  }
   const [addSignal, setAddSignal] = useState(0) // „Einheit hinzufügen“ im Seitenkopf öffnet das Sheet im Kalender
   // Hinweis „Einheiten warten heute“: geschlossen gilt bis Tagesende (nur in diesem Tab des Browsers)
   const [bannerDay, setBannerDay] = useState(() => {
@@ -300,7 +306,7 @@ export default function App() {
 
   return (
     <div className="min-h-dvh pb-28 lg:pb-12 lg:pl-60" lang={lang}>
-      <Sidebar tab={tab} setTab={setTab} user={user} lang={lang} setLang={chooseLang} onOpenSettings={() => setSettingsOpen(true)} />
+      <Sidebar tab={tab} setTab={setTab} user={user} lang={lang} setLang={chooseLang} theme={theme} setTheme={chooseTheme} onOpenSettings={() => setSettingsOpen(true)} />
       <main className="mx-auto max-w-5xl space-y-8 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 lg:px-10 lg:pt-8">
         <AccountBar
           brand={<Brand />}
@@ -475,7 +481,7 @@ export default function App() {
           </button>
         </div>
       )}
-      {settingsOpen && <SettingsSheet user={user} profile={profile} setProfile={setProfile} lang={lang} setLang={chooseLang} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsSheet user={user} profile={profile} setProfile={setProfile} lang={lang} setLang={chooseLang} theme={theme} setTheme={chooseTheme} onClose={() => setSettingsOpen(false)} />}
     </div>
   )
 }

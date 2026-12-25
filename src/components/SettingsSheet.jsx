@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ACTIVITY_LEVELS, SEXES, bmr, profileComplete } from '../lib/nutrition'
-import { Bell, CalendarCheck, Dumbbell, Languages, ListChecks, Share, Trash2, X } from 'lucide-react'
+import { Bell, CalendarCheck, Dumbbell, Languages, ListChecks, Share, SunMoon, Trash2, X } from 'lucide-react'
 import { deleteAccount } from '../lib/sync'
 import { LANGS, locale, t } from '../lib/i18n'
 import {
@@ -14,7 +14,7 @@ import {
   useReminders,
 } from '../lib/push'
 
-export default function SettingsSheet({ user, profile, setProfile, lang, setLang, onClose }) {
+export default function SettingsSheet({ user, profile, setProfile, lang, setLang, theme, setTheme, onClose }) {
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
@@ -51,6 +51,7 @@ export default function SettingsSheet({ user, profile, setProfile, lang, setLang
 
         <div className="space-y-6 px-4 pt-2">
           <Language lang={lang} setLang={setLang} />
+          <Appearance theme={theme} setTheme={setTheme} />
           <Profile profile={profile} setProfile={setProfile} loggedIn={Boolean(user)} />
           {user ? <Notifications uid={user.uid} /> : <p className="rounded-2xl bg-surface p-4 text-subhead text-label-2">{t('Melde dich an, um Erinnerungen zu nutzen.')}</p>}
           {user && <DeleteAccount />}
@@ -66,6 +67,41 @@ export default function SettingsSheet({ user, profile, setProfile, lang, setLang
 }
 
 /** Sprachauswahl: gilt sofort und wird mit dem Konto gespeichert */
+/** Darstellung: wie das Gerät, hell oder dunkel (gilt auf diesem Gerät) */
+function Appearance({ theme, setTheme }) {
+  const options = [
+    ['system', t('Automatisch')],
+    ['light', t('Hell')],
+    ['dark', t('Dunkel')],
+  ]
+  return (
+    <section aria-labelledby="theme-title" className="space-y-2">
+      <h3 id="theme-title" className="px-4 text-footnote font-semibold text-label-2">
+        {t('Darstellung')}
+      </h3>
+      <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-2.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-fill text-label" aria-hidden>
+          <SunMoon className="size-5" />
+        </span>
+        <div role="radiogroup" aria-labelledby="theme-title" className="ml-auto flex gap-1 rounded-xl bg-fill p-1">
+          {options.map(([key, name]) => (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-checked={theme === key}
+              onClick={() => setTheme(key)}
+              className={`h-9 rounded-lg px-3 text-footnote font-semibold ${theme === key ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label'}`}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function Language({ lang, setLang }) {
   return (
     <section aria-labelledby="lang-title" className="space-y-2">

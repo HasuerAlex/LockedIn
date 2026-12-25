@@ -7,6 +7,16 @@
     <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <title>LockedIn</title>
+    <script>
+      // Gewählte Darstellung (Hell/Dunkel) vor dem ersten Bild setzen – siehe src/lib/theme.js
+      try {
+        var th = localStorage.getItem('lockedin:theme')
+        if (th === 'light' || th === 'dark') {
+          document.documentElement.dataset.theme = th
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.setAttribute('content', th === 'dark' ? '#000000' : '#f2f2f7') })
+        }
+      } catch (e) {}
+    </script>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
