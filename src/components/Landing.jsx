@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CalendarRange, Fuel, ListChecks, Apple } from 'lucide-react'
 import ProgressButton from './ProgressButton'
+import SlideSwitch from './SlideSwitch'
 import { signIn } from '../lib/sync'
 import { LANGS, t } from '../lib/i18n'
 import { GoogleMark, loginErrorText } from './AccountBar'
@@ -33,22 +34,15 @@ export default function Landing({ lang, setLang, onGuest }) {
     <div className="flex min-h-dvh flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:pt-6">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
         <p className="text-title-3 font-bold tracking-tight">LockedIn</p>
-        <div role="radiogroup" aria-label={t('Sprache')} className="flex gap-1 rounded-xl bg-fill p-1">
-          {Object.entries(LANGS).map(([key, name]) => (
-            <button
-              key={key}
-              type="button"
-              role="radio"
-              aria-checked={lang === key}
-              aria-label={name}
-              lang={key}
-              onClick={() => setLang(key)}
-              className={`h-9 rounded-lg px-3 text-footnote font-semibold uppercase ${lang === key ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label'}`}
-            >
-              {key}
-            </button>
-          ))}
-        </div>
+        <SlideSwitch
+          label={t('Sprache')}
+          value={lang}
+          onChange={setLang}
+          options={[
+            { value: 'de', name: LANGS.de, short: 'DE' },
+            { value: 'en', name: LANGS.en, short: 'EN' },
+          ]}
+        />
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center py-12 sm:py-16">
