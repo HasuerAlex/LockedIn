@@ -3,6 +3,7 @@ import { CalendarRange, Fuel, ListChecks, Apple, Moon, Sun } from 'lucide-react'
 import { effectiveTheme } from '../lib/theme'
 import ProgressButton from './ProgressButton'
 import SlideSwitch from './SlideSwitch'
+import DecodeText from './DecodeText'
 import { signIn } from '../lib/sync'
 import { LANGS, t } from '../lib/i18n'
 import { GoogleMark, loginErrorText } from './AccountBar'
@@ -60,9 +61,11 @@ export default function Landing({ lang, setLang, theme, setTheme, onGuest }) {
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center py-12 sm:py-16">
         {/* Der Slogan bleibt in jeder Sprache englisch */}
         <h1 lang="en" className="text-[clamp(2.75rem,9vw,6rem)] leading-[1.02] font-bold tracking-tight text-balance">
-          Same Days.
+          <DecodeText text="Same Days." />
           <br />
-          <span className="text-label-2">Different Years.</span>
+          <span className="text-label-2">
+            <DecodeText text="Different Years." start={350} />
+          </span>
         </h1>
         <p className="mt-5 max-w-xl text-body text-label-2 sm:text-title-3">
           {t('Training, Habits und Ernährung für deine Wettkampfvorbereitung. Jeden Tag dasselbe tun, und nach einem Jahr ist der Unterschied sichtbar.')}
