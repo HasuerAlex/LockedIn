@@ -1,14 +1,12 @@
 import { useState } from 'react'
-import { LogOut, Moon, Settings, Sun } from 'lucide-react'
-import { effectiveTheme } from '../lib/theme'
+import { LogOut, Settings } from 'lucide-react'
 import { TABS } from './TabBar'
 import { GoogleMark } from './AccountBar'
-import { LANGS, t } from '../lib/i18n'
+import { t } from '../lib/i18n'
 import { signIn, signOutUser, syncAvailable } from '../lib/sync'
 
-/** Seitenleiste ab großen Bildschirmen: Marke, Bereiche, unten Einstellungen, Sprache, Konto */
-export default function Sidebar({ tab, setTab, user, lang, setLang, theme, setTheme, onOpenSettings }) {
-  const dark = effectiveTheme(theme) === 'dark'
+/** Seitenleiste ab großen Bildschirmen: Marke, Bereiche, unten Einstellungen und Konto */
+export default function Sidebar({ tab, setTab, user, onOpenSettings }) {
   const [busy, setBusy] = useState(false)
   const login = async () => {
     setBusy(true)
@@ -64,28 +62,7 @@ export default function Sidebar({ tab, setTab, user, lang, setLang, theme, setTh
 
         <div className="space-y-3 border-t border-separator px-1 pt-4">
           <div className="flex items-center justify-between gap-2">
-            <div role="radiogroup" aria-label={t('Sprache')} className="inline-flex rounded-full border border-separator bg-surface p-0.5">
-              {Object.keys(LANGS).map((code) => (
-                <button
-                  key={code}
-                  role="radio"
-                  aria-checked={lang === code}
-                  aria-label={LANGS[code]}
-                  onClick={() => setLang(code)}
-                  className={`h-8 rounded-full px-3 text-caption font-bold uppercase ${lang === code ? 'bg-label text-on-label' : 'text-label-2 hover:text-label'}`}
-                >
-                  {code}
-                </button>
-              ))}
-            </div>
-            <button
-              onClick={() => setTheme(dark ? 'light' : 'dark')}
-              aria-label={dark ? t('Hellen Modus einschalten') : t('Dunklen Modus einschalten')}
-              title={dark ? t('Hell') : t('Dunkel')}
-              className="ml-auto grid size-9 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label"
-            >
-              {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
-            </button>
+            <p className="min-w-0 truncate text-caption text-label-2">{user?.email ?? t('Nicht angemeldet')}</p>
             {syncAvailable &&
               (user ? (
                 <button onClick={() => signOutUser()} aria-label={t('Abmelden')} title={t('Abmelden')} className="grid size-9 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label">
@@ -97,7 +74,6 @@ export default function Sidebar({ tab, setTab, user, lang, setLang, theme, setTh
                 </button>
               ))}
           </div>
-          <p className="truncate text-caption text-label-2">{user?.email ?? t('Nicht angemeldet')}</p>
         </div>
       </div>
     </aside>

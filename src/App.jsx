@@ -306,7 +306,7 @@ export default function App() {
 
   return (
     <div className="min-h-dvh pb-28 lg:pb-12 lg:pl-60" lang={lang}>
-      <Sidebar tab={tab} setTab={setTab} user={user} lang={lang} setLang={chooseLang} theme={theme} setTheme={chooseTheme} onOpenSettings={() => setSettingsOpen(true)} />
+      <Sidebar tab={tab} setTab={setTab} user={user} onOpenSettings={() => setSettingsOpen(true)} />
       <main className="mx-auto max-w-5xl space-y-8 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 lg:px-10 lg:pt-8">
         <AccountBar
           brand={<Brand />}

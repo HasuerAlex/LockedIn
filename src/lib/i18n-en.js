@@ -3,6 +3,9 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "Modus": "Mode",
+  "Sprache und Darstellung": "Language and appearance",
+  "Wie dein Gerät": "Same as your device",
   "Hellen Modus einschalten": "Switch to light mode",
   "Dunklen Modus einschalten": "Switch to dark mode",
   "Hell": "Light",

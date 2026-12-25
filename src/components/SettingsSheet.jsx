@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ACTIVITY_LEVELS, SEXES, bmr, profileComplete } from '../lib/nutrition'
-import { Bell, CalendarCheck, Dumbbell, Languages, ListChecks, Share, SunMoon, Trash2, X } from 'lucide-react'
+import { Bell, CalendarCheck, Dumbbell, Languages, ListChecks, Moon, Share, Sun, SunMoon, Trash2, X } from 'lucide-react'
+import { effectiveTheme } from '../lib/theme'
 import { deleteAccount } from '../lib/sync'
 import { LANGS, locale, t } from '../lib/i18n'
 import {
@@ -50,8 +51,7 @@ export default function SettingsSheet({ user, profile, setProfile, lang, setLang
         </div>
 
         <div className="space-y-6 px-4 pt-2">
-          <Language lang={lang} setLang={setLang} />
-          <Appearance theme={theme} setTheme={setTheme} />
+          <Display lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} />
           <Profile profile={profile} setProfile={setProfile} loggedIn={Boolean(user)} />
           {user ? <Notifications uid={user.uid} /> : <p className="rounded-2xl bg-surface p-4 text-subhead text-label-2">{t('Melde dich an, um Erinnerungen zu nutzen.')}</p>}
           {user && <DeleteAccount />}
@@ -67,66 +67,93 @@ export default function SettingsSheet({ user, profile, setProfile, lang, setLang
 }
 
 /** Sprachauswahl: gilt sofort und wird mit dem Konto gespeichert */
-/** Darstellung: wie das Gerät, hell oder dunkel (gilt auf diesem Gerät) */
-function Appearance({ theme, setTheme }) {
-  const options = [
-    ['system', t('Automatisch')],
-    ['light', t('Hell')],
-    ['dark', t('Dunkel')],
-  ]
+/**
+ * Schiebeschalter mit zwei Seiten (z. B. DE | EN): der Knopf gleitet auf die gewählte Seite.
+ * Tippen irgendwo auf den Schalter wechselt; Pfeiltasten gehen auch.
+ */
+function SlideSwitch({ label, value, options, onChange }) {
+  const right = value === options[1].value
+  const toggle = () => onChange(right ? options[0].value : options[1].value)
   return (
-    <section aria-labelledby="theme-title" className="space-y-2">
-      <h3 id="theme-title" className="px-4 text-footnote font-semibold text-label-2">
-        {t('Darstellung')}
-      </h3>
-      <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-2.5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-fill text-label" aria-hidden>
-          <SunMoon className="size-5" />
-        </span>
-        <div role="radiogroup" aria-labelledby="theme-title" className="ml-auto flex gap-1 rounded-xl bg-fill p-1">
-          {options.map(([key, name]) => (
-            <button
-              key={key}
-              type="button"
-              role="radio"
-              aria-checked={theme === key}
-              onClick={() => setTheme(key)}
-              className={`h-9 rounded-lg px-3 text-footnote font-semibold ${theme === key ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label'}`}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-      </div>
-    </section>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={right}
+      aria-label={`${label}: ${(right ? options[1] : options[0]).name}`}
+      onClick={toggle}
+      onKeyDown={(e) => {
+        if ((e.key === 'ArrowRight' && !right) || (e.key === 'ArrowLeft' && right)) {
+          e.preventDefault()
+          toggle()
+        }
+      }}
+      className="relative ml-auto grid h-10 w-32 shrink-0 grid-cols-2 items-center rounded-full bg-fill p-1 outline-none focus-visible:ring-2 focus-visible:ring-label"
+    >
+      <span
+        className={`absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-surface shadow transition-transform duration-200 ${right ? 'translate-x-full' : ''}`}
+        aria-hidden
+      />
+      {options.map((o) => {
+        const Icon = o.icon
+        const active = o.value === value
+        return (
+          <span key={o.value} className={`relative z-10 flex items-center justify-center gap-1 text-footnote font-semibold ${active ? 'text-label' : 'text-label-2'}`} aria-hidden>
+            {Icon && <Icon className="size-4" />}
+            {o.short ?? o.name}
+          </span>
+        )
+      })}
+    </button>
   )
 }
 
-function Language({ lang, setLang }) {
+/** Eine Zeile in den Einstellungen mit Symbol, Text und Schiebeschalter */
+function SwitchRow({ icon: Icon, title, hint, children }) {
   return (
-    <section aria-labelledby="lang-title" className="space-y-2">
-      <h3 id="lang-title" className="px-4 text-footnote font-semibold text-label-2">
-        {t('Sprache')}
+    <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-2.5">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-fill text-label" aria-hidden>
+        <Icon className="size-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-body">{title}</span>
+        {hint && <span className="block text-footnote text-label-2">{hint}</span>}
+      </span>
+      {children}
+    </div>
+  )
+}
+
+/** Sprache und Darstellung als Schiebeschalter */
+function Display({ lang, setLang, theme, setTheme }) {
+  const current = effectiveTheme(theme)
+  return (
+    <section aria-labelledby="display-title" className="space-y-2">
+      <h3 id="display-title" className="px-4 text-footnote font-semibold text-label-2">
+        {t('Sprache und Darstellung')}
       </h3>
-      <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-2.5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-fill text-label" aria-hidden>
-          <Languages className="size-5" />
-        </span>
-        <div role="radiogroup" aria-labelledby="lang-title" className="ml-auto flex gap-1 rounded-xl bg-fill p-1">
-          {Object.entries(LANGS).map(([key, name]) => (
-            <button
-              key={key}
-              type="button"
-              role="radio"
-              aria-checked={lang === key}
-              lang={key}
-              onClick={() => setLang(key)}
-              className={`h-9 rounded-lg px-3 text-footnote font-semibold ${lang === key ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label'}`}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
+      <div className="space-y-2">
+        <SwitchRow icon={Languages} title={t('Sprache')}>
+          <SlideSwitch
+            label={t('Sprache')}
+            value={lang}
+            onChange={setLang}
+            options={[
+              { value: 'de', name: LANGS.de, short: 'DE' },
+              { value: 'en', name: LANGS.en, short: 'EN' },
+            ]}
+          />
+        </SwitchRow>
+        <SwitchRow icon={SunMoon} title={t('Modus')} hint={theme === 'system' ? t('Wie dein Gerät') : null}>
+          <SlideSwitch
+            label={t('Modus')}
+            value={current}
+            onChange={setTheme}
+            options={[
+              { value: 'light', name: t('Hell'), icon: Sun },
+              { value: 'dark', name: t('Dunkel'), icon: Moon },
+            ]}
+          />
+        </SwitchRow>
       </div>
     </section>
   )
