@@ -1,11 +1,29 @@
+import { useEffect, useRef, useState } from 'react'
+
+const KNOB_MS = 200 // so lange gleitet der Knopf
+
 /**
  * Schiebeschalter mit zwei Seiten (z. B. DE | EN): der Knopf gleitet auf die gewählte Seite.
  * Tippen irgendwo auf den Schalter wechselt; Pfeiltasten gehen auch.
  */
 export default function SlideSwitch({ label, value, options, onChange }) {
-  const right = value === options[1].value
-  // zweites Argument: der Schalter selbst (z. B. als Ausgangspunkt für die Kreis-Animation beim Moduswechsel)
-  const toggle = (e) => onChange(right ? options[0].value : options[1].value, e.currentTarget)
+  // Erst gleitet der Knopf auf die neue Seite, danach wird umgeschaltet (und die Seiten-Animation startet)
+  const [pending, setPending] = useState(null)
+  const timer = useRef(null)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const shown = pending ?? value
+  const right = shown === options[1].value
+  const toggle = (e) => {
+    const next = right ? options[0].value : options[1].value
+    const el = e.currentTarget // zweites Argument: der Schalter (Ausgangspunkt für die Kreis-Animation)
+    clearTimeout(timer.current)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return onChange(next, el)
+    setPending(next)
+    timer.current = setTimeout(() => {
+      onChange(next, el)
+      setPending(null)
+    }, KNOB_MS + 30)
+  }
   return (
     <button
       type="button"
@@ -30,7 +48,7 @@ export default function SlideSwitch({ label, value, options, onChange }) {
       />
       {options.map((o) => {
         const Icon = o.icon
-        const active = o.value === value
+        const active = o.value === shown
         return (
           <span key={o.value} className={`relative z-10 flex items-center justify-center gap-1 text-footnote font-semibold ${active ? 'text-label' : 'text-label-2'}`} aria-hidden>
             {Icon && <Icon className="size-4" />}

@@ -368,15 +368,15 @@ body {
 }
 
 /* Sprachwechsel: alter Text verschwimmt und blendet aus, neuer kommt leicht von unten scharf herein */
-@keyframes lang-out {
-  to { opacity: 0; filter: blur(6px); translate: 0 -6px; }
-}
+/* Sanfte Überblendung: der alte Text bleibt stehen, der neue blendet in 0,6 s darüber ein,
+   mit einem Hauch Unschärfe am Anfang. Nichts verschiebt sich, kein Aufhellen dazwischen. */
 @keyframes lang-in {
-  from { opacity: 0; filter: blur(6px); translate: 0 6px; }
+  from { opacity: 0; filter: blur(2px); }
+  to { opacity: 1; filter: blur(0); }
 }
 html[data-vt='lang']::view-transition-old(root) {
-  animation: lang-out 220ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: none;
 }
 html[data-vt='lang']::view-transition-new(root) {
-  animation: lang-in 380ms cubic-bezier(0, 0, 0.2, 1) 120ms both;
+  animation: lang-in 600ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
