@@ -279,7 +279,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
                 <div className="grid grid-cols-[3rem_1fr] items-center gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[3.5rem_1fr_auto] sm:px-5">
                   <div className="row-span-2 self-start sm:row-span-1 sm:self-center" aria-hidden>
                     <p className="text-caption font-semibold tracking-[0.1em] text-label-2 uppercase">{WEEKDAYS[dayIdx]}</p>
-                    <p className={`text-title-2 leading-none font-bold tabular-nums ${isToday ? 'text-label' : 'text-label-2'}`}>{date.getDate()}</p>
+                    <p className={`text-title-2 leading-none font-normal tabular-nums ${isToday ? 'text-label' : 'text-label-2'}`}>{date.getDate()}</p>
                   </div>
 
                   <ul className="flex min-w-0 flex-wrap items-center gap-2">
