@@ -517,7 +517,7 @@ function SessionChip({ s, onToggle, onEdit }) {
       >
         <Icon className={`size-4 shrink-0 ${sport.text}`} aria-hidden />
         <span className={`truncate text-subhead font-semibold ${s.done ? 'text-label-2' : ''}`}>{s.title}</span>
-        <span className="shrink-0 font-mono text-caption text-label-2 tabular-nums">{fmtClock(s.duration)} h</span>
+        <span className="shrink-0 text-footnote text-label-2 tabular-nums">{fmtClock(s.duration)} h</span>
         {s.intensity === 'high' && <Zap className="size-3.5 shrink-0 text-label" aria-hidden />}
         {s.recurring && <Repeat className="size-3 shrink-0 text-label-2" aria-hidden />}
       </button>
