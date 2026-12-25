@@ -333,7 +333,6 @@ export default function App() {
                 dayNotes={dayNotes}
               />
             )}
-            {weekNav}
             {summary && !summary.isEmpty && (
               <WeekSummary
                 summary={summary}
@@ -356,6 +355,10 @@ export default function App() {
               onDeleted={onDeleted}
               ftp={trainingPlan?.settings?.ftp}
               onFtp={(ftp) => setTrainingPlan({ ...(trainingPlan ?? {}), settings: { runDistance: '5k', ...trainingPlan?.settings, ftp: String(ftp) } })}
+              isCurrentWeek={isCurrentWeek}
+              onPrevWeek={() => setWeekStart(addDays(weekStart, -7))}
+              onNextWeek={() => setWeekStart(addDays(weekStart, 7))}
+              onToday={() => setWeekStart(currentMonday)}
             />
           </>
         )}

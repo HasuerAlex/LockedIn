@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, Check, Trash2, Copy, Repeat, ChevronDown, Star, NotebookPen, Zap, Route, Thermometer } from 'lucide-react'
+import { Plus, Check, Trash2, Copy, Repeat, ChevronLeft, ChevronRight, Star, MessageSquare, Zap, Thermometer } from 'lucide-react'
 import { SPORTS, WEEKDAYS, WEEKDAYS_LONG, addDays, fmtDate, fmtDuration, fmtHours, toKey, uid } from '../lib/utils'
 
 import { weekSessions } from '../lib/week'
 import { applySick, undoSick } from '../lib/trainingPlan'
 import { num, t, translatedList } from '../lib/i18n'
 
-export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurring, setRecurring, recurringState, setRecurringState, dayNotes, setDayNotes, onDeleted, ftp, onFtp }) {
+export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurring, setRecurring, recurringState, setRecurringState, dayNotes, setDayNotes, onDeleted, ftp, onFtp, isCurrentWeek, onPrevWeek, onNextWeek, onToday }) {
   const weekKey = toKey(weekStart)
   const ownSessions = plans[weekKey] ?? []
   const weekState = recurringState[weekKey] ?? {}
@@ -161,39 +161,29 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
 
   const todayIdx = Math.round((today - weekStart) / 864e5)
 
+  const doneCount = sessions.filter((s) => s.done).length
+  const weekEnd = addDays(weekStart, 6)
+  const rangeLabel = `${fmtDate(weekStart, { day: 'numeric', month: 'short' })} – ${fmtDate(weekEnd, { day: 'numeric', month: 'short', year: 'numeric' })}`
+
   return (
     <section aria-labelledby="plan-title" className="space-y-4">
-      <div className="flex items-end justify-between gap-3 px-1">
-        <h2 id="plan-title" className="text-title-2 font-bold">
-          {t('Training')}
-        </h2>
-        <button
-          onClick={() => setSheetDay(todayIdx >= 0 && todayIdx <= 6 ? todayIdx : 0)}
-          className="inline-flex h-11 items-center gap-1.5 rounded-full bg-label px-4 text-subhead font-semibold text-on-label hover:opacity-85 active:opacity-70"
-        >
-          <Plus className="size-5" /> {t('Einheit')}
-        </button>
-      </div>
-
       {/* Zusammenfassung */}
-      {sessions.length > 0 && (
-      <div className="rounded-3xl bg-surface p-5">
-        <p className="text-subhead text-label-2">{t('Trainingsstunden diese Woche')}</p>
-        <p className="mt-0.5 text-title-2 font-bold tabular-nums">
-          {fmtHours(doneMin)} <span className="font-semibold text-label-2">{t('von {n} h', { n: fmtHours(plannedMin) })}</span>
-        </p>
-        <div
-          role="progressbar"
-          aria-label={t('Erledigte Trainingsstunden')}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(pct)}
-          className="mt-3 h-2 overflow-hidden rounded-full bg-fill"
-        >
-          <div className="h-full rounded-full bg-label transition-[width] duration-500" style={{ width: `${pct}%` }} />
-        </div>
-
-        {bySport.length > 0 && (
+      {sessions.length > 0 && bySport.length > 0 && (
+        <div className="rounded-3xl bg-surface p-5">
+          <p className="text-subhead text-label-2">{t('Trainingsstunden diese Woche')}</p>
+          <p className="mt-0.5 text-title-2 font-bold tabular-nums">
+            {fmtHours(doneMin)} <span className="font-semibold text-label-2">{t('von {n} h', { n: fmtHours(plannedMin) })}</span>
+          </p>
+          <div
+            role="progressbar"
+            aria-label={t('Erledigte Trainingsstunden')}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(pct)}
+            className="mt-3 h-2 overflow-hidden rounded-full bg-fill"
+          >
+            <div className="h-full rounded-full bg-label transition-[width] duration-500" style={{ width: `${pct}%` }} />
+          </div>
           <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
             {bySport.map(({ key, planned, done }) => {
               const sport = SPORTS[key]
@@ -214,125 +204,158 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
               )
             })}
           </ul>
-        )}
-      </div>
-      )}
-
-      {sessions.length === 0 && (
-        <div className="rounded-3xl bg-surface p-5 text-subhead text-label-2">
-          <p>{t('Für diese Woche ist noch nichts geplant. Füg mit „+“ deine erste Einheit hinzu.')}</p>
-          {prevSessions.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {(
-              <button
-                onClick={copyPrevWeek}
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-fill px-4 font-semibold text-label hover:opacity-80"
-              >
-                <Copy className="size-4" /> {t('Plan der Vorwoche übernehmen')}
-              </button>
-            )}
-          </div>
-          )}
         </div>
       )}
 
-      {/* Tage */}
-      <ol className="overflow-hidden rounded-3xl bg-surface">
-        {WEEKDAYS_LONG.map((name, dayIdx) => {
-          const date = addDays(weekStart, dayIdx)
-          const isToday = dayIdx === todayIdx
-          const daySessions = sessions.filter((s) => s.day === dayIdx)
-          const dayMin = daySessions.reduce((a, s) => a + s.duration, 0)
-          const dateKey = toKey(date)
-          const entry = dayNotes[dateKey] ?? {}
-          // Ruhetage (nichts geplant) haben keine Bewertung und keine Notizen
-          const canNote = daySessions.length > 0 || entry.sick
-          const open = canNote && expanded.has(dateKey)
-          return (
-            <li key={name} className="border-separator [&:not(:first-child)]:border-t">
-              <div className="flex items-center gap-1 py-1 pr-2 pl-2">
-                <h3 className="min-w-0 flex-1">
-                  <button
-                    onClick={() => canNote && toggleExpanded(dateKey)}
-                    aria-expanded={canNote ? open : undefined}
-                    aria-controls={canNote ? `day-${dateKey}` : undefined}
-                    disabled={!canNote}
-                    className="flex min-h-11 w-full items-center gap-2 rounded-xl px-1 text-left enabled:hover:bg-fill/60"
-                  >
-                    <ChevronDown
-                      className={`size-5 shrink-0 text-label-2 transition-transform ${open ? '' : '-rotate-90'} ${canNote ? '' : 'invisible'}`}
-                      aria-hidden
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="text-headline font-semibold">{name}</span>
-                      {isToday && (
-                        <span className="ml-2 rounded-full bg-label px-2 py-0.5 align-[2px] text-caption font-semibold text-on-label">
-                          {t('Heute')}
-                        </span>
-                      )}
-                      <span className="ml-2 text-footnote font-normal text-label-2">
-                        {fmtDate(date)}
-                        {dayMin > 0 && ` · ${fmtDuration(dayMin)}`}
-                      </span>
-                    </span>
-                    {entry.rating > 0 && (
-                      <span className="inline-flex shrink-0 items-center gap-0.5 text-footnote font-semibold text-label" aria-label={t('Bewertung {n} von 5', { n: entry.rating })}>
-                        <Star className="size-4 fill-rating text-rating" aria-hidden />
-                        {entry.rating}
-                      </span>
+      {sessions.length === 0 && prevSessions.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-surface p-5 text-subhead text-label-2">
+          <p>{t('Für diese Woche ist noch nichts geplant.')}</p>
+          <button onClick={copyPrevWeek} className="inline-flex h-11 items-center gap-2 rounded-full bg-fill px-4 font-semibold text-label hover:opacity-80">
+            <Copy className="size-4" /> {t('Plan der Vorwoche übernehmen')}
+          </button>
+        </div>
+      )}
+
+      {/* Kalender: Kopf mit Woche und Navigation, darunter eine Zeile pro Tag */}
+      <div className="overflow-hidden rounded-3xl bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-separator px-5 py-4">
+          <div aria-live="polite">
+            <p className="text-caption font-semibold tracking-[0.12em] text-label-2 uppercase">{isCurrentWeek ? t('Diese Woche') : t('Woche')}</p>
+            <h2 id="plan-title" className="text-title-3 font-bold tracking-tight uppercase">
+              {rangeLabel}
+            </h2>
+          </div>
+          <div className="flex items-center gap-3">
+            {sessions.length > 0 && (
+              <p className="flex gap-3 text-footnote text-label-2 tabular-nums">
+                <span>
+                  <span className="font-semibold text-label">{fmtHours(plannedMin)}</span> {t('Std')}
+                </span>
+                <span>
+                  <span className="font-semibold text-label">
+                    {doneCount}/{sessions.length}
+                  </span>{' '}
+                  {t('erledigt')}
+                </span>
+              </p>
+            )}
+            <nav aria-label={t('Woche wählen')} className="flex items-center gap-0.5">
+              <button onClick={onPrevWeek} aria-label={t('Vorherige Woche')} className="grid size-10 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label">
+                <ChevronLeft className="size-5" />
+              </button>
+              <button
+                onClick={onToday}
+                disabled={isCurrentWeek}
+                className="h-9 rounded-full border border-separator px-3.5 text-footnote font-semibold enabled:hover:bg-fill disabled:opacity-40"
+              >
+                {t('Heute')}
+              </button>
+              <button onClick={onNextWeek} aria-label={t('Nächste Woche')} className="grid size-10 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label">
+                <ChevronRight className="size-5" />
+              </button>
+            </nav>
+          </div>
+        </div>
+
+        <ol>
+          {WEEKDAYS_LONG.map((name, dayIdx) => {
+            const date = addDays(weekStart, dayIdx)
+            const isToday = dayIdx === todayIdx
+            const daySessions = sessions.filter((s) => s.day === dayIdx)
+            const dateKey = toKey(date)
+            const entry = dayNotes[dateKey] ?? {}
+            // Ruhetage (nichts geplant) haben keine Bewertung und keine Notizen
+            const trainingDay = daySessions.length > 0
+            const open = trainingDay && expanded.has(dateKey)
+            const withDetails = daySessions.filter((s) => s.details)
+            const ftpTest = daySessions.find((s) => s.test === 'ftp' && s.done && !s.recurring)
+            return (
+              <li
+                key={name}
+                aria-label={`${name}, ${fmtDate(date)}${isToday ? `, ${t('Heute')}` : ''}`}
+                aria-current={isToday ? 'date' : undefined}
+                className={`border-separator [&:not(:first-child)]:border-t ${isToday ? 'bg-fill/70' : ''}`}
+              >
+                <div className="grid grid-cols-[3rem_1fr] items-center gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[3.5rem_1fr_auto] sm:px-5">
+                  <div className="row-span-2 self-start sm:row-span-1 sm:self-center" aria-hidden>
+                    <p className="text-caption font-semibold tracking-[0.1em] text-label-2 uppercase">{WEEKDAYS[dayIdx]}</p>
+                    <p className={`text-title-2 leading-none font-bold tabular-nums ${isToday ? 'text-label' : 'text-label-2'}`}>{date.getDate()}</p>
+                  </div>
+
+                  <ul className="flex min-w-0 flex-wrap items-center gap-2">
+                    {daySessions.map((s) => (
+                      <SessionChip key={s.id} s={s} onToggle={() => toggle(s)} onEdit={() => setEditing(s)} />
+                    ))}
+                    <li>
+                      <button
+                        onClick={() => setSheetDay(dayIdx)}
+                        aria-label={t('Einheit am {day} hinzufügen', { day: name })}
+                        className={`inline-flex h-9 items-center justify-center gap-1 rounded-full border border-dashed border-separator text-footnote font-semibold text-label-2 hover:border-label-2 hover:text-label ${trainingDay ? 'w-9 sm:w-auto sm:px-3' : 'px-3'}`}
+                      >
+                        <Plus className="size-4" aria-hidden />
+                        <span className={trainingDay ? 'hidden sm:inline' : ''}>{t('Einheit')}</span>
+                      </button>
+                    </li>
+                  </ul>
+
+                  <div className="col-start-2 flex items-center gap-0.5 sm:col-start-3 sm:row-start-1">
+                    {trainingDay && <InlineRating rating={entry.rating ?? 0} day={name} onRate={(rating) => updateDay(dateKey, { rating })} />}
+                    {trainingDay && (
+                      <button
+                        onClick={() => toggleExpanded(dateKey)}
+                        aria-expanded={open}
+                        aria-controls={`day-${dateKey}`}
+                        aria-label={entry.note ? t('Notiz am {day} (vorhanden)', { day: name }) : t('Notiz am {day}', { day: name })}
+                        className={`relative grid size-9 place-items-center rounded-full hover:bg-fill ${open || entry.note ? 'text-label' : 'text-label-2'}`}
+                      >
+                        <MessageSquare className={`size-[18px] ${entry.note ? 'fill-current/15' : ''}`} aria-hidden />
+                        {entry.note && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-label" aria-hidden />}
+                      </button>
                     )}
+                    <button
+                      role="switch"
+                      aria-checked={Boolean(entry.sick)}
+                      onClick={() => setSick(dateKey, !entry.sick)}
+                      aria-label={t('Krank am {day}', { day: name })}
+                      title={t('Krank gewesen')}
+                      className={`grid size-9 place-items-center rounded-full hover:bg-fill ${entry.sick ? 'bg-fill text-label' : 'text-label-2'}`}
+                    >
+                      <Thermometer className="size-[18px]" aria-hidden />
+                    </button>
+                  </div>
+                </div>
+
+                {(withDetails.length > 0 || ftpTest || entry.sick) && (
+                  <div className="space-y-2 pr-4 pb-3 pl-[4.75rem] sm:pr-5 sm:pl-[5.75rem]">
                     {entry.sick && (
-                      <span className="inline-flex shrink-0 items-center gap-0.5 text-footnote font-semibold text-label">
-                        <Thermometer className="size-4" aria-hidden />
-                        {t('krank')}
-                      </span>
+                      <p className="flex items-center gap-1.5 text-footnote font-semibold">
+                        <Thermometer className="size-4" aria-hidden /> {t('Krank')}
+                      </p>
                     )}
-                    {canNote && entry.note && <NotebookPen className="size-4 shrink-0 text-label-2" aria-label={t('Notiz vorhanden')} />}
-                  </button>
-                </h3>
-                <button
-                  onClick={() => setSheetDay(dayIdx)}
-                  aria-label={t('Einheit am {day} hinzufügen', { day: name })}
-                  className="grid size-11 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label"
-                >
-                  <Plus className="size-5" />
-                </button>
-              </div>
+                    {withDetails.map((s) => (
+                      <p key={s.id} className={`text-footnote text-label-2 ${s.done ? 'line-through' : ''}`}>
+                        <span className="font-semibold text-label">{s.title}:</span> {s.details}
+                      </p>
+                    ))}
+                    {ftpTest && (
+                      <FtpResult
+                        s={ftpTest}
+                        ftp={ftp}
+                        onSave={(watts) => {
+                          updateWeek((list) => list.map((x) => (x.id === ftpTest.id ? { ...x, watts } : x)))
+                          onFtp(Math.round(watts * 0.95))
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
 
-              {daySessions.length === 0 ? (
-                <p className="pb-4 pl-5 text-subhead text-label-2">{t('Nichts geplant')}</p>
-              ) : (
-                <ul className="pb-2">
-                  {daySessions.map((s) => (
-                    <SessionRow key={s.id} s={s} onToggle={() => toggle(s)} onEdit={() => setEditing(s)} onDelete={() => remove(s)}>
-                      {s.test === 'ftp' && s.done && !s.recurring && (
-                        <FtpResult
-                          s={s}
-                          ftp={ftp}
-                          onSave={(watts) => {
-                            updateWeek((list) => list.map((x) => (x.id === s.id ? { ...x, watts } : x)))
-                            onFtp(Math.round(watts * 0.95))
-                          }}
-                        />
-                      )}
-                    </SessionRow>
-                  ))}
-                </ul>
-              )}
-
-              {open && (
-                <DayDetails
-                  id={`day-${dateKey}`}
-                  entry={entry}
-                  onSick={(sick) => setSick(dateKey, sick)}
-                  onRate={(rating) => updateDay(dateKey, { rating })}
-                  onNote={(note) => updateDay(dateKey, { note })}
-                />
-              )}
-            </li>
-          )
-        })}
-      </ol>
+                {open && <DayNote id={`day-${dateKey}`} entry={entry} onNote={(note) => updateDay(dateKey, { note })} />}
+              </li>
+            )
+          })}
+        </ol>
+      </div>
 
       {sheetDay !== null && (
         <AddSessionSheet
@@ -350,6 +373,10 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
           initial={editing}
           defaultDay={editing.day}
           onClose={() => setEditing(null)}
+          onDelete={() => {
+            remove(editing)
+            setEditing(null)
+          }}
           onAdd={(data) => {
             if (editing.recurring) {
               const { repeat, ...changes } = data // eslint-disable-line no-unused-vars
@@ -387,8 +414,28 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
 
 const RATING_WORDS = translatedList(['', 'Schlecht', 'Mäßig', 'Okay', 'Gut', 'Top'])
 
-/** Aufgeklappter Bereich eines Tages: Sterne-Bewertung (nur an Trainingstagen) und Notiz */
-function DayDetails({ id, entry, onRate, onNote, onSick }) {
+/** Sterne direkt in der Tageszeile (an Trainingstagen) */
+function InlineRating({ rating, day, onRate }) {
+  return (
+    <div role="radiogroup" aria-label={t('Bewertung {day}', { day })} className="flex">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          role="radio"
+          aria-checked={rating === n}
+          aria-label={`${n === 1 ? t('1 Stern') : t('{n} Sterne', { n })}, ${RATING_WORDS[n]}`}
+          onClick={() => onRate(rating === n ? 0 : n)}
+          className="grid size-8 place-items-center rounded-full hover:bg-fill"
+        >
+          <Star className={`size-[18px] transition-colors ${n <= rating ? 'fill-rating text-rating' : 'text-label-2'}`} strokeWidth={1.75} />
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Aufgeklappte Notiz eines Trainingstages */
+function DayNote({ id, entry, onNote }) {
   const [text, setText] = useState(entry.note ?? '')
   const focused = useRef(false)
   const timer = useRef(null)
@@ -405,51 +452,14 @@ function DayDetails({ id, entry, onRate, onNote, onSick }) {
   }
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  const rating = entry.rating ?? 0
   return (
-    <div id={id} className="space-y-4 px-5 pt-1 pb-5">
-      <div>
-        <p className="text-subhead text-label-2" id={`${id}-rating`}>
-          {t('Wie war das Training?')}
-        </p>
-        <div className="mt-1 flex items-center gap-1">
-          <div role="radiogroup" aria-labelledby={`${id}-rating`} className="-ml-2.5 flex">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                role="radio"
-                aria-checked={rating === n}
-                aria-label={`${n === 1 ? t('1 Stern') : t('{n} Sterne', { n })}, ${RATING_WORDS[n]}`}
-                onClick={() => onRate(rating === n ? 0 : n)}
-                className="grid size-11 place-items-center rounded-full hover:bg-fill"
-              >
-                <Star className={`size-7 transition-colors ${n <= rating ? 'fill-rating text-rating' : 'text-label-2'}`} strokeWidth={1.75} />
-              </button>
-            ))}
-          </div>
-          <span className="text-subhead font-semibold" aria-live="polite">
-            {RATING_WORDS[rating]}
-          </span>
-        </div>
-      </div>
-
-      <label className="flex items-center justify-between gap-3">
-        <span>
-          <span className="flex items-center gap-1.5 text-body">
-            <Thermometer className="size-4 text-label-2" aria-hidden /> {t('Krank gewesen')}
-          </span>
-          <span className="block text-footnote text-label-2">
-            {t('Wird beim Tag vermerkt, damit du später siehst, warum es weniger war.')}
-          </span>
-        </span>
-        <input type="checkbox" checked={Boolean(entry.sick)} onChange={(e) => onSick(e.target.checked)} className="size-5 shrink-0 accent-[var(--color-label)]" />
-      </label>
-
-      <label className="block text-subhead text-label-2">
+    <div id={id} className="pr-4 pb-4 pl-[4.75rem] sm:pr-5 sm:pl-[5.75rem]">
+      <label className="block text-footnote text-label-2">
         {t('Notizen')}
         <textarea
           value={text}
           rows={3}
+          autoFocus={!entry.note}
           onFocus={() => (focused.current = true)}
           onChange={(e) => {
             const v = e.target.value
@@ -469,90 +479,42 @@ function DayDetails({ id, entry, onRate, onNote, onSick }) {
   )
 }
 
-function SessionRow({ s, onToggle, onEdit, onDelete, children }) {
+/** Einheit als Chip: Kreis zum Abhaken, Rest öffnet das Bearbeiten (dort auch Löschen) */
+function SessionChip({ s, onToggle, onEdit }) {
   const sport = SPORTS[s.sport] ?? SPORTS.run
   const Icon = sport.icon
+  const meta = [sport.label, s.start, fmtDuration(s.duration), s.intensity === 'high' ? t('intensiv') : null, s.distance ? `${num(s.distance)} km` : null, s.recurring ? t('Wöchentlich') : null]
+    .filter(Boolean)
+    .join(', ')
   return (
-    <li>
-    <div className="flex items-center gap-1 pr-2 pl-2">
+    <li className={`flex h-9 max-w-full items-center rounded-full pr-1 ${s.done ? `${sport.tint}` : 'bg-bg'}`}>
       <button
         role="checkbox"
         aria-checked={s.done}
         aria-label={t('{name} erledigt', { name: s.title })}
         onClick={onToggle}
-        className="group grid size-11 shrink-0 place-items-center rounded-full"
+        className="group grid size-9 shrink-0 place-items-center rounded-full"
       >
         <span
           className={`grid size-6 place-items-center rounded-full border-2 transition-colors ${
             s.done ? `${sport.bg} ${sport.border} text-on-tint` : 'border-label-2 group-hover:border-label'
           }`}
         >
-          {s.done && <Check className="size-4" strokeWidth={3} />}
+          {s.done && <Check className="size-3.5" strokeWidth={3} />}
         </span>
       </button>
-
       <button
         type="button"
         onClick={onEdit}
-        aria-label={t('{name} bearbeiten', { name: s.title })}
-        className="min-w-0 flex-1 rounded-xl px-1 py-1.5 text-left transition-colors hover:bg-fill/60 active:bg-fill"
+        aria-label={`${t('{name} bearbeiten', { name: s.title })} (${meta})`}
+        className="flex h-9 min-w-0 items-center gap-1.5 rounded-full pr-2.5 pl-0.5 text-left hover:opacity-75"
       >
-        <span className={`block text-body ${s.done ? 'text-label-2 line-through' : ''}`}>{s.title}</span>
-        <span className="flex flex-wrap items-center gap-x-1.5 text-footnote text-label-2">
-          <span className={`inline-flex items-center gap-1 font-semibold ${sport.text}`}>
-            <Icon className="size-3.5" aria-hidden />
-            {sport.label}
-          </span>
-          <span aria-hidden>·</span>
-          {s.start && <span className="tabular-nums">{s.start}</span>}
-          {s.start && <span aria-hidden>·</span>}
-          <span>{fmtDuration(s.duration)}</span>
-          {s.intensity === 'high' && (
-            <>
-              <span aria-hidden>·</span>
-              <span className="inline-flex items-center gap-0.5 font-semibold text-label">
-                <Zap className="size-3.5" aria-hidden />
-                {t('intensiv')}
-              </span>
-            </>
-          )}
-          {s.distance ? (
-            <>
-              <span aria-hidden>·</span>
-              <span>{num(s.distance)} km</span>
-            </>
-          ) : null}
-          {s.recurring && (
-            <>
-              <span aria-hidden>·</span>
-              <span className="inline-flex items-center gap-1">
-                <Repeat className="size-3.5" aria-hidden />
-                {t('Wöchentlich')}
-              </span>
-            </>
-          )}
-          {s.plan && (
-            <>
-              <span aria-hidden>·</span>
-              <span className="inline-flex items-center gap-1">
-                <Route className="size-3.5" aria-hidden />
-                {t('Plan')}
-              </span>
-            </>
-          )}
-        </span>
-        {s.details && <span className={`mt-0.5 block text-footnote text-label-2 ${s.done ? 'line-through' : ''}`}>{s.details}</span>}
+        <Icon className={`size-4 shrink-0 ${sport.text}`} aria-hidden />
+        <span className={`truncate text-subhead font-semibold ${s.done ? 'text-label-2' : ''}`}>{s.title}</span>
+        <span className="shrink-0 font-mono text-caption text-label-2 tabular-nums">{s.duration}′</span>
+        {s.intensity === 'high' && <Zap className="size-3.5 shrink-0 text-label" aria-hidden />}
+        {s.recurring && <Repeat className="size-3 shrink-0 text-label-2" aria-hidden />}
       </button>
-
-      <button
-        onClick={onDelete}
-        aria-label={t('{name} löschen', { name: s.title })}
-        className="grid size-11 shrink-0 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label"
-      >
-        <Trash2 className="size-[18px]" />
-      </button>
-    </div>
-    {children}
     </li>
   )
 }
@@ -569,7 +531,7 @@ function FtpResult({ s, ftp, onSave }) {
         e.preventDefault()
         if (valid) onSave(value)
       }}
-      className="mb-2 ml-14 mr-3 flex flex-wrap items-center gap-2 rounded-2xl bg-bg p-3"
+      className="flex flex-wrap items-center gap-2 rounded-2xl bg-bg p-3"
     >
       <label className="flex items-center gap-2 text-subhead">
         <span className="text-label-2">{t('Ø Watt der 20 min')}</span>
@@ -598,7 +560,7 @@ function FtpResult({ s, ftp, onSave }) {
   )
 }
 
-function AddSessionSheet({ initial, defaultDay, onClose, onAdd }) {
+function AddSessionSheet({ initial, defaultDay, onClose, onAdd, onDelete }) {
   const editMode = Boolean(initial)
   const [form, setForm] = useState(() =>
     initial
@@ -831,6 +793,16 @@ function AddSessionSheet({ initial, defaultDay, onClose, onAdd }) {
               />
             </button>
           </label>
+          )}
+
+          {editMode && onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-bg text-body font-semibold text-danger hover:bg-fill"
+            >
+              <Trash2 className="size-[18px]" aria-hidden /> {t('Einheit löschen')}
+            </button>
           )}
         </div>
       </form>

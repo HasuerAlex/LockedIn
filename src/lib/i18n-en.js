@@ -3,6 +3,14 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "Std": "h",
+  "Für diese Woche ist noch nichts geplant.": "Nothing planned for this week yet.",
+  "Notiz am {day} (vorhanden)": "Note on {day} (saved)",
+  "Notiz am {day}": "Note on {day}",
+  "Krank am {day}": "Sick on {day}",
+  "Krank": "Sick",
+  "Bewertung {day}": "Rating {day}",
+  "Einheit löschen": "Delete session",
   "LÖSCHEN": "DELETE",
   "Abgebrochen. Zum Löschen musst du dich kurz bei Google bestätigen.": "Cancelled. To delete, you need to confirm with Google briefly.",
   "Das Google-Fenster wurde blockiert. Erlaube Pop-ups für diese Seite und versuch es nochmal.": "The Google window was blocked. Allow pop-ups for this site and try again.",
