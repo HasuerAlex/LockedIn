@@ -315,7 +315,7 @@ export default function App() {
 
   if (!authReady) return <div className="min-h-dvh" aria-busy="true" />
   // Nicht angemeldet: Startseite mit Slogan, außer man will die App erst so ansehen
-  if (syncAvailable && !user && !guest) return <Landing lang={lang} setLang={chooseLang} onGuest={startGuest} />
+  if (syncAvailable && !user && !guest) return <Landing lang={lang} setLang={chooseLang} theme={theme} setTheme={chooseTheme} onGuest={startGuest} />
 
   return (
     <div className="min-h-dvh pb-28 lg:pb-12 lg:pl-60" lang={lang}>

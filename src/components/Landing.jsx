@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { CalendarRange, Fuel, ListChecks, Apple } from 'lucide-react'
+import { CalendarRange, Fuel, ListChecks, Apple, Moon, Sun } from 'lucide-react'
+import { effectiveTheme } from '../lib/theme'
 import ProgressButton from './ProgressButton'
 import SlideSwitch from './SlideSwitch'
 import { signIn } from '../lib/sync'
@@ -7,7 +8,7 @@ import { LANGS, t } from '../lib/i18n'
 import { GoogleMark, loginErrorText } from './AccountBar'
 
 /** Startseite für alle, die nicht angemeldet sind: Slogan, kurze Erklärung, Anmeldung */
-export default function Landing({ lang, setLang, onGuest }) {
+export default function Landing({ lang, setLang, theme, setTheme, onGuest }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -34,6 +35,16 @@ export default function Landing({ lang, setLang, onGuest }) {
     <div className="flex min-h-dvh flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:pt-6">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
         <p className="text-title-3 font-bold tracking-tight">LockedIn</p>
+        <div className="flex items-center gap-2">
+        <SlideSwitch
+          label={t('Modus')}
+          value={effectiveTheme(theme)}
+          onChange={setTheme}
+          options={[
+            { value: 'light', name: t('Hell'), short: '', icon: Sun },
+            { value: 'dark', name: t('Dunkel'), short: '', icon: Moon },
+          ]}
+        />
         <SlideSwitch
           label={t('Sprache')}
           value={lang}
@@ -43,6 +54,7 @@ export default function Landing({ lang, setLang, onGuest }) {
             { value: 'en', name: LANGS.en, short: 'EN' },
           ]}
         />
+        </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center py-12 sm:py-16">
