@@ -88,3 +88,20 @@ export function useSlideClass(position) {
   }
   return cls.current
 }
+
+/**
+ * Änderung als sanften Übergang der ganzen Seite zeigen (View Transitions).
+ * kind steuert die Art in index.css (html[data-vt=…]); ohne Unterstützung oder bei „Bewegung reduzieren“ sofort.
+ */
+export function withTransition(kind, update) {
+  if (!document.startViewTransition || reducedMotion()) {
+    update()
+    return
+  }
+  const root = document.documentElement
+  root.dataset.vt = kind
+  const tr = document.startViewTransition(update)
+  tr.finished.finally(() => {
+    if (root.dataset.vt === kind) delete root.dataset.vt
+  })
+}

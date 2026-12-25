@@ -366,3 +366,17 @@ body {
   animation: none;
   mix-blend-mode: normal;
 }
+
+/* Sprachwechsel: alter Text verschwimmt und blendet aus, neuer kommt leicht von unten scharf herein */
+@keyframes lang-out {
+  to { opacity: 0; filter: blur(6px); translate: 0 -6px; }
+}
+@keyframes lang-in {
+  from { opacity: 0; filter: blur(6px); translate: 0 6px; }
+}
+html[data-vt='lang']::view-transition-old(root) {
+  animation: lang-out 220ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+html[data-vt='lang']::view-transition-new(root) {
+  animation: lang-in 380ms cubic-bezier(0, 0, 0.2, 1) 120ms both;
+}

@@ -24,7 +24,7 @@ import { getLang, setLang, t } from './lib/i18n'
 import { saveReminderLang } from './lib/push'
 import { flushSync } from 'react-dom'
 import { getTheme, switchTheme } from './lib/theme'
-import { useSlideClass } from './lib/motion'
+import { useSlideClass, withTransition } from './lib/motion'
 
 function useToday() {
   const [today, setToday] = useState(() => startOfDay(new Date()))
@@ -184,8 +184,14 @@ export default function App() {
     }
   }, [savedLang])
   const chooseLang = (next) => {
-    setLang(next)
-    setLangState(next)
+    if (next === lang) return
+    // Text blendet weich aus und in der neuen Sprache wieder ein (lib/motion.js)
+    withTransition('lang', () =>
+      flushSync(() => {
+        setLang(next)
+        setLangState(next)
+      }),
+    )
     if (user) {
       setSavedLang(next)
       saveReminderLang(user.uid, next)
