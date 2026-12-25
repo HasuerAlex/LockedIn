@@ -400,7 +400,7 @@ export default function App() {
               setDayNotes={setDayNotes}
               onDeleted={onDeleted}
               ftp={trainingPlan?.settings?.ftp}
-              onFtp={(ftp) => setTrainingPlan({ ...(trainingPlan ?? {}), settings: { runDistance: '5k', ...trainingPlan?.settings, ftp: String(ftp) } })}
+              onFtp={(ftp) => setTrainingPlan({ ...(trainingPlan ?? {}), settings: { runDistance: '5k', ...trainingPlan?.settings, ftp: String(ftp), ftpDate: todayKey } })}
               isCurrentWeek={isCurrentWeek}
               onPrevWeek={() => setWeekStart(addDays(weekStart, -7))}
               onNextWeek={() => setWeekStart(addDays(weekStart, 7))}

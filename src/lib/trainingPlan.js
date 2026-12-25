@@ -60,6 +60,36 @@ export function zonesOf(s) {
   }
 }
 
+/** Zonentabellen (Z1 …) für Rad (nach FTP), Laufen (nach 5-/10-km-Zeit) und Schwimmen (nach lockerem 100-m-Tempo) */
+export function zoneTable(s) {
+  const { ftp, p5, swimEasy } = zonesOf(s)
+  const bike = [
+    ['Z1', t('Regeneration'), 0, 0.55],
+    ['Z2', t('Grundlage'), 0.56, 0.75],
+    ['Z3', t('Tempo'), 0.76, 0.9],
+    ['Z4', t('Schwelle'), 0.91, 1.05],
+    ['Z5', 'VO2max', 1.06, 1.2],
+    ['Z6', t('Anaerob'), 1.21, 1.5],
+  ].map(([z, name, lo, hi]) => [z, name, ftp ? `${Math.round(ftp * lo)}–${Math.round(ftp * hi)} W` : `${Math.round(lo * 100)}–${Math.round(hi * 100)} %`])
+  // Tempo als Vielfaches des 5-km-Tempos (größer = langsamer); angezeigt schnell–langsam
+  const run = [
+    ['Z1', t('Regeneration'), 1.35, 1.45],
+    ['Z2', t('Grundlage'), 1.2, 1.34],
+    ['Z3', t('Tempo'), 1.1, 1.19],
+    ['Z4', t('Schwelle'), 1.04, 1.09],
+    ['Z5', 'VO2max', 0.96, 1.03],
+  ].map(([z, name, lo, hi]) => [z, name, p5 ? `${fmtPace(p5 * lo)}–${fmtPace(p5 * hi)} /km` : '–'])
+  // Sekunden pro 100 m relativ zum lockeren Dauertempo
+  const swim = [
+    ['Z1', t('Regeneration'), 6, 12],
+    ['Z2', t('Grundlage'), 0, 5],
+    ['Z3', t('Tempo'), -5, -1],
+    ['Z4', t('Schwelle'), -10, -6],
+    ['Z5', 'Sprint', -16, -11],
+  ].map(([z, name, lo, hi]) => [z, name, swimEasy ? `${fmtPace(swimEasy + lo)}–${fmtPace(swimEasy + hi)} /100 m` : '–'])
+  return { bike, run, swim, hasBike: Boolean(ftp), hasRun: Boolean(p5), hasSwim: Boolean(swimEasy) }
+}
+
 /* ---------- Phasen und Wochen ---------- */
 
 export const PHASE_LABEL = {

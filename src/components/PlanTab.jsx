@@ -1,11 +1,10 @@
-import { CalendarRange, Waves, Bike, Footprints, FlaskConical, Undo2, X } from 'lucide-react'
+import { CalendarClock, CalendarRange, Waves, Bike, Footprints, Undo2, X } from 'lucide-react'
 import { fmtDate, fromKey, mondayOf, toKey } from '../lib/utils'
-import { anchorOf, parseTime, PHASE_LABEL, planWeeks, zonesOf } from '../lib/trainingPlan'
+import { anchorOf, parseTime, PHASE_LABEL, planWeeks, zoneTable } from '../lib/trainingPlan'
+import { addDaysKey } from '../lib/week'
 import TimeWheel from './TimeWheel'
 import { raceLabel, raceOf } from '../lib/races'
 import { t } from '../lib/i18n'
-
-const PHASE_TONE = { base: 'bg-heat-1', build: 'bg-heat-2', peak: 'bg-heat-3', taper: 'bg-heat-4' }
 
 /**
  * Tab „Saison“: Überblick bis zum Ziel (Phasen, Steigerung, leichte Wochen, Tests) und Trainingszonen.
@@ -13,12 +12,21 @@ const PHASE_TONE = { base: 'bg-heat-1', build: 'bg-heat-2', peak: 'bg-heat-3', t
  */
 export default function PlanTab({ goal, today, plans, setPlans, recurringState, setRecurringState, planState, setPlanState, onDeleted, goToTraining }) {
   const settings = { runDistance: '5k', ftp: '', runTime: '', swimPace: '', ...planState?.settings }
-  const set = (patch) => setPlanState({ ...(planState ?? {}), settings: { ...settings, ...patch } })
+  // Beim Ändern eines Werts das Datum merken (für „Stand vom …“ bei den Tests)
+  const set = (patch) => {
+    const stamp = {}
+    if ('ftp' in patch) stamp.ftpDate = toKey(today)
+    if ('runTime' in patch) stamp.runDate = toKey(today)
+    if ('swimPace' in patch) stamp.swimDate = toKey(today)
+    setPlanState({ ...(planState ?? {}), settings: { ...settings, ...patch, ...stamp } })
+  }
   const race = raceOf(goal)
   const isTri = race.type === 'triathlon'
   const todayKey = toKey(today)
   const startKey = toKey(mondayOf(today))
   const goalOk = goal?.targetDate && goal.targetDate > todayKey
+  const allWeeks = goalOk ? planWeeks({ ...goal, race }, anchorOf(goal, startKey)) : []
+  const weeks = allWeeks.filter((w) => w.weekKey >= startKey)
 
   // Aus der früheren Version: Plan-Einheiten im Kalender und ausgeblendete eigene Einheiten
   const leftovers = Object.entries(plans).some(([k, l]) => k >= startKey && l.some((x) => x.plan && !x.done)) || Boolean(planState?.stash)
@@ -52,7 +60,6 @@ export default function PlanTab({ goal, today, plans, setPlans, recurringState, 
 
   return (
     <div className="space-y-6">
-
       {leftovers && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-surface p-5">
           <p className="min-w-0 flex-1 text-subhead">
@@ -74,112 +81,131 @@ export default function PlanTab({ goal, today, plans, setPlans, recurringState, 
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[400px_minmax(0,1fr)]">
-          {/* Stand */}
-          <section aria-labelledby="plan-settings-title" className="space-y-5 rounded-3xl bg-surface p-5">
-            <div>
-              <h2 id="plan-settings-title" className="text-headline font-semibold">
-                {t('Dein aktueller Stand')}
-              </h2>
-              <p className="text-subhead text-label-2">
-                {raceLabel(race)} · {fmtDate(fromKey(goal.targetDate), { day: 'numeric', month: 'long', year: 'numeric' })}
-              </p>
-            </div>
-            <Field icon={Bike} label={t('FTP')} hint={t('Watt, die du etwa 1 h halten kannst')}>
-              <input
-                inputMode="numeric"
-                value={settings.ftp}
-                onChange={(e) => set({ ftp: e.target.value.replace(/\D/g, '').slice(0, 4) })}
-                placeholder="250"
-                aria-label={t('FTP in Watt')}
-                className="h-10 w-20 rounded-lg border border-separator bg-bg px-2 text-right text-body tabular-nums outline-none focus:border-label"
-              />
-              <span className="text-footnote text-label-2">W</span>
-            </Field>
-            <TimeField
-              icon={Footprints}
-              label={t('Laufzeit')}
-              hint={t('aktuelle Bestzeit')}
-              value={settings.runTime}
-              onChange={(v) => set({ runTime: v })}
-              defaultValue={settings.runDistance === '10k' ? '52:00' : '25:00'}
-              minMinutes={settings.runDistance === '10k' ? 25 : 12}
-              maxMinutes={settings.runDistance === '10k' ? 99 : 59}
-              wheelLabel={t('Laufzeit über {d}', { d: settings.runDistance === '10k' ? '10 km' : '5 km' })}
-            >
-              <select
-                value={settings.runDistance}
-                onChange={(e) => {
-                  const runDistance = e.target.value
-                  // Zeit grob umrechnen (Riegel), damit sie zur neuen Strecke passt
-                  const sec = parseTime(settings.runTime)
-                  const conv = sec ? Math.round(sec * Math.pow(runDistance === '10k' ? 2 : 0.5, 1.06)) : null
-                  const [lo, hi] = runDistance === '10k' ? [25, 99] : [12, 59]
-                  const c = conv ? Math.min(hi * 60 + 59, Math.max(lo * 60, conv)) : null
-                  set({ runDistance, runTime: c ? `${Math.floor(c / 60)}:${String(c % 60).padStart(2, '0')}` : settings.runTime })
-                }}
-                aria-label={t('Distanz')}
-                className="h-10 rounded-lg border border-separator bg-bg px-2 text-subhead outline-none focus:border-label"
-              >
-                <option value="5k">5 km</option>
-                <option value="10k">10 km</option>
-              </select>
-            </TimeField>
-            {isTri && (
-              <TimeField
-                icon={Waves}
-                label={t('Schwimmen')}
-                hint={t('lockeres Dauertempo pro 100 m')}
-                value={settings.swimPace}
-                onChange={(v) => set({ swimPace: v })}
-                defaultValue="2:00"
-                minMinutes={1}
-                maxMinutes={4}
-                wheelLabel={t('Schwimmtempo pro 100 m')}
-              />
-            )}
-            <p className="text-footnote text-label-2">{t('Wird automatisch gespeichert. Nach jedem Test die neuen Werte hier eintragen.')}</p>
-          </section>
+        <>
+          {/* Ziel-Leiste */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-surface px-5 py-3.5 text-subhead">
+            <p className="min-w-0">
+              <span className="font-semibold">{goal.title || raceLabel(race)}</span>
+              <span className="ml-3 text-label-2">{fmtDate(fromKey(goal.targetDate), { day: '2-digit', month: 'long', year: 'numeric' })}</span>
+            </p>
+            <p className="text-footnote text-label-2 tabular-nums">{t('{n} Wochen bis zum Ziel', { n: weeks.length })}</p>
+          </div>
 
-          <Overview weeks={planWeeks({ ...goal, race }, anchorOf(goal, startKey)).filter((w) => w.weekKey >= startKey)} settings={settings} startKey={startKey} isTri={isTri} auto={planState?.autoTests !== false} setAuto={(on) => setPlanState({ ...(planState ?? {}), settings, autoTests: on })} />
-        </div>
+          {/* Stand */}
+          <Card id="plan-settings" title={t('Dein Stand')} note={t('Wird automatisch gespeichert.')}>
+            <div className={`grid items-start gap-6 ${isTri ? 'lg:grid-cols-3' : 'md:grid-cols-2'}`}>
+              <Field icon={Bike} label={t('FTP')} hint={t('Watt, die du etwa 1 h halten kannst')}>
+                <input
+                  id="plan-ftp"
+                  inputMode="numeric"
+                  value={settings.ftp}
+                  onChange={(e) => set({ ftp: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+                  placeholder="250"
+                  aria-label={t('FTP in Watt')}
+                  className="h-10 w-20 rounded-lg border border-separator bg-bg px-2 text-right text-body tabular-nums outline-none focus:border-label"
+                />
+                <span className="text-footnote text-label-2">W</span>
+              </Field>
+              <TimeField
+                icon={Footprints}
+                label={t('Laufzeit')}
+                hint={t('aktuelle Bestzeit')}
+                value={settings.runTime}
+                onChange={(v) => set({ runTime: v })}
+                defaultValue={settings.runDistance === '10k' ? '52:00' : '25:00'}
+                minMinutes={settings.runDistance === '10k' ? 25 : 12}
+                maxMinutes={settings.runDistance === '10k' ? 99 : 59}
+                wheelLabel={t('Laufzeit über {d}', { d: settings.runDistance === '10k' ? '10 km' : '5 km' })}
+              >
+                <select
+                  value={settings.runDistance}
+                  onChange={(e) => {
+                    const runDistance = e.target.value
+                    // Zeit grob umrechnen (Riegel), damit sie zur neuen Strecke passt
+                    const sec = parseTime(settings.runTime)
+                    const conv = sec ? Math.round(sec * Math.pow(runDistance === '10k' ? 2 : 0.5, 1.06)) : null
+                    const [lo, hi] = runDistance === '10k' ? [25, 99] : [12, 59]
+                    const c = conv ? Math.min(hi * 60 + 59, Math.max(lo * 60, conv)) : null
+                    set({ runDistance, runTime: c ? `${Math.floor(c / 60)}:${String(c % 60).padStart(2, '0')}` : settings.runTime })
+                  }}
+                  aria-label={t('Distanz')}
+                  className="h-10 rounded-lg border border-separator bg-bg px-2 text-subhead outline-none focus:border-label"
+                >
+                  <option value="5k">5 km</option>
+                  <option value="10k">10 km</option>
+                </select>
+              </TimeField>
+              {isTri && (
+                <TimeField
+                  icon={Waves}
+                  label={t('Schwimmen')}
+                  hint={t('lockeres Dauertempo pro 100 m')}
+                  value={settings.swimPace}
+                  onChange={(v) => set({ swimPace: v })}
+                  defaultValue="2:00"
+                  minMinutes={1}
+                  maxMinutes={4}
+                  wheelLabel={t('Schwimmtempo pro 100 m')}
+                />
+              )}
+            </div>
+          </Card>
+
+          <Overview
+            weeks={weeks}
+            allWeeks={allWeeks}
+            settings={settings}
+            startKey={startKey}
+            isTri={isTri}
+            auto={planState?.autoTests !== false}
+            setAuto={(on) => setPlanState({ ...(planState ?? {}), settings, autoTests: on })}
+          />
+        </>
       )}
     </div>
   )
 }
 
-function Overview({ weeks, settings, startKey, isTri, auto, setAuto }) {
-  const z = zonesOf(settings)
+function Overview({ weeks, allWeeks, settings, startKey, isTri, auto, setAuto }) {
+  const z = zoneTable(settings)
   const tests = weeks.filter((w) => w.test)
-  const current = weeks[0]
+  const weekNo = new Map(allWeeks.map((w, i) => [w.weekKey, i + 1]))
   const phases = []
-  for (const w of weeks) {
+  for (const w of allWeeks) {
     const last = phases[phases.length - 1]
-    if (last && last.phase === w.phase) last.n++
-    else phases.push({ phase: w.phase, n: 1 })
+    if (last && last.phase === w.phase) {
+      last.n++
+      last.to = w.weekKey
+    } else phases.push({ phase: w.phase, n: 1, from: w.weekKey, to: w.weekKey })
   }
+  const short = (key) => fmtDate(fromKey(key), { day: '2-digit', month: 'short' })
+  const enterResult = () => {
+    document.getElementById('plan-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById('plan-ftp')?.focus({ preventScroll: true })
+  }
+  const stamp = (key) => (key ? fmtDate(fromKey(key), { day: 'numeric', month: 'short' }) : t('noch offen'))
+  const runLabel = settings.runDistance === '10k' ? '10 km' : '5 km'
 
   return (
-    <section aria-labelledby="plan-overview-title" className="space-y-5">
-      <h2 id="plan-overview-title" className="sr-only">
-        {t('Überblick')}
-      </h2>
-      <div className="rounded-3xl bg-surface p-5">
-        <p className="text-subhead text-label-2">
-          {t('Noch {n} Wochen bis zum Ziel', { n: weeks.length })}
-          {current && ` · ${t('diese Woche: {phase}', { phase: PHASE_LABEL[current.phase] })}${current.recovery ? ` (${t('leichte Woche')})` : ''}`}
-        </p>
-        <h3 className="text-headline font-semibold">{t('Phasen und Belastung')}</h3>
-
-        <div className="mt-3 flex h-7 gap-0.5 overflow-hidden rounded-lg" aria-hidden>
-          {phases.map((p, i) => (
-            <div key={i} className={`${PHASE_TONE[p.phase]} flex min-w-0 items-center justify-center`} style={{ flexGrow: p.n }}>
-              <span className={`truncate px-1 text-caption font-semibold ${p.phase === 'base' ? 'text-label' : 'text-white'}`}>{PHASE_LABEL[p.phase]}</span>
-            </div>
+    <>
+      <Card title={t('Saisonphasen')} note={allWeeks.length === 1 ? t('1 Woche') : t('{n} Wochen', { n: allWeeks.length })}>
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {phases.map((p) => (
+            <li key={p.from} className={`rounded-2xl border p-4 ${weeks[0] && p.from <= startKey && startKey <= p.to ? 'border-label' : 'border-separator'}`}>
+              <p className="text-caption font-semibold tracking-[0.12em] text-label-2 uppercase">{PHASE_LABEL[p.phase]}</p>
+              <p className="mt-1 text-title-2 font-bold tabular-nums">
+                {p.n} <span className="text-caption font-semibold text-label-2 uppercase">{p.n === 1 ? t('Woche') : t('Wochen')}</span>
+              </p>
+              <p className="mt-1 text-caption text-label-2 tabular-nums">
+                {short(p.from)} – {short(addDaysKey(p.to, 6))}
+              </p>
+            </li>
           ))}
-        </div>
+        </ul>
+      </Card>
 
-        <div className="mt-3 flex h-28 items-end gap-0.5" aria-hidden>
+      <Card title={t('Belastung pro Woche')} note={t('Jede vierte Woche ist leichter.')}>
+        <div className="mt-1 flex h-36 items-end gap-0.5" aria-hidden>
           {weeks.map((w) => (
             <div
               key={w.weekKey}
@@ -191,7 +217,7 @@ function Overview({ weeks, settings, startKey, isTri, auto, setAuto }) {
             </div>
           ))}
         </div>
-        <p className="mt-2 text-footnote text-label-2">
+        <p className="mt-3 text-footnote text-label-2">
           {t('Balken = Belastung der Woche im Vergleich zur stärksten. Hell = leichte Woche, Punkt = Testwoche, umrandet = diese Woche, letzter Balken = Rennwoche.')}
         </p>
         <ul className="sr-only">
@@ -202,58 +228,93 @@ function Overview({ weeks, settings, startKey, isTri, auto, setAuto }) {
             </li>
           ))}
         </ul>
-      </div>
+      </Card>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="rounded-3xl bg-surface p-5">
-          <h3 className="text-headline font-semibold">{t('Deine Zonen')}</h3>
-          <dl className="mt-2 space-y-3 text-subhead">
-            <ZoneGroup icon={Bike} title={t('Rad')} rows={[[t('Zone 2'), z.bike.z2], ['Sweet Spot', z.bike.sweetspot], [t('Schwelle'), z.bike.threshold], ['VO2max', z.bike.vo2]]} />
-            <ZoneGroup icon={Footprints} title={t('Laufen')} rows={[[t('Locker'), z.run.easy], [t('Schwelle'), z.run.threshold], [t('Intervalle'), z.run.interval]]} />
-            {isTri && <ZoneGroup icon={Waves} title={t('Schwimmen')} rows={[[t('Locker'), z.swim.easy], ['CSS', z.swim.css]]} />}
-          </dl>
+      <Card title={t('Tests alle 6 Wochen')} note={t('FTP-Test und 5-km-Test werden automatisch eingetragen.')}>
+        <ul className="flex flex-wrap gap-3">
+          <TestTile label="FTP" value={settings.ftp ? `${settings.ftp} W` : '–'} date={stamp(settings.ftp && settings.ftpDate)} />
+          <TestTile label={runLabel} value={parseTime(settings.runTime) ? settings.runTime : '–'} date={stamp(parseTime(settings.runTime) && settings.runDate)} />
+          {isTri && <TestTile label={t('100 m')} value={parseTime(settings.swimPace) ? settings.swimPace : '–'} date={stamp(parseTime(settings.swimPace) && settings.swimDate)} />}
+        </ul>
+        <label className="mt-4 flex items-center justify-between gap-3 text-subhead">
+          <span>{t('Tests automatisch in den Kalender eintragen')}</span>
+          <input type="checkbox" role="switch" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="size-5 accent-label" />
+        </label>
+        {tests.length ? (
+          <ul className="mt-2 divide-y divide-separator">
+            {tests.map((w) => (
+              <li key={w.weekKey} className="flex items-center gap-3 py-3">
+                <CalendarClock className="size-4 shrink-0 text-label-2" aria-hidden />
+                <span className="min-w-0 flex-1 truncate text-subhead font-semibold tabular-nums" aria-label={t('Woche ab {date}', { date: fmtDate(fromKey(w.weekKey), { day: 'numeric', month: 'long' }) })}>
+                  {fmtDate(fromKey(w.weekKey), { day: 'numeric', month: 'short' })}
+                </span>
+                <span className="shrink-0 text-footnote text-label-2">{t('Woche {n}', { n: weekNo.get(w.weekKey) })}</span>
+                <button onClick={enterResult} className="h-9 shrink-0 rounded-full border border-separator px-3.5 text-footnote font-semibold hover:bg-fill">
+                  {t('Ergebnis eintragen')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 text-subhead text-label-2">{t('Bis zum Ziel steht kein Test mehr an.')}</p>
+        )}
+      </Card>
+
+      <Card title={t('Trainingszonen')} note={t('Berechnet aus deinen letzten Tests.')}>
+        <div className={`grid gap-6 ${isTri ? 'lg:grid-cols-3' : 'md:grid-cols-2'}`}>
+          <ZoneTable title={t('Rad — Leistung')} rows={z.bike} hint={z.hasBike ? null : t('Mit deiner FTP siehst du hier Watt statt % FTP.')} />
+          <ZoneTable title={t('Laufen — Tempo')} rows={z.run} hint={z.hasRun ? null : t('Trag deine Laufzeit ein, dann stehen hier die Tempos.')} />
+          {isTri && <ZoneTable title={t('Schwimmen — Tempo')} rows={z.swim} hint={z.hasSwim ? null : t('Trag dein Schwimmtempo ein, dann stehen hier die Tempos.')} />}
         </div>
-        <div className="rounded-3xl bg-surface p-5">
-          <h3 className="flex items-center gap-2 text-headline font-semibold">
-            <FlaskConical className="size-5" aria-hidden /> {t('Tests')}
-          </h3>
-          <p className="text-footnote text-label-2">
-            {t('Alle 6 Wochen ein FTP-Test und ein 5-km-Testlauf. Sie ersetzen deine letzte kürzere Rad- und lockere Laufeinheit der Woche (ohne passende Einheit: Samstag bzw. Sonntag).')}
-          </p>
-          <label className="mt-3 flex items-center justify-between gap-3 text-subhead">
-            <span>{t('Tests automatisch in den Kalender eintragen')}</span>
-            <input type="checkbox" role="switch" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="size-5 accent-label" />
-          </label>
-          {tests.length ? (
-            <ul className="mt-2 divide-y divide-separator text-subhead">
-              {tests.map((w) => (
-                <li key={w.weekKey} className="py-2">
-                  {t('Woche ab {date}', { date: fmtDate(fromKey(w.weekKey), { day: 'numeric', month: 'long' }) })}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-2 text-subhead text-label-2">{t('Bis zum Ziel steht kein Test mehr an.')}</p>
-          )}
-        </div>
-      </div>
+      </Card>
+
       <p className="px-1 text-footnote text-label-2">{t('Ein Überblick nach gängigen Trainingsregeln, kein Ersatz für einen Trainer.')}</p>
+    </>
+  )
+}
+
+/** Karte mit Überschrift (Großbuchstaben) und Hinweis rechts */
+function Card({ id, title, note, children }) {
+  const headingId = `${id ?? title.replace(/\W+/g, '-').toLowerCase()}-title`
+  return (
+    <section id={id} aria-labelledby={headingId} className="scroll-mt-6 rounded-3xl bg-surface p-5 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id={headingId} className="text-headline font-bold tracking-tight uppercase">
+          {title}
+        </h2>
+        {note && <p className="text-footnote text-label-2">{note}</p>}
+      </div>
+      {children}
     </section>
   )
 }
 
-function ZoneGroup({ icon: Icon, title, rows }) {
+function TestTile({ label, value, date }) {
+  return (
+    <li className="min-w-24 rounded-2xl border border-separator px-4 py-3">
+      <p className="text-caption font-semibold tracking-[0.12em] text-label-2 uppercase">{label}</p>
+      <p className="mt-0.5 text-title-3 font-bold tabular-nums">{value}</p>
+      <p className="text-caption text-label-2">{date}</p>
+    </li>
+  )
+}
+
+function ZoneTable({ title, rows, hint }) {
   return (
     <div>
-      <dt className="flex items-center gap-1.5 text-footnote font-semibold text-label-2">
-        <Icon className="size-3.5" aria-hidden /> {title}
-      </dt>
-      {rows.map(([label, value]) => (
-        <dd key={label} className="flex justify-between gap-3 py-0.5">
-          <span className="text-label-2">{label}</span>
-          <span className="text-right tabular-nums">{value}</span>
-        </dd>
-      ))}
+      <h3 className="mb-2 text-caption font-semibold tracking-[0.12em] text-label-2 uppercase">{title}</h3>
+      <dl>
+        {rows.map(([zone, name, value], i) => (
+          <div key={zone} className={`flex items-center gap-3 rounded-xl px-3 py-2 text-subhead ${i % 2 === 0 ? 'bg-fill/70' : ''}`}>
+            <dt className="flex min-w-0 flex-1 items-center gap-3">
+              <span className="w-6 text-caption text-label-2">{zone}</span>
+              <span className="truncate">{name}</span>
+            </dt>
+            <dd className="text-right text-footnote tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {hint && <p className="mt-2 text-footnote text-label-2">{hint}</p>}
     </div>
   )
 }
