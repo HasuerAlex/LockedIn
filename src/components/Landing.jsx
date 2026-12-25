@@ -68,7 +68,7 @@ export default function Landing({ lang, setLang, theme, setTheme, onGuest }) {
           </span>
         </h1>
         <p className="mt-5 max-w-xl text-body text-label-2 sm:text-title-3">
-          {t('Training, Habits und Ernährung für deine Wettkampfvorbereitung. Jeden Tag dasselbe tun, und nach einem Jahr ist der Unterschied sichtbar.')}
+          {t('Training, Habits und Ernährung für deine Wettkampfvorbereitung')}
         </p>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">

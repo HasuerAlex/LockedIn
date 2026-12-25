@@ -261,7 +261,7 @@ export const EN = {
   "Tägliche Routinen mit Serien und einem Verlauf über Monate und Jahre": "Daily routines with streaks and a history across months and years",
   "Kalorien und Makros mit einer Datenbank aus über 7.000 Lebensmitteln": "Calories and macros with a database of over 7,000 foods",
   "Kohlenhydrate, Trinken und Natrium für lange Einheiten, Stunde für Stunde": "Carbs, fluids and sodium for long sessions, hour by hour",
-  "Training, Habits und Ernährung für deine Wettkampfvorbereitung. Jeden Tag dasselbe tun, und nach einem Jahr ist der Unterschied sichtbar.": "Training, habits and nutrition for your race preparation. Do the same things every day, and a year later you can see the difference.",
+  "Training, Habits und Ernährung für deine Wettkampfvorbereitung": "Training, habits and nutrition for your race preparation",
   "Erst ohne Anmeldung ansehen": "Look around first without signing in",
   "Anmeldung fehlgeschlagen.": "Sign-in failed.",
   "ja": "yes",
