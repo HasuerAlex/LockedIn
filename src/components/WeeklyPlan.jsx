@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Plus, Check, Trash2, Copy, Repeat, ChevronLeft, ChevronRight, ChevronUp, Star, MessageSquare, Zap, Thermometer } from 'lucide-react'
+import HoldButton from './HoldButton'
 import Toggle from './Toggle'
 import Morph from './Morph'
 import { useSlideClass } from '../lib/motion'
@@ -469,6 +470,7 @@ function InlineRating({ rating, day, onRate }) {
       {[1, 2, 3, 4, 5].map((n) => {
         const filled = n <= rating
         const popping = changed && filled && n > from // neu dazugekommener Stern
+        const dropping = changed && !filled && n <= from // gerade geleerter Stern
         // Reihenfolge: neu gefüllte Sterne von links nach rechts, geleerte von rechts nach links
         const delay = changed ? (rating > from ? Math.max(0, n - from - 1) * 90 : Math.max(0, from - n) * 60) : 0
         return (
@@ -482,8 +484,8 @@ function InlineRating({ rating, day, onRate }) {
           >
             {/* kein Neuaufbau (key) – sonst springen Farben ohne Übergang; die Animation startet, sobald die Klasse dazukommt */}
             <Star
-              className={`size-[18px] transition-colors duration-200 ${filled ? 'fill-rating text-rating' : 'fill-transparent text-label-2'} ${popping ? 'star-pop' : ''}`}
-              style={popping ? { animationDelay: `${delay}ms` } : { transitionDelay: `${delay}ms` }}
+              className={`size-[18px] ${filled ? 'fill-rating text-rating' : 'fill-transparent text-label-2'} ${popping ? 'star-pop' : dropping ? 'star-drop' : ''}`}
+              style={{ animationDelay: `${delay}ms` }}
               strokeWidth={1.75}
             />
           </button>
@@ -850,13 +852,9 @@ function AddSessionSheet({ initial, defaultDay, onClose, onAdd, onDelete }) {
           )}
 
           {editMode && onDelete && (
-            <button
-              type="button"
-              onClick={onDelete}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-bg text-body font-semibold text-danger hover:bg-fill"
-            >
-              <Trash2 className="size-[18px]" aria-hidden /> {t('Einheit löschen')}
-            </button>
+            <HoldButton onConfirm={onDelete} className="flex h-11 w-full items-center justify-center rounded-2xl bg-bg text-body font-semibold text-danger hover:bg-fill">
+              <Trash2 className="size-[18px]" aria-hidden /> {t('Zum Löschen halten')}
+            </HoldButton>
           )}
         </div>
       </form>

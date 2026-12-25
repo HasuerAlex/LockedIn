@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, ChevronLeft, ChevronRight, Plus, Undo2, X } from 'lucide-react'
 import Sidebar, { PageHeader } from './components/Sidebar'
 import YearAgo from './components/YearAgo'
@@ -244,6 +244,17 @@ export default function App() {
 
   const isCurrentWeek = toKey(weekStart) === toKey(currentMonday)
   const tabSlide = useSlideClass(TABS.findIndex((x) => x.id === tab))
+  // Kalender: bis die Daten aus der Cloud da sind ein Skeleton; danach deckt der Schimmer den Kalender auf
+  const calReady = !user || (plansReady && recurringReady)
+  const sawSkeleton = useRef(false)
+  if (!calReady) sawSkeleton.current = true
+  const [calReveal, setCalReveal] = useState(false)
+  useEffect(() => {
+    if (calReady && sawSkeleton.current) {
+      sawSkeleton.current = false
+      setCalReveal(true)
+    }
+  }, [calReady])
   const openToday = sessionsFor(today).filter((s) => !s.done).length
   const weekEnd = addDays(weekStart, 6)
 
@@ -399,6 +410,10 @@ export default function App() {
                 weekLabel={`${t('KW {n}', { n: isoWeek(weekStart) })} · ${fmtDate(weekStart)} – ${fmtDate(weekEnd)}`}
               />
             )}
+            {!calReady ? (
+              <CalendarSkeleton />
+            ) : (
+            <div className={calReveal ? 'reveal' : ''} onAnimationEnd={(e) => e.target === e.currentTarget && setCalReveal(false)}>
             <WeeklyPlan
               weekStart={weekStart}
               today={today}
@@ -419,6 +434,8 @@ export default function App() {
               onToday={() => setWeekStart(currentMonday)}
               addSignal={addSignal}
             />
+            </div>
+            )}
           </>
         )}
 
@@ -489,6 +506,30 @@ export default function App() {
         </div>
       )}
       {settingsOpen && <SettingsSheet user={user} profile={profile} setProfile={setProfile} lang={lang} setLang={chooseLang} theme={theme} setTheme={chooseTheme} onClose={() => setSettingsOpen(false)} />}
+    </div>
+  )
+}
+
+/** Platzhalter für den Kalender, solange die Daten laden */
+function CalendarSkeleton() {
+  return (
+    <div aria-busy="true" aria-label={t('Lädt …')} className="overflow-hidden rounded-3xl bg-surface">
+      <div className="flex items-center justify-between gap-4 border-b border-separator px-5 py-4">
+        <div className="space-y-2">
+          <span className="skeleton block h-3 w-20" />
+          <span className="skeleton block h-5 w-52" />
+        </div>
+        <span className="skeleton block h-9 w-36 rounded-full" />
+      </div>
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+        <div key={i} className="flex items-center gap-4 border-t border-separator px-5 py-3 first:border-t-0">
+          <span className="w-10 space-y-1.5">
+            <span className="skeleton block h-3 w-6" />
+            <span className="skeleton block h-3 w-4" />
+          </span>
+          <span className="skeleton block h-9 rounded-full" style={{ width: `${[38, 0, 52, 30, 44, 0, 34][i] || 9}%` }} />
+        </div>
+      ))}
     </div>
   )
 }

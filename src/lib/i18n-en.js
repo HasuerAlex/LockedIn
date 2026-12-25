@@ -3,6 +3,9 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "Zum Löschen halten": "Hold to delete",
+  "Gedrückt halten zum Bestätigen": "Press and hold to confirm",
+  "Lädt …": "Loading…",
   "Modus": "Mode",
   "Sprache und Darstellung": "Language and appearance",
   "Wie dein Gerät": "Same as your device",

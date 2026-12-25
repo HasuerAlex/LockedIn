@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CalendarRange, Fuel, ListChecks, Apple } from 'lucide-react'
+import ProgressButton from './ProgressButton'
 import { signIn } from '../lib/sync'
 import { LANGS, t } from '../lib/i18n'
 import { GoogleMark, loginErrorText } from './AccountBar'
@@ -62,17 +63,17 @@ export default function Landing({ lang, setLang, onGuest }) {
         </p>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <button
+          <ProgressButton
             data-magnetic
             onClick={login}
-            disabled={busy}
-            className="inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-label px-6 text-headline font-semibold text-on-label hover:opacity-85 active:opacity-70 disabled:opacity-50"
+            busy={busy}
+            className="inline-flex h-12 items-center justify-center rounded-full px-6 text-headline font-semibold text-on-label hover:opacity-85"
           >
             <span className="grid size-6 place-items-center rounded-full bg-white">
               <GoogleMark />
             </span>
             {t('Mit Google anmelden')}
-          </button>
+          </ProgressButton>
           <button onClick={onGuest} className="h-12 rounded-full px-5 text-subhead font-semibold text-label-2 hover:bg-fill hover:text-label">
             {t('Erst ohne Anmeldung ansehen')}
           </button>

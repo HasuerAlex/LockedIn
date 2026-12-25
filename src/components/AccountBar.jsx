@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Cloud, CloudOff, LogOut, Settings } from 'lucide-react'
+import ProgressButton from './ProgressButton'
 import { signIn, signOutUser, syncAvailable } from '../lib/sync'
 import { t } from '../lib/i18n'
 import Morph from './Morph'
@@ -79,9 +80,9 @@ export default function AccountBar({ brand, user, ready, error, clearError, onOp
             <LogOut className="size-4" aria-hidden /> {t('Abmelden')}
           </button>
         ) : (
-          <button onClick={login} disabled={busy} className={`${pill} shrink-0`}>
+          <ProgressButton onClick={login} busy={busy} barClassName="bg-surface" trackClassName="bg-label/15" className={`${pill.replace(' bg-surface', '').replace(' hover:bg-fill', '')} shrink-0`}>
             <GoogleMark /> <span className="sm:hidden">{t('Anmelden')}</span><span className="hidden sm:inline">{t('Mit Google anmelden')}</span>
-          </button>
+          </ProgressButton>
         )}
       </div>
 

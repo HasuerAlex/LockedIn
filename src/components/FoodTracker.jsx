@@ -468,9 +468,10 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
             ))}
           </div>
           {mode === 'search' && (
-            <label className="relative block">
+            <div className="flex justify-end">
+            <label className="search-roll relative block w-full overflow-hidden rounded-xl">
               <span className="sr-only">{t('Lebensmittel suchen')}</span>
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-label-2" aria-hidden />
+              <Search className="search-icon pointer-events-none absolute top-[calc(50%-0.625rem)] left-3 size-5 text-label-2" aria-hidden />
               <input
                 autoFocus
                 type="search"
@@ -478,9 +479,10 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('Lebensmittel suchen, z. B. Haferflocken')}
                 enterKeyHint="search"
-                className="block h-11 w-full rounded-xl bg-fill pr-3 pl-10 text-body text-label outline-none placeholder:text-label-2 focus:ring-2 focus:ring-label"
+                className="block h-11 w-full rounded-xl bg-fill pr-3 pl-10 text-body text-label outline-none placeholder:text-label-2 focus:ring-2 focus:ring-label focus:ring-inset"
               />
             </label>
+            </div>
           )}
         </div>
 
@@ -489,11 +491,25 @@ function FoodSheet({ defaultMeal, favorites, setFavorites, recent, onClose, onAd
             <div className="space-y-5">
               {query.trim().length >= 2 ? (
                 !db ? (
-                  <p className="py-6 text-center text-subhead text-label-2">{dbError ? t('LockedIn konnte die Lebensmittel-Datenbank nicht laden. Bist du online?') : t('Lade Datenbank …')}</p>
+                  dbError ? (
+                    <p className="py-6 text-center text-subhead text-label-2">{t('LockedIn konnte die Lebensmittel-Datenbank nicht laden. Bist du online?')}</p>
+                  ) : (
+                    <ul aria-label={t('Lade Datenbank …')} aria-busy="true" className="divide-y divide-separator overflow-hidden rounded-2xl bg-bg">
+                      {[68, 52, 74, 46].map((w, i) => (
+                        <li key={i} className="flex items-center gap-3 px-3 py-3">
+                          <span className="min-w-0 flex-1 space-y-2">
+                            <span className="skeleton block h-4" style={{ width: `${w}%` }} />
+                            <span className="skeleton block h-3 w-1/2" />
+                          </span>
+                          <span className="skeleton block h-4 w-14" />
+                        </li>
+                      ))}
+                    </ul>
+                  )
                 ) : results.length === 0 ? (
                   <p className="py-6 text-center text-subhead text-label-2">{t('Nichts gefunden. Probier ein anderes Wort oder gib die Werte manuell ein.')}</p>
                 ) : (
-                  <ul aria-label={t('Suchergebnisse')} className="divide-y divide-separator overflow-hidden rounded-2xl bg-bg">
+                  <ul aria-label={t('Suchergebnisse')} className="reveal divide-y divide-separator overflow-hidden rounded-2xl bg-bg">
                     {results.map((f) => (
                       <li key={f.name}>
                         <button type="button" onClick={() => pick(f)} className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left hover:bg-fill">

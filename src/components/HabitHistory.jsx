@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Table2, BarChart3, LineChart as LineIcon, CalendarDays } from 'lucide-react'
+import GlideTabs from './GlideTabs'
 import { addDays, mondayOf, toKey } from '../lib/utils'
 import { locale, t, translatedList } from '../lib/i18n'
 
@@ -88,53 +89,26 @@ export function HabitHistory({ today, habits, log }) {
 
       {/* Filter in einer Zeile über dem Diagramm */}
       <div className="flex flex-wrap items-center gap-2">
-        <div role="radiogroup" aria-label={t('Zeitraum')} className="inline-flex gap-1 rounded-2xl bg-fill p-1">
-          {Object.entries(PERIODS).map(([key, p]) => (
-            <button
-              key={key}
-              role="radio"
-              aria-checked={period === key}
-              onClick={() => setPeriod(key)}
-              className={`h-9 rounded-xl px-3 text-footnote font-semibold ${period === key ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label'}`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-        <div role="radiogroup" aria-label={t('Darstellung')} className="inline-flex gap-1 rounded-2xl bg-fill p-1">
-          {[
-            ['calendar', t('Kalender'), CalendarDays],
-            ['line', t('Linie'), LineIcon],
-          ].map(([key, label, Icon]) => (
-            <button
-              key={key}
-              role="radio"
-              aria-checked={view === key}
-              onClick={() => setView(key)}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-footnote font-semibold ${view === key ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label'}`}
-            >
-              <Icon className="size-4" aria-hidden />
-              {label}
-            </button>
-          ))}
-        </div>
+        <GlideTabs label={t('Zeitraum')} value={period} onChange={setPeriod} options={Object.entries(PERIODS).map(([key, p]) => ({ key, label: p.label }))} />
+        <GlideTabs
+          label={t('Darstellung')}
+          value={view}
+          onChange={setView}
+          options={[
+            { key: 'calendar', label: t('Kalender'), icon: CalendarDays },
+            { key: 'line', label: t('Linie'), icon: LineIcon },
+          ]}
+        />
         {view === 'line' ? (
-          <div role="radiogroup" aria-label={t('Linien')} className="inline-flex gap-1 rounded-2xl bg-fill p-1">
-            {[
-              ['all', t('Ein Strich')],
-              ['each', t('Je Habit')],
-            ].map(([key, label]) => (
-              <button
-                key={key}
-                role="radio"
-                aria-checked={lineMode === key}
-                onClick={() => setLineMode(key)}
-                className={`h-9 rounded-xl px-3 text-footnote font-semibold ${lineMode === key ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label'}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <GlideTabs
+            label={t('Linien')}
+            value={lineMode}
+            onChange={setLineMode}
+            options={[
+              { key: 'all', label: t('Ein Strich') },
+              { key: 'each', label: t('Je Habit') },
+            ]}
+          />
         ) : (
         <label className="flex items-center gap-2 text-footnote text-label-2">
           <span className="sr-only">Habit</span>

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ACTIVITY_LEVELS, SEXES, bmr, profileComplete } from '../lib/nutrition'
 import { Bell, CalendarCheck, Dumbbell, Languages, ListChecks, Moon, Share, Sun, SunMoon, Trash2, X } from 'lucide-react'
+import HoldButton from './HoldButton'
+import ProgressButton from './ProgressButton'
 import { effectiveTheme } from '../lib/theme'
 import Toggle from './Toggle'
 import { deleteAccount } from '../lib/sync'
@@ -482,10 +484,7 @@ function DeleteAccount() {
         </>
       ) : (
         <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (ok && !busy) run()
-          }}
+          onSubmit={(e) => e.preventDefault()} // gelöscht wird nur durch Gedrückthalten, nicht per Enter
           className="mt-1 space-y-3"
         >
           <p className="text-subhead">
@@ -508,9 +507,20 @@ function DeleteAccount() {
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={!ok || busy} className="h-11 rounded-full bg-danger px-4 text-subhead font-semibold text-white disabled:opacity-40">
-              {busy ? t('Wird gelöscht …') : t('Endgültig löschen')}
-            </button>
+            {busy ? (
+              <ProgressButton type="button" busy className="h-11 w-48 rounded-full px-4 text-subhead font-semibold text-white" barClassName="bg-danger" trackClassName="bg-danger/20">
+                {t('Endgültig löschen')}
+              </ProgressButton>
+            ) : (
+              <HoldButton
+                disabled={!ok}
+                onConfirm={run}
+                fillClassName="bg-black/25"
+                className="h-11 w-48 rounded-full bg-danger px-4 text-subhead font-semibold text-white disabled:opacity-40"
+              >
+                {t('Zum Löschen halten')}
+              </HoldButton>
+            )}
             <button
               type="button"
               onClick={() => {
