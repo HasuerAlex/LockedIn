@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Clock, Coffee, Info, CalendarRange, Zap, Minus, Plus, Trash2 } from 'lucide-react'
+import { Clock, Coffee, CalendarRange, Zap, Minus, Plus, Trash2 } from 'lucide-react'
 import { SPORTS, fmtDuration, uid } from '../lib/utils'
 import { GUT, PRODUCT_TYPES, TEMPS, calcFueling, fmtClock, itemsOf } from '../lib/fueling'
 import { locale, t } from '../lib/i18n'
@@ -308,12 +308,6 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
             </div>
           )}
 
-          <p className="flex gap-2 px-1 text-footnote text-label-2">
-            <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>
-              {t('Richtwerte aus der Sporternährung, keine Vorgabe. Neue Produkte und Mengen im Training testen, nie erst am Wettkampftag. Beim Triathlon nichts im Wasser: Plane die erste Einnahme für den Wechsel aufs Rad.')}
-            </span>
-          </p>
           </>
           )}
         </section>

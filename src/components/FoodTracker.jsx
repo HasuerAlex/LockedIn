@@ -273,11 +273,6 @@ function FuelPlanner({ sessions, profile, target }) {
       ) : (
         sessions.map((s) => <FuelCard key={s.id} session={s} weight={profile.weight} />)
       )}
-      {profile && sessions.length > 0 && (
-        <p className="px-1 text-footnote text-label-2">
-          {t('Richtwerte aus der Sporternährung, berechnet für {n} kg. Bei Hitze mehr trinken. Neue Produkte nicht am Wettkampftag ausprobieren.', { n: profile.weight })}
-        </p>
-      )}
     </section>
   )
 }

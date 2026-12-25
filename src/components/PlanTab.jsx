@@ -224,7 +224,6 @@ function Overview({ onEnter, weeks, allWeeks, settings, startKey, isTri, auto, s
         </div>
       </Card>
 
-      <p className="px-1 text-footnote text-label-2">{t('Ein Überblick nach gängigen Trainingsregeln, kein Ersatz für einen Trainer.')}</p>
     </>
   )
 }
