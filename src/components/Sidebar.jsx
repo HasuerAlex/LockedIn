@@ -5,7 +5,7 @@ import { GoogleMark } from './AccountBar'
 import { LANGS, t } from '../lib/i18n'
 import { signIn, signOutUser, syncAvailable } from '../lib/sync'
 
-/** Seitenleiste ab großen Bildschirmen: Marke, Bereiche (nummeriert), unten Einstellungen, Sprache, Konto */
+/** Seitenleiste ab großen Bildschirmen: Marke, Bereiche, unten Einstellungen, Sprache, Konto */
 export default function Sidebar({ tab, setTab, user, lang, setLang, onOpenSettings }) {
   const [busy, setBusy] = useState(false)
   const login = async () => {
@@ -32,7 +32,7 @@ export default function Sidebar({ tab, setTab, user, lang, setLang, onOpenSettin
 
       <nav aria-label={t('Bereiche')} className="mt-10">
         <ul role="tablist" aria-orientation="vertical" className="space-y-1">
-          {TABS.map((item, i) => {
+          {TABS.map((item) => {
             const Icon = item.icon
             const active = tab === item.id
             return (
@@ -47,9 +47,6 @@ export default function Sidebar({ tab, setTab, user, lang, setLang, onOpenSettin
                 >
                   <Icon className="size-[18px] shrink-0" aria-hidden />
                   <span className="flex-1 text-left">{item.label}</span>
-                  <span className="text-caption font-normal text-label-2 tabular-nums" aria-hidden>
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
                 </button>
               </li>
             )
