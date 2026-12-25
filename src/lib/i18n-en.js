@@ -3,6 +3,8 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "Testergebnis": "Test result",
+  "Trag deine neuen Werte aus dem Test ein. Die Zonen rechnen sich danach neu.": "Enter your new values from the test. Your zones update afterwards.",
   "{n} Wochen bis zum Ziel": "{n} weeks to go",
   "Dein Stand": "Your current level",
   "Wird automatisch gespeichert.": "Saved automatically.",

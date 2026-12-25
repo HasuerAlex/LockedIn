@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { CalendarClock, CalendarRange, Waves, Bike, Footprints, Undo2, X } from 'lucide-react'
 import { fmtDate, fromKey, mondayOf, toKey } from '../lib/utils'
 import { anchorOf, parseTime, PHASE_LABEL, planWeeks, zoneTable } from '../lib/trainingPlan'
@@ -20,6 +21,7 @@ export default function PlanTab({ goal, today, plans, setPlans, recurringState, 
     if ('swimPace' in patch) stamp.swimDate = toKey(today)
     setPlanState({ ...(planState ?? {}), settings: { ...settings, ...patch, ...stamp } })
   }
+  const [dialog, setDialog] = useState(false) // Fenster „Ergebnis eintragen“
   const race = raceOf(goal)
   const isTri = race.type === 'triathlon'
   const todayKey = toKey(today)
@@ -91,67 +93,9 @@ export default function PlanTab({ goal, today, plans, setPlans, recurringState, 
             <p className="text-footnote text-label-2 tabular-nums">{t('{n} Wochen bis zum Ziel', { n: weeks.length })}</p>
           </div>
 
-          {/* Stand */}
-          <Card id="plan-settings" title={t('Dein Stand')} note={t('Wird automatisch gespeichert.')}>
-            <div className={`grid items-start gap-6 ${isTri ? 'lg:grid-cols-3' : 'md:grid-cols-2'}`}>
-              <Field icon={Bike} label={t('FTP')} hint={t('Watt, die du etwa 1 h halten kannst')}>
-                <input
-                  id="plan-ftp"
-                  inputMode="numeric"
-                  value={settings.ftp}
-                  onChange={(e) => set({ ftp: e.target.value.replace(/\D/g, '').slice(0, 4) })}
-                  placeholder="250"
-                  aria-label={t('FTP in Watt')}
-                  className="h-10 w-20 rounded-lg border border-separator bg-bg px-2 text-right text-body tabular-nums outline-none focus:border-label"
-                />
-                <span className="text-footnote text-label-2">W</span>
-              </Field>
-              <TimeField
-                icon={Footprints}
-                label={t('Laufzeit')}
-                hint={t('aktuelle Bestzeit')}
-                value={settings.runTime}
-                onChange={(v) => set({ runTime: v })}
-                defaultValue={settings.runDistance === '10k' ? '52:00' : '25:00'}
-                minMinutes={settings.runDistance === '10k' ? 25 : 12}
-                maxMinutes={settings.runDistance === '10k' ? 99 : 59}
-                wheelLabel={t('Laufzeit über {d}', { d: settings.runDistance === '10k' ? '10 km' : '5 km' })}
-              >
-                <select
-                  value={settings.runDistance}
-                  onChange={(e) => {
-                    const runDistance = e.target.value
-                    // Zeit grob umrechnen (Riegel), damit sie zur neuen Strecke passt
-                    const sec = parseTime(settings.runTime)
-                    const conv = sec ? Math.round(sec * Math.pow(runDistance === '10k' ? 2 : 0.5, 1.06)) : null
-                    const [lo, hi] = runDistance === '10k' ? [25, 99] : [12, 59]
-                    const c = conv ? Math.min(hi * 60 + 59, Math.max(lo * 60, conv)) : null
-                    set({ runDistance, runTime: c ? `${Math.floor(c / 60)}:${String(c % 60).padStart(2, '0')}` : settings.runTime })
-                  }}
-                  aria-label={t('Distanz')}
-                  className="h-10 rounded-lg border border-separator bg-bg px-2 text-subhead outline-none focus:border-label"
-                >
-                  <option value="5k">5 km</option>
-                  <option value="10k">10 km</option>
-                </select>
-              </TimeField>
-              {isTri && (
-                <TimeField
-                  icon={Waves}
-                  label={t('Schwimmen')}
-                  hint={t('lockeres Dauertempo pro 100 m')}
-                  value={settings.swimPace}
-                  onChange={(v) => set({ swimPace: v })}
-                  defaultValue="2:00"
-                  minMinutes={1}
-                  maxMinutes={4}
-                  wheelLabel={t('Schwimmtempo pro 100 m')}
-                />
-              )}
-            </div>
-          </Card>
 
           <Overview
+            onEnter={() => setDialog(true)}
             weeks={weeks}
             allWeeks={allWeeks}
             settings={settings}
@@ -160,13 +104,24 @@ export default function PlanTab({ goal, today, plans, setPlans, recurringState, 
             auto={planState?.autoTests !== false}
             setAuto={(on) => setPlanState({ ...(planState ?? {}), settings, autoTests: on })}
           />
+          {dialog && (
+            <ResultDialog
+              settings={settings}
+              isTri={isTri}
+              onClose={() => setDialog(false)}
+              onSave={(patch) => {
+                set(patch)
+                setDialog(false)
+              }}
+            />
+          )}
         </>
       )}
     </div>
   )
 }
 
-function Overview({ weeks, allWeeks, settings, startKey, isTri, auto, setAuto }) {
+function Overview({ onEnter, weeks, allWeeks, settings, startKey, isTri, auto, setAuto }) {
   const z = zoneTable(settings)
   const tests = weeks.filter((w) => w.test)
   const weekNo = new Map(allWeeks.map((w, i) => [w.weekKey, i + 1]))
@@ -179,10 +134,6 @@ function Overview({ weeks, allWeeks, settings, startKey, isTri, auto, setAuto })
     } else phases.push({ phase: w.phase, n: 1, from: w.weekKey, to: w.weekKey })
   }
   const short = (key) => fmtDate(fromKey(key), { day: '2-digit', month: 'short' })
-  const enterResult = () => {
-    document.getElementById('plan-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    document.getElementById('plan-ftp')?.focus({ preventScroll: true })
-  }
   const stamp = (key) => (key ? fmtDate(fromKey(key), { day: 'numeric', month: 'short' }) : t('noch offen'))
   const runLabel = settings.runDistance === '10k' ? '10 km' : '5 km'
 
@@ -235,6 +186,11 @@ function Overview({ weeks, allWeeks, settings, startKey, isTri, auto, setAuto })
           <TestTile label="FTP" value={settings.ftp ? `${settings.ftp} W` : '–'} date={stamp(settings.ftp && settings.ftpDate)} />
           <TestTile label={runLabel} value={parseTime(settings.runTime) ? settings.runTime : '–'} date={stamp(parseTime(settings.runTime) && settings.runDate)} />
           {isTri && <TestTile label={t('100 m')} value={parseTime(settings.swimPace) ? settings.swimPace : '–'} date={stamp(parseTime(settings.swimPace) && settings.swimDate)} />}
+          <li className="flex items-center">
+            <button onClick={onEnter} className="h-11 rounded-full bg-label px-4 text-subhead font-semibold text-on-label hover:opacity-85">
+              {t('Ergebnis eintragen')}
+            </button>
+          </li>
         </ul>
         <label className="mt-4 flex items-center justify-between gap-3 text-subhead">
           <span>{t('Tests automatisch in den Kalender eintragen')}</span>
@@ -249,7 +205,7 @@ function Overview({ weeks, allWeeks, settings, startKey, isTri, auto, setAuto })
                   {fmtDate(fromKey(w.weekKey), { day: 'numeric', month: 'short' })}
                 </span>
                 <span className="shrink-0 text-footnote text-label-2">{t('Woche {n}', { n: weekNo.get(w.weekKey) })}</span>
-                <button onClick={enterResult} className="h-9 shrink-0 rounded-full border border-separator px-3.5 text-footnote font-semibold hover:bg-fill">
+                <button onClick={onEnter} className="h-9 shrink-0 rounded-full border border-separator px-3.5 text-footnote font-semibold hover:bg-fill">
                   {t('Ergebnis eintragen')}
                 </button>
               </li>
@@ -270,6 +226,112 @@ function Overview({ weeks, allWeeks, settings, startKey, isTri, auto, setAuto })
 
       <p className="px-1 text-footnote text-label-2">{t('Ein Überblick nach gängigen Trainingsregeln, kein Ersatz für einen Trainer.')}</p>
     </>
+  )
+}
+
+/** Fenster „Ergebnis eintragen“: neue Testwerte; gespeichert werden nur geänderte Werte (mit heutigem Datum) */
+function ResultDialog({ settings, isTri, onClose, onSave }) {
+  const [draft, setDraft] = useState(settings)
+  const upd = (patch) => setDraft((d) => ({ ...d, ...patch }))
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', onKey)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prev
+    }
+  }, [onClose])
+  const keys = ['ftp', 'runTime', 'runDistance', 'swimPace']
+  const patch = Object.fromEntries(keys.filter((k) => (draft[k] ?? '') !== (settings[k] ?? '')).map((k) => [k, draft[k]]))
+  const changed = Object.keys(patch).length > 0
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={onClose}>
+      <form
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="result-title"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (changed) onSave(patch)
+          else onClose()
+        }}
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl"
+      >
+        <div className="sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center border-b border-separator bg-surface px-2 py-1">
+          <button type="button" onClick={onClose} className="h-11 justify-self-start rounded-full px-3 text-body hover:bg-fill">
+            {t('Abbrechen')}
+          </button>
+          <h2 id="result-title" className="text-headline font-semibold whitespace-nowrap">
+            {t('Testergebnis')}
+          </h2>
+          <button type="submit" className="h-11 justify-self-end rounded-full px-3 text-body font-semibold hover:bg-fill">
+            {t('Speichern')}
+          </button>
+        </div>
+        <div className="space-y-6 px-5 pt-5">
+          <p className="text-subhead text-label-2">{t('Trag deine neuen Werte aus dem Test ein. Die Zonen rechnen sich danach neu.')}</p>
+        <div className="space-y-6">
+          <Field icon={Bike} label={t('FTP')} hint={t('Watt, die du etwa 1 h halten kannst')}>
+            <input
+                                inputMode="numeric"
+              value={draft.ftp}
+              onChange={(e) => upd({ ftp: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+              placeholder="250"
+              aria-label={t('FTP in Watt')}
+              className="h-10 w-20 rounded-lg border border-separator bg-bg px-2 text-right text-body tabular-nums outline-none focus:border-label"
+            />
+            <span className="text-footnote text-label-2">W</span>
+          </Field>
+          <TimeField
+            icon={Footprints}
+            label={t('Laufzeit')}
+            hint={t('aktuelle Bestzeit')}
+            value={draft.runTime}
+            onChange={(v) => upd({ runTime: v })}
+            defaultValue={draft.runDistance === '10k' ? '52:00' : '25:00'}
+            minMinutes={draft.runDistance === '10k' ? 25 : 12}
+            maxMinutes={draft.runDistance === '10k' ? 99 : 59}
+            wheelLabel={t('Laufzeit über {d}', { d: draft.runDistance === '10k' ? '10 km' : '5 km' })}
+          >
+            <select
+              value={draft.runDistance}
+              onChange={(e) => {
+                const runDistance = e.target.value
+                // Zeit grob umrechnen (Riegel), damit sie zur neuen Strecke passt
+                const sec = parseTime(draft.runTime)
+                const conv = sec ? Math.round(sec * Math.pow(runDistance === '10k' ? 2 : 0.5, 1.06)) : null
+                const [lo, hi] = runDistance === '10k' ? [25, 99] : [12, 59]
+                const c = conv ? Math.min(hi * 60 + 59, Math.max(lo * 60, conv)) : null
+                upd({ runDistance, runTime: c ? `${Math.floor(c / 60)}:${String(c % 60).padStart(2, '0')}` : draft.runTime })
+              }}
+              aria-label={t('Distanz')}
+              className="h-10 rounded-lg border border-separator bg-bg px-2 text-subhead outline-none focus:border-label"
+            >
+              <option value="5k">5 km</option>
+              <option value="10k">10 km</option>
+            </select>
+          </TimeField>
+          {isTri && (
+            <TimeField
+              icon={Waves}
+              label={t('Schwimmen')}
+              hint={t('lockeres Dauertempo pro 100 m')}
+              value={draft.swimPace}
+              onChange={(v) => upd({ swimPace: v })}
+              defaultValue="2:00"
+              minMinutes={1}
+              maxMinutes={4}
+              wheelLabel={t('Schwimmtempo pro 100 m')}
+            />
+          )}
+        </div>
+        </div>
+      </form>
+    </div>
   )
 }
 
