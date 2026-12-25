@@ -4,7 +4,8 @@
  */
 export default function SlideSwitch({ label, value, options, onChange }) {
   const right = value === options[1].value
-  const toggle = () => onChange(right ? options[0].value : options[1].value)
+  // zweites Argument: der Schalter selbst (z. B. als Ausgangspunkt für die Kreis-Animation beim Moduswechsel)
+  const toggle = (e) => onChange(right ? options[0].value : options[1].value, e.currentTarget)
   return (
     <button
       type="button"
@@ -15,7 +16,7 @@ export default function SlideSwitch({ label, value, options, onChange }) {
       onKeyDown={(e) => {
         if ((e.key === 'ArrowRight' && !right) || (e.key === 'ArrowLeft' && right)) {
           e.preventDefault()
-          toggle()
+          toggle(e)
         }
       }}
       className="group relative ml-auto grid h-10 w-32 shrink-0 grid-cols-2 items-center rounded-full bg-fill p-1 outline-none focus-visible:ring-2 focus-visible:ring-label"

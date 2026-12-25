@@ -22,7 +22,8 @@ import { syncAvailable, useAuth, useSyncedState } from './lib/sync'
 import { mondayOf, addDays, toKey, fmtDate, isoWeek, startOfDay, WEEKDAYS_LONG } from './lib/utils'
 import { getLang, setLang, t } from './lib/i18n'
 import { saveReminderLang } from './lib/push'
-import { getTheme, setTheme } from './lib/theme'
+import { flushSync } from 'react-dom'
+import { getTheme, switchTheme } from './lib/theme'
 import { useSlideClass } from './lib/motion'
 
 function useToday() {
@@ -95,10 +96,8 @@ export default function App() {
   const [tab, setTab] = useTab()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [theme, setThemeState] = useState(getTheme) // 'system' | 'light' | 'dark'
-  const chooseTheme = (mode) => {
-    setTheme(mode)
-    setThemeState(mode)
-  }
+  // Kreis-Animation vom Schalter aus (fromEl); flushSync, damit der neue Zustand im Übergangsbild schon steht
+  const chooseTheme = (mode, fromEl) => switchTheme(mode, fromEl, () => flushSync(() => setThemeState(mode)))
   const [addSignal, setAddSignal] = useState(0) // „Einheit hinzufügen“ im Seitenkopf öffnet das Sheet im Kalender
   // Hinweis „Einheiten warten heute“: geschlossen gilt bis Tagesende (nur in diesem Tab des Browsers)
   const [bannerDay, setBannerDay] = useState(() => {
