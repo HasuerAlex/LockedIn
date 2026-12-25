@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, Check, Trash2, Copy, Repeat, ChevronLeft, ChevronRight, Star, MessageSquare, Zap, Thermometer } from 'lucide-react'
+import { Plus, Check, Trash2, Copy, Repeat, ChevronLeft, ChevronRight, ChevronUp, Star, MessageSquare, Zap, Thermometer } from 'lucide-react'
 import Toggle from './Toggle'
+import Morph from './Morph'
+import { useSlideClass } from '../lib/motion'
 import { SPORTS, WEEKDAYS, WEEKDAYS_LONG, addDays, fmtDate, fmtDuration, fmtHours, toKey, uid } from '../lib/utils'
 
 import { weekSessions } from '../lib/week'
@@ -129,6 +131,26 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
     )
   }
 
+  // Löschen mit Animation: erst ausblenden, dann entfernen. Neu (oder per „Widerrufen“ zurück) erscheinende Einheiten springen an ihren Platz.
+  const [leaving, setLeaving] = useState(() => new Set())
+  const animateOut = (id, done) => {
+    setLeaving((set) => new Set(set).add(id))
+    setTimeout(() => {
+      done()
+      setLeaving((set) => {
+        const next = new Set(set)
+        next.delete(id)
+        return next
+      })
+    }, 200)
+  }
+  const known = useRef({ weekKey: null, ids: new Set() })
+  useEffect(() => {
+    known.current = { weekKey, ids: new Set(sessions.map((s) => s.id)) }
+  })
+  const isNew = (id) => known.current.weekKey === weekKey && !known.current.ids.has(id)
+  const slideClass = useSlideClass(weekStart.getTime())
+
   const remove = (session) => {
     if (session.recurring) return setDeleting(session)
     const index = ownSessions.findIndex((s) => s.id === session.id)
@@ -178,7 +200,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
     <section aria-labelledby="plan-title" className="space-y-4">
       {/* Zusammenfassung */}
       {sessions.length > 0 && bySport.length > 0 && (
-        <div className="rounded-3xl bg-surface p-5">
+        <div data-spotlight className="rounded-3xl bg-surface p-5">
           <p className="text-subhead text-label-2">{t('Trainingsstunden diese Woche')}</p>
           <p className="mt-0.5 text-title-2 font-bold tabular-nums">
             {fmtHours(doneMin)} <span className="font-semibold text-label-2">{t('von {n} h', { n: fmtHours(plannedMin) })}</span>
@@ -226,7 +248,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
       )}
 
       {/* Kalender: Kopf mit Woche und Navigation, darunter eine Zeile pro Tag */}
-      <div className="overflow-hidden rounded-3xl bg-surface">
+      <div data-spotlight className="overflow-hidden rounded-3xl bg-surface">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-separator px-5 py-4">
           <div aria-live="polite">
             <p className="text-caption font-semibold tracking-[0.12em] text-label-2 uppercase">{isCurrentWeek ? t('Diese Woche') : t('Woche')}</p>
@@ -266,7 +288,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
           </div>
         </div>
 
-        <ol>
+        <ol key={weekKey} className={slideClass}>
           {WEEKDAYS_LONG.map((name, dayIdx) => {
             const date = addDays(weekStart, dayIdx)
             const isToday = dayIdx === todayIdx
@@ -293,16 +315,16 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
 
                   <ul className="flex min-w-0 flex-wrap items-center gap-2">
                     {daySessions.map((s) => (
-                      <SessionChip key={s.id} s={s} onToggle={() => toggle(s)} onEdit={() => setEditing(s)} />
+                      <SessionChip key={s.id} s={s} motion={leaving.has(s.id) ? 'leaving' : isNew(s.id) ? 'pop-in' : ''} onToggle={() => toggle(s)} onEdit={() => setEditing(s)} />
                     ))}
                     <li>
                       <button
                         onClick={() => setSheetDay(dayIdx)}
                         aria-label={t('Einheit am {day} hinzufügen', { day: name })}
-                        className={`inline-flex h-9 items-center justify-center gap-1 rounded-full border border-dashed border-separator text-footnote font-semibold text-label-2 hover:border-label-2 hover:text-label ${trainingDay ? 'w-9 sm:w-auto sm:px-3' : 'px-3'}`}
+                        className="expand-btn inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-full border border-dashed border-separator px-2.5 text-footnote font-semibold text-label-2 hover:border-label-2 hover:text-label"
                       >
-                        <Plus className="size-4" aria-hidden />
-                        <span className={trainingDay ? 'hidden sm:inline' : ''}>{t('Einheit')}</span>
+                        <Plus className="size-4 shrink-0" aria-hidden />
+                        <span className={`expand-label ${trainingDay ? 'max-sm:hidden' : ''}`}>{t('Einheit')}</span>
                       </button>
                     </li>
                   </ul>
@@ -317,7 +339,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
                         aria-label={entry.note ? t('Notiz am {day} (vorhanden)', { day: name }) : t('Notiz am {day}', { day: name })}
                         className={`relative grid size-9 place-items-center rounded-full hover:bg-fill ${open || entry.note ? 'text-label' : 'text-label-2'}`}
                       >
-                        <MessageSquare className={`size-[18px] ${entry.note ? 'fill-current/15' : ''}`} aria-hidden />
+                        <Morph on={open} from={MessageSquare} to={ChevronUp} className={`size-[18px] ${entry.note && !open ? 'fill-current/15' : ''}`} />
                         {entry.note && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-label" aria-hidden />}
                       </button>
                     )}
@@ -335,7 +357,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
                 </div>
 
                 {(withDetails.length > 0 || ftpTest || entry.sick) && (
-                  <div className="space-y-2 pr-4 pb-3 pl-[4.75rem] sm:pr-5 sm:pl-[5.75rem]">
+                  <div className="expand-in"><div className="space-y-2 pr-4 pb-3 pl-[4.75rem] sm:pr-5 sm:pl-[5.75rem]">
                     {entry.sick && (
                       <p className="flex items-center gap-1.5 text-footnote font-semibold">
                         <Thermometer className="size-4" aria-hidden /> {t('Krank')}
@@ -356,7 +378,7 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
                         }}
                       />
                     )}
-                  </div>
+                  </div></div>
                 )}
 
                 {open && <DayNote id={`day-${dateKey}`} entry={entry} onNote={(note) => updateDay(dateKey, { note })} />}
@@ -383,7 +405,11 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
           defaultDay={editing.day}
           onClose={() => setEditing(null)}
           onDelete={() => {
-            remove(editing)
+            if (editing.recurring) remove(editing)
+            else {
+              const s = editing
+              animateOut(s.id, () => remove(s))
+            }
             setEditing(null)
           }}
           onAdd={(data) => {
@@ -412,8 +438,14 @@ export default function WeeklyPlan({ weekStart, today, plans, setPlans, recurrin
           title={t('„{name}“ wiederholt sich jede Woche.', { name: deleting.title })}
           onClose={() => setDeleting(null)}
           actions={[
-            { label: t('Nur diese Woche entfernen'), onSelect: () => skipThisWeek(deleting) },
-            { label: t('Ab dieser Woche löschen'), onSelect: () => endFromThisWeek(deleting), destructive: true },
+            { label: t('Nur diese Woche entfernen'), onSelect: () => {
+              const s = deleting
+              animateOut(s.id, () => skipThisWeek(s))
+            } },
+            { label: t('Ab dieser Woche löschen'), onSelect: () => {
+              const s = deleting
+              animateOut(s.id, () => endFromThisWeek(s))
+            }, destructive: true },
           ]}
         />
       )}
@@ -462,7 +494,7 @@ function DayNote({ id, entry, onNote }) {
   useEffect(() => () => clearTimeout(timer.current), [])
 
   return (
-    <div id={id} className="pr-4 pb-4 pl-[4.75rem] sm:pr-5 sm:pl-[5.75rem]">
+    <div id={id} className="expand-in"><div className="pr-4 pb-4 pl-[4.75rem] sm:pr-5 sm:pl-[5.75rem]">
       <label className="block text-footnote text-label-2">
         {t('Notizen')}
         <textarea
@@ -484,7 +516,7 @@ function DayNote({ id, entry, onNote }) {
           className="mt-1 block w-full resize-y rounded-xl border border-separator bg-bg px-3 py-2.5 text-body text-label outline-none placeholder:text-label-2/70 focus:border-label"
         />
       </label>
-    </div>
+    </div></div>
   )
 }
 
@@ -495,14 +527,14 @@ const fmtClock = (min) => {
 }
 
 /** Einheit als Chip: Kreis zum Abhaken, Rest öffnet das Bearbeiten (dort auch Löschen) */
-function SessionChip({ s, onToggle, onEdit }) {
+function SessionChip({ s, motion = '', onToggle, onEdit }) {
   const sport = SPORTS[s.sport] ?? SPORTS.run
   const Icon = sport.icon
   const meta = [sport.label, s.start, fmtDuration(s.duration), s.intensity === 'high' ? t('intensiv') : null, s.distance ? `${num(s.distance)} km` : null, s.recurring ? t('Wöchentlich') : null]
     .filter(Boolean)
     .join(', ')
   return (
-    <li className={`flex h-9 max-w-full items-center rounded-full pr-1 ${s.done ? `${sport.tint}` : 'bg-bg'}`}>
+    <li className={`flex h-9 max-w-full items-center rounded-full pr-1 transition-colors ${s.done ? `${sport.tint}` : 'bg-bg'} ${motion}`}>
       <button
         role="checkbox"
         aria-checked={s.done}
@@ -515,7 +547,9 @@ function SessionChip({ s, onToggle, onEdit }) {
             s.done ? `${sport.bg} ${sport.border} text-on-tint` : 'border-label-2 group-hover:border-label'
           }`}
         >
-          {s.done && <Check className="size-3.5" strokeWidth={3} />}
+          <span className="morph" aria-hidden>
+            <Check className="size-3.5" strokeWidth={3} data-on={String(Boolean(s.done))} />
+          </span>
         </span>
       </button>
       <button

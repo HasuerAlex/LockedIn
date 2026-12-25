@@ -29,7 +29,13 @@ export default function Sidebar({ tab, setTab, user, onOpenSettings }) {
       </div>
 
       <nav aria-label={t('Bereiche')} className="mt-10">
-        <ul role="tablist" aria-orientation="vertical" className="space-y-1">
+        <ul role="tablist" aria-orientation="vertical" className="relative space-y-1">
+          {/* Markierung gleitet zum aktiven Bereich (44 px Zeile + 4 px Abstand) */}
+          <li
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-11 rounded-xl border border-separator bg-surface shadow-sm transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{ translate: `0 ${Math.max(0, TABS.findIndex((x) => x.id === tab)) * 48}px` }}
+          />
           {TABS.map((item) => {
             const Icon = item.icon
             const active = tab === item.id
@@ -39,8 +45,8 @@ export default function Sidebar({ tab, setTab, user, onOpenSettings }) {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setTab(item.id)}
-                  className={`flex h-11 w-full items-center gap-3 rounded-xl border px-3 text-subhead font-semibold transition-colors ${
-                    active ? 'border-separator bg-surface text-label shadow-sm' : 'border-transparent text-label-2 hover:bg-fill/60 hover:text-label'
+                  className={`relative flex h-11 w-full items-center gap-3 rounded-xl px-3 text-subhead font-semibold ${
+                    active ? 'text-label' : 'text-label-2 hover:bg-fill/60 hover:text-label'
                   }`}
                 >
                   <Icon className="size-[18px] shrink-0" aria-hidden />

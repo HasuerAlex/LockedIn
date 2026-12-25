@@ -23,6 +23,7 @@ import { mondayOf, addDays, toKey, fmtDate, isoWeek, startOfDay, WEEKDAYS_LONG }
 import { getLang, setLang, t } from './lib/i18n'
 import { saveReminderLang } from './lib/push'
 import { getTheme, setTheme } from './lib/theme'
+import { useSlideClass } from './lib/motion'
 
 function useToday() {
   const [today, setToday] = useState(() => startOfDay(new Date()))
@@ -242,6 +243,7 @@ export default function App() {
   })
 
   const isCurrentWeek = toKey(weekStart) === toKey(currentMonday)
+  const tabSlide = useSlideClass(TABS.findIndex((x) => x.id === tab))
   const openToday = sessionsFor(today).filter((s) => !s.done).length
   const weekEnd = addDays(weekStart, 6)
 
@@ -317,6 +319,7 @@ export default function App() {
           onOpenSettings={() => setSettingsOpen(true)}
         />
         <TabBar tab={tab} setTab={setTab} />
+        <div key={tab} className={`space-y-8 ${tabSlide}`}>
 
         {tab === 'ernaehrung' && <PageHeader eyebrow={t('Ernährung')} title={t('Deine Ernährung')} subtitle={t('Mahlzeiten, Kalorien und Makros für jeden Tag.')} />}
         {tab === 'ernaehrung' && (
@@ -365,10 +368,13 @@ export default function App() {
               subtitle={t('Jeden Tag dasselbe. Nach einem Jahr der Unterschied.')}
               action={
                 <button
+                  data-magnetic
                   onClick={() => setAddSignal((n) => n + 1)}
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-label px-5 text-subhead font-semibold text-on-label hover:opacity-85 active:opacity-70"
+                  aria-label={t('Einheit hinzufügen')}
+                  className="expand-btn inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-label px-3.5 text-subhead font-semibold text-on-label hover:opacity-85"
                 >
-                  <Plus className="size-4" aria-hidden /> {t('Einheit hinzufügen')}
+                  <Plus className="size-4 shrink-0" aria-hidden />
+                  <span className="expand-label">{t('Einheit hinzufügen')}</span>
                 </button>
               }
             />
@@ -461,6 +467,7 @@ export default function App() {
           </>
         )}
 
+        </div>
               </main>
 
       {lastUndo && (

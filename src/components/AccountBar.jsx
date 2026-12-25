@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Cloud, CloudOff, LogOut, Settings } from 'lucide-react'
 import { signIn, signOutUser, syncAvailable } from '../lib/sync'
 import { t } from '../lib/i18n'
+import Morph from './Morph'
 
 function useOnline() {
   const [online, setOnline] = useState(() => navigator.onLine)
@@ -56,7 +57,7 @@ export default function AccountBar({ brand, user, ready, error, clearError, onOp
           {brand}
           {user ? (
             <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-footnote text-label-2" aria-live="polite">
-              {online ? <Cloud className="size-3.5 shrink-0" aria-hidden /> : <CloudOff className="size-3.5 shrink-0" aria-hidden />}
+              <Morph on={!online} from={Cloud} to={CloudOff} className="size-3.5 shrink-0" />
               <span className="truncate">
                 {online ? t('Synchronisiert') : t('Offline, Änderungen gehen später raus')}
                 {user.email && <span className="hidden sm:inline"> · {user.email}</span>}

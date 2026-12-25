@@ -22,7 +22,7 @@ export default function GoalBanner({ goal, setGoal, today }) {
 
   if (!goal) {
     return (
-      <section aria-labelledby="goal-title" className="rounded-3xl bg-surface p-5 sm:p-8">
+      <section data-spotlight aria-labelledby="goal-title" className="rounded-3xl bg-surface p-5 sm:p-8">
         {editing ? (
           <GoalForm
             goal={{ title: '', race: DEFAULT_RACE, startDate: toKey(today), targetDate: '' }}
@@ -37,6 +37,7 @@ export default function GoalBanner({ goal, setGoal, today }) {
             </h2>
             <p className="mt-2 text-subhead text-label-2">{t('Leg deinen Wettkampf fest, dann zählt die App die Tage bis zum Start.')}</p>
             <button
+              data-magnetic
               onClick={() => setEditing(true)}
               className="mt-5 inline-flex h-11 items-center gap-1.5 rounded-full bg-label px-5 text-subhead font-semibold text-on-label hover:opacity-85 active:opacity-70"
             >
@@ -73,7 +74,7 @@ export default function GoalBanner({ goal, setGoal, today }) {
   else position = t('. Als Rennen gedacht wärst du jetzt {where}.', { where: t(PHASE[current.sport]) })
 
   return (
-    <section aria-labelledby="goal-title" className="rounded-3xl bg-surface p-5 sm:p-8">
+    <section data-spotlight aria-labelledby="goal-title" className="rounded-3xl bg-surface p-5 sm:p-8">
       {editing ? (
         <GoalForm goal={goal} onCancel={() => setEditing(false)} onSave={(g) => (setGoal(g), setEditing(false))} />
       ) : (

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { CalendarClock, CalendarRange, Waves, Bike, Footprints, Undo2, X } from 'lucide-react'
 import { fmtDate, fromKey, mondayOf, toKey } from '../lib/utils'
-import { anchorOf, parseTime, PHASE_LABEL, planWeeks, zoneTable } from '../lib/trainingPlan'
+import { useCountUp } from '../lib/motion'
+import { anchorOf, fmtPace, parseTime, PHASE_LABEL, planWeeks, zoneTable } from '../lib/trainingPlan'
 import { addDaysKey } from '../lib/week'
 import TimeWheel from './TimeWheel'
 import Toggle from './Toggle'
@@ -181,11 +182,11 @@ function Overview({ onEnter, weeks, allWeeks, settings, startKey, isTri, auto, s
 
       <Card title={t('Tests alle 6 Wochen')} note={t('FTP-Test und 5-km-Test werden automatisch eingetragen.')}>
         <ul className="flex flex-wrap gap-3">
-          <TestTile label="FTP" value={settings.ftp ? `${settings.ftp} W` : '–'} date={stamp(settings.ftp && settings.ftpDate)} />
-          <TestTile label={runLabel} value={parseTime(settings.runTime) ? settings.runTime : '–'} date={stamp(parseTime(settings.runTime) && settings.runDate)} />
-          {isTri && <TestTile label={t('100 m')} value={parseTime(settings.swimPace) ? settings.swimPace : '–'} date={stamp(parseTime(settings.swimPace) && settings.swimDate)} />}
+          <TestTile label="FTP" num={Number(settings.ftp) || null} format={(v) => `${Math.round(v)} W`} date={stamp(settings.ftp && settings.ftpDate)} />
+          <TestTile label={runLabel} num={parseTime(settings.runTime)} format={fmtPace} date={stamp(parseTime(settings.runTime) && settings.runDate)} />
+          {isTri && <TestTile label={t('100 m')} num={parseTime(settings.swimPace)} format={fmtPace} date={stamp(parseTime(settings.swimPace) && settings.swimDate)} />}
           <li className="flex items-center">
-            <button onClick={onEnter} className="h-11 rounded-full bg-label px-4 text-subhead font-semibold text-on-label hover:opacity-85">
+            <button data-magnetic onClick={onEnter} className="h-11 rounded-full bg-label px-4 text-subhead font-semibold text-on-label hover:opacity-85">
               {t('Ergebnis eintragen')}
             </button>
           </li>
@@ -336,7 +337,7 @@ function ResultDialog({ settings, isTri, onClose, onSave }) {
 function Card({ id, title, note, children }) {
   const headingId = `${id ?? title.replace(/\W+/g, '-').toLowerCase()}-title`
   return (
-    <section id={id} aria-labelledby={headingId} className="scroll-mt-6 rounded-3xl bg-surface p-5 sm:p-6">
+    <section id={id} aria-labelledby={headingId} data-spotlight className="scroll-mt-6 rounded-3xl bg-surface p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id={headingId} className="text-headline font-bold tracking-tight uppercase">
           {title}
@@ -348,11 +349,13 @@ function Card({ id, title, note, children }) {
   )
 }
 
-function TestTile({ label, value, date }) {
+/** Testwert-Kachel: ein neuer Wert zählt von altem Wert hoch (bzw. runter) */
+function TestTile({ label, num, format, date }) {
+  const shown = useCountUp(num)
   return (
     <li className="min-w-24 rounded-2xl border border-separator px-4 py-3">
       <p className="text-caption font-semibold tracking-[0.12em] text-label-2 uppercase">{label}</p>
-      <p className="mt-0.5 text-title-3 font-bold tabular-nums">{value}</p>
+      <p className="mt-0.5 text-title-3 font-bold tabular-nums">{num ? format(Math.round(shown)) : '–'}</p>
       <p className="text-caption text-label-2">{date}</p>
     </li>
   )

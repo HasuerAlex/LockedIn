@@ -162,3 +162,120 @@ body {
     display: none;
   }
 }
+
+/* ---------- Bewegung (bei „Bewegung reduzieren“ oben abgeschaltet) ---------- */
+@layer base {
+  /* Button-Druck: kurz kleiner, federt zurück. Gilt für alle Buttons außer Schaltern (die haben „Squash“).
+     Übergänge sind Transitions, keine festen Abläufe: ändert man mitten drin die Meinung, reagiert alles sofort. */
+  button {
+    transition:
+      scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      translate 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease,
+      opacity 150ms ease !important;
+  }
+  button:not(:disabled):not([role='switch']):active {
+    scale: 0.96;
+    transition-duration: 90ms, 220ms, 150ms, 150ms, 150ms, 150ms, 150ms !important;
+  }
+}
+
+/* Spotlight: Licht genau unter der Maus (Position setzt lib/motion.js) */
+[data-spotlight] {
+  position: relative;
+  isolation: isolate;
+}
+[data-spotlight]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms ease;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--color-label) 6%, transparent), transparent 70%);
+}
+@media (hover: hover) {
+  [data-spotlight]:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Aufklappende Karten: wachsen aus ihrer Stelle heraus */
+@keyframes expand-in {
+  from { grid-template-rows: 0fr; opacity: 0; }
+  to { grid-template-rows: 1fr; opacity: 1; }
+}
+.expand-in {
+  display: grid;
+  animation: expand-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.expand-in > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Richtung: vorwärts von rechts, zurück von links */
+@keyframes slide-from-right {
+  from { opacity: 0; translate: 28px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes slide-from-left {
+  from { opacity: 0; translate: -28px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+.slide-forward { animation: slide-from-right 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+.slide-back { animation: slide-from-left 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Kommen und Gehen (z. B. Einheit löschen und per „Widerrufen“ zurückholen) */
+@keyframes pop-in {
+  from { opacity: 0; scale: 0.8; }
+  60% { opacity: 1; scale: 1.04; }
+  to { opacity: 1; scale: 1; }
+}
+.pop-in { animation: pop-in 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+.leaving {
+  opacity: 0 !important;
+  scale: 0.8 !important;
+  transition: opacity 200ms ease, scale 200ms ease !important;
+  pointer-events: none;
+}
+
+/* Aufklappender Button: Beschriftung erscheint erst, wenn man sie braucht (Maus darüber oder Tastatur-Fokus).
+   Auf Touch-Geräten ohne Hover bleibt sie immer sichtbar. */
+@media (hover: hover) {
+  .expand-btn .expand-label {
+    display: inline-block;
+    max-width: 0;
+    opacity: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: max-width 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, margin 280ms ease;
+    margin-left: -0.375rem;
+  }
+  .expand-btn:hover .expand-label,
+  .expand-btn:focus-visible .expand-label {
+    max-width: 14rem;
+    opacity: 1;
+    margin-left: 0;
+  }
+}
+
+/* Symbol-Morphing: ein Symbol verwandelt sich ins nächste */
+.morph {
+  display: inline-grid;
+}
+.morph > * {
+  grid-area: 1 / 1;
+  transition: opacity 220ms ease, scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1), rotate 260ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 220ms ease;
+}
+.morph > [data-on='false'] {
+  opacity: 0;
+  scale: 0.4;
+  rotate: -90deg;
+  filter: blur(2px);
+}

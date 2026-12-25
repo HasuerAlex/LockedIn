@@ -63,6 +63,7 @@ export default function Landing({ lang, setLang, onGuest }) {
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
           <button
+            data-magnetic
             onClick={login}
             disabled={busy}
             className="inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-label px-6 text-headline font-semibold text-on-label hover:opacity-85 active:opacity-70 disabled:opacity-50"

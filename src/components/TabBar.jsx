@@ -59,7 +59,15 @@ export default function TabBar({ tab, setTab }) {
         // oder die Seite unten nachfedert, blitzt darunter kein Seiteninhalt durch.
         className="fixed inset-x-0 bottom-0 z-30 !m-0 border-t border-separator bg-surface pb-[env(safe-area-inset-bottom)] after:absolute after:inset-x-0 after:top-full after:h-[50vh] after:bg-surface lg:hidden"
       >
-        <div role="tablist" className="mx-auto grid max-w-lg grid-cols-5">
+        <div role="tablist" className="relative mx-auto grid max-w-lg grid-cols-5">
+          {/* Markierung gleitet unter den aktiven Tab */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-1.5 bottom-1.5 left-0 w-1/5 px-2 transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{ translate: `${Math.max(0, TABS.findIndex((x) => x.id === tab)) * 100}% 0` }}
+          >
+            <span className="block h-full rounded-xl bg-fill" />
+          </span>
           {TABS.map((t) => {
             const Icon = t.icon
             const active = tab === t.id
@@ -69,7 +77,7 @@ export default function TabBar({ tab, setTab }) {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTab(t.id)}
-                className={`flex h-14 flex-col items-center justify-center gap-0.5 text-caption font-semibold ${active ? 'text-label' : 'text-label-2'}`}
+                className={`relative flex h-14 flex-col items-center justify-center gap-0.5 text-caption font-semibold ${active ? 'text-label' : 'text-label-2'}`}
               >
                 <Icon className="size-6" strokeWidth={active ? 2.4 : 1.8} aria-hidden />
                 {t.label}

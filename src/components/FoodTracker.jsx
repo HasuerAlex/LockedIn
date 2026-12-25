@@ -160,7 +160,7 @@ function Bar({ label, value, goal, unit }) {
 function Targets({ target, eaten }) {
   const left = target ? target.kcal - eaten.kcal : 0
   return (
-    <section aria-labelledby="targets-title" className="rounded-3xl bg-surface p-5">
+    <section data-spotlight aria-labelledby="targets-title" className="rounded-3xl bg-surface p-5">
       <h2 id="targets-title" className="text-subhead text-label-2">
         {t('Kalorien')}
       </h2>
@@ -199,10 +199,12 @@ function Meals({ entries, onAdd, onRemove }) {
           {t('Mahlzeiten')}
         </h2>
         <button
+          data-magnetic
           onClick={() => onAdd(mealForNow())}
-          className="inline-flex h-11 items-center gap-1.5 rounded-full bg-label px-4 text-subhead font-semibold text-on-label hover:opacity-85 active:opacity-70"
+          aria-label={t('Eintrag')}
+          className="expand-btn inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-label px-3 text-subhead font-semibold text-on-label hover:opacity-85"
         >
-          <Plus className="size-5" /> {t('Eintrag')}
+          <Plus className="size-5 shrink-0" aria-hidden /> <span className="expand-label">{t('Eintrag')}</span>
         </button>
       </div>
       <ol className="overflow-hidden rounded-3xl bg-surface">
