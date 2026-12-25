@@ -479,6 +479,12 @@ function DayNote({ id, entry, onNote }) {
   )
 }
 
+/** Dauer kompakt in Stunden: 45 → 0:45, 75 → 1:15, 180 → 3:00 */
+const fmtClock = (min) => {
+  const m = Math.round(Number(min) || 0)
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
+}
+
 /** Einheit als Chip: Kreis zum Abhaken, Rest öffnet das Bearbeiten (dort auch Löschen) */
 function SessionChip({ s, onToggle, onEdit }) {
   const sport = SPORTS[s.sport] ?? SPORTS.run
@@ -511,7 +517,7 @@ function SessionChip({ s, onToggle, onEdit }) {
       >
         <Icon className={`size-4 shrink-0 ${sport.text}`} aria-hidden />
         <span className={`truncate text-subhead font-semibold ${s.done ? 'text-label-2' : ''}`}>{s.title}</span>
-        <span className="shrink-0 font-mono text-caption text-label-2 tabular-nums">{s.duration}′</span>
+        <span className="shrink-0 font-mono text-caption text-label-2 tabular-nums">{fmtClock(s.duration)} h</span>
         {s.intensity === 'high' && <Zap className="size-3.5 shrink-0 text-label" aria-hidden />}
         {s.recurring && <Repeat className="size-3 shrink-0 text-label-2" aria-hidden />}
       </button>
