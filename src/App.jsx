@@ -371,7 +371,7 @@ export default function App() {
                   data-magnetic
                   onClick={() => setAddSignal((n) => n + 1)}
                   aria-label={t('Einheit hinzufügen')}
-                  className="expand-btn inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-label px-3.5 text-subhead font-semibold text-on-label hover:opacity-85"
+                  className="expand-btn inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-label px-3.5 text-subhead font-semibold text-on-label hover:opacity-85"
                 >
                   <Plus className="size-4 shrink-0" aria-hidden />
                   <span className="expand-label">{t('Einheit hinzufügen')}</span>

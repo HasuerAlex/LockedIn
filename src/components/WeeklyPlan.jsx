@@ -457,20 +457,38 @@ const RATING_WORDS = translatedList(['', 'Schlecht', 'Mäßig', 'Okay', 'Gut', '
 
 /** Sterne direkt in der Tageszeile (an Trainingstagen) */
 function InlineRating({ rating, day, onRate }) {
+  // Sterne nacheinander füllen (bzw. von hinten leeren), statt alle auf einmal
+  const prev = useRef(rating)
+  const from = prev.current
+  useEffect(() => {
+    prev.current = rating
+  }, [rating])
+  const changed = from !== rating
   return (
     <div role="radiogroup" aria-label={t('Bewertung {day}', { day })} className="flex">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          role="radio"
-          aria-checked={rating === n}
-          aria-label={`${n === 1 ? t('1 Stern') : t('{n} Sterne', { n })}, ${RATING_WORDS[n]}`}
-          onClick={() => onRate(rating === n ? 0 : n)}
-          className="grid size-8 place-items-center rounded-full hover:bg-fill"
-        >
-          <Star className={`size-[18px] transition-colors ${n <= rating ? 'fill-rating text-rating' : 'text-label-2'}`} strokeWidth={1.75} />
-        </button>
-      ))}
+      {[1, 2, 3, 4, 5].map((n) => {
+        const filled = n <= rating
+        const popping = changed && filled && n > from // neu dazugekommener Stern
+        // Reihenfolge: neu gefüllte Sterne von links nach rechts, geleerte von rechts nach links
+        const delay = changed ? (rating > from ? Math.max(0, n - from - 1) * 90 : Math.max(0, from - n) * 60) : 0
+        return (
+          <button
+            key={n}
+            role="radio"
+            aria-checked={rating === n}
+            aria-label={`${n === 1 ? t('1 Stern') : t('{n} Sterne', { n })}, ${RATING_WORDS[n]}`}
+            onClick={() => onRate(rating === n ? 0 : n)}
+            className="grid size-8 place-items-center rounded-full hover:bg-fill"
+          >
+            {/* kein Neuaufbau (key) – sonst springen Farben ohne Übergang; die Animation startet, sobald die Klasse dazukommt */}
+            <Star
+              className={`size-[18px] transition-colors duration-200 ${filled ? 'fill-rating text-rating' : 'fill-transparent text-label-2'} ${popping ? 'star-pop' : ''}`}
+              style={popping ? { animationDelay: `${delay}ms` } : { transitionDelay: `${delay}ms` }}
+              strokeWidth={1.75}
+            />
+          </button>
+        )
+      })}
     </div>
   )
 }
