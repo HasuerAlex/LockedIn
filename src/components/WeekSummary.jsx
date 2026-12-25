@@ -1,5 +1,5 @@
 import { Star, TrendingDown, TrendingUp, Minus } from 'lucide-react'
-import { SPORTS, WEEKDAYS_LONG, fmtHours } from '../lib/utils'
+import { SPORTS, WEEKDAYS_LONG, fmtClock } from '../lib/utils'
 import { HABIT_ICONS, iconKeyOf } from '../lib/habitIcons'
 import { locale, t } from '../lib/i18n'
 
@@ -14,14 +14,14 @@ export default function WeekSummary({ summary, previous, isCurrent, weekLabel })
   return (
     <section aria-labelledby="summary-title" className="rounded-3xl bg-surface p-5 sm:p-6">
       <p className="text-subhead text-label-2">{isCurrent ? t('Deine Woche im Überblick') : weekLabel}</p>
-      <h2 id="summary-title" className="text-title-2 font-bold">
+      <h2 id="summary-title" className="text-title-2 font-semibold">
         {t('Wochenrückblick')}
       </h2>
 
       {/* Kennzahlen */}
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label={t('Training')}>
-          {fmtHours(done)} <span className="text-label-2">{t('von {n} h', { n: fmtHours(planned) })}</span>
+          {fmtClock(done)} <span className="text-label-2">{t('von {n} h', { n: fmtClock(planned) })}</span>
         </Stat>
         <Stat label={t('Einheiten')}>
           {sessionsDone} <span className="text-label-2">{t('von {n}', { n: sessionsTotal })}</span>
@@ -50,7 +50,7 @@ export default function WeekSummary({ summary, previous, isCurrent, weekLabel })
           )}
           {delta === 0
             ? t('Gleich viel Training wie letzte Woche')
-            : t(delta > 0 ? '{n} h mehr als letzte Woche' : '{n} h weniger als letzte Woche', { n: fmtHours(Math.abs(delta)) })}
+            : t(delta > 0 ? '{n} h mehr als letzte Woche' : '{n} h weniger als letzte Woche', { n: fmtClock(Math.abs(delta)) })}
         </p>
       )}
 
@@ -71,7 +71,7 @@ export default function WeekSummary({ summary, previous, isCurrent, weekLabel })
                         {sport.label}
                       </span>
                       <span className="tabular-nums text-label-2">
-                        {t('{done} von {planned} h', { done: fmtHours(s.done), planned: fmtHours(s.planned) })}{s.km > 0 && ` · ${km(s.km)} km`}
+                        {t('{done} von {planned} h', { done: fmtClock(s.done), planned: fmtClock(s.planned) })}{s.km > 0 && ` · ${km(s.km)} km`}
                       </span>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-fill" aria-hidden>
@@ -136,7 +136,7 @@ function Stat({ label, children }) {
   return (
     <div className="rounded-2xl bg-bg p-3">
       <dt className="text-footnote text-label-2">{label}</dt>
-      <dd className="mt-0.5 text-title-3 font-bold tabular-nums">{children}</dd>
+      <dd className="mt-0.5 text-title-3 font-semibold tabular-nums">{children}</dd>
     </div>
   )
 }

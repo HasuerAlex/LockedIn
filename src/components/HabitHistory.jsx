@@ -174,7 +174,7 @@ function Stat({ label, children }) {
   return (
     <div className="rounded-2xl bg-bg p-3">
       <dt className="text-footnote text-label-2">{label}</dt>
-      <dd className="mt-0.5 text-headline font-bold tabular-nums">{children}</dd>
+      <dd className="mt-0.5 text-headline font-semibold tabular-nums">{children}</dd>
     </div>
   )
 }
@@ -525,7 +525,7 @@ function LineChartView({ lines }) {
   const active = hover ?? null
   const tipLeft = active != null ? Math.max(70, Math.min(x(active), w - 70)) : 0
 
-  if (!points.length) return <p className="py-6 text-center text-subhead text-label-2">{t('Noch keine Daten in diesem Zeitraum.')}</p>
+  if (!points.length) return <p className="py-6 text-center text-subhead text-label-2">{t('Noch keine Daten in diesem Zeitraum')}</p>
 
   return (
     <div className="mt-2">

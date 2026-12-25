@@ -22,7 +22,7 @@ export default function GoalBanner({ goal, setGoal, today }) {
 
   if (!goal) {
     return (
-      <section data-spotlight aria-labelledby="goal-title" className="rounded-3xl bg-surface p-5 sm:p-8">
+      <section aria-labelledby="goal-title" className="rounded-3xl bg-surface p-5 sm:p-8">
         {editing ? (
           <GoalForm
             goal={{ title: '', race: DEFAULT_RACE, startDate: toKey(today), targetDate: '' }}
@@ -31,13 +31,12 @@ export default function GoalBanner({ goal, setGoal, today }) {
           />
         ) : (
           <div className="max-w-xl">
-            <p className="text-caption font-semibold tracking-[0.14em] text-label-2 uppercase">{t('Noch kein Ziel')}</p>
-            <h2 id="goal-title" className="mt-2 text-title-2 font-bold tracking-tight uppercase">
+            <p className="text-footnote font-medium text-label-2">{t('Noch kein Ziel')}</p>
+            <h2 id="goal-title" className="mt-2 text-title-2 font-semibold tracking-tight">
               {t('Hauptziel festlegen')}
             </h2>
             <p className="mt-2 text-subhead text-label-2">{t('Leg deinen Wettkampf fest, dann zählt die App die Tage bis zum Start.')}</p>
             <button
-              data-magnetic
               onClick={() => setEditing(true)}
               className="mt-5 inline-flex h-11 items-center gap-1.5 rounded-full bg-label px-5 text-subhead font-semibold text-on-label hover:opacity-85 active:opacity-70"
             >
@@ -74,7 +73,7 @@ export default function GoalBanner({ goal, setGoal, today }) {
   else position = t('. Als Rennen gedacht wärst du jetzt {where}.', { where: t(PHASE[current.sport]) })
 
   return (
-    <section data-spotlight aria-labelledby="goal-title" className="rounded-3xl bg-surface p-5 sm:p-8">
+    <section aria-labelledby="goal-title" className="rounded-3xl bg-surface p-5 sm:p-8">
       {editing ? (
         <GoalForm goal={goal} onCancel={() => setEditing(false)} onSave={(g) => (setGoal(g), setEditing(false))} />
       ) : (
@@ -82,7 +81,7 @@ export default function GoalBanner({ goal, setGoal, today }) {
           <div className="min-w-0">
             <p className="text-subhead text-label-2">{t('Hauptziel')}</p>
             <div className="flex items-start gap-1">
-              <h2 id="goal-title" className="text-large-title font-bold tracking-tight text-balance uppercase">
+              <h2 id="goal-title" className="text-large-title font-semibold tracking-tight text-balance">
                 {goal.title}
               </h2>
               <button
@@ -99,18 +98,21 @@ export default function GoalBanner({ goal, setGoal, today }) {
             </p>
           </div>
 
-          <p className="sm:text-right" aria-live="polite">
-            {daysLeft > 0 ? (
-              <>
-                <span className="block text-large-title font-bold tabular-nums tracking-tight">{daysLeft === 1 ? t('1 Tag') : t('{n} Tage', { n: daysLeft })}</span>
-                <span className="text-subhead text-label-2">{t('bis zum Start')}</span>
-              </>
-            ) : (
-              <span className="text-title-2 font-bold">
-                {daysBetween(today, target) === 0 ? t('Heute ist Race Day') : t('Ziel erreicht 🏅')}
-              </span>
-            )}
-          </p>
+          {daysLeft > 0 ? (
+            // Countdown als Startnummer: Karte mit vier Sicherheitsnadel-Punkten, die Zahl im Akzent
+            <div aria-live="polite" className="relative w-full rounded-2xl border border-separator bg-bg px-6 pt-5 pb-4 text-center sm:w-56">
+              {['top-2.5 left-2.5', 'top-2.5 right-2.5', 'bottom-2.5 left-2.5', 'bottom-2.5 right-2.5'].map((pos) => (
+                <span key={pos} className={`absolute ${pos} size-1.5 rounded-full bg-separator`} aria-hidden />
+              ))}
+              <p className="text-footnote font-medium text-label-2">{daysLeft === 1 ? t('Tag bis zum Start') : t('Tage bis zum Start')}</p>
+              <p className="mt-1 text-[3.5rem] leading-none font-semibold tracking-tight text-accent tabular-nums">{daysLeft}</p>
+              <p className="mt-3 border-t border-dashed border-separator pt-2 text-footnote text-label-2">{raceLabel(race)}</p>
+            </div>
+          ) : (
+            <p aria-live="polite" className="text-title-2 font-semibold">
+              {daysBetween(today, target) === 0 ? t('Heute ist Race Day') : t('Ziel erreicht')}
+            </p>
+          )}
         </div>
       )}
 

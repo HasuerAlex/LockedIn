@@ -156,7 +156,7 @@ export default function FuelingCalculator({ profile, sessions, weekNav, settings
                 {t('Dauer')}
                 <span className="block text-footnote">{t('aus der Trainingseinheit')}</span>
               </span>
-              <span className="text-title-3 font-bold text-label tabular-nums">{fmtDuration(hours * 60)}</span>
+              <span className="text-title-3 font-semibold text-label tabular-nums">{fmtDuration(hours * 60)}</span>
             </div>
           )}
 
@@ -312,7 +312,7 @@ function Stat({ label, value, sub }) {
   return (
     <div className="rounded-2xl bg-surface p-3">
       <dt className="text-footnote text-label-2">{label}</dt>
-      <dd className="mt-0.5 text-headline font-bold tabular-nums">{value}</dd>
+      <dd className="mt-0.5 text-headline font-semibold tabular-nums">{value}</dd>
       {sub && <dd className="text-footnote text-label-2">{sub}</dd>}
     </div>
   )

@@ -26,6 +26,10 @@
   --color-rating: #b45309; /* nur für Sterne-Bewertung, 5.0:1 auf Weiß */
   --color-other: #be185d; /* Sportart „Sonstiges“, 6.0:1 auf Weiß */
   --color-danger: #d70015; /* Löschen, 5.5:1 auf Weiß */
+  /* Einziger Akzent (Startnummer-Orange): nur für den einen wichtigen Wert – aktuelle Woche, Countdown, heute.
+     accent für Flächen und große Zahlen (≥ 3:1), accent-ink für kleine Schrift (5.2:1 auf Weiß) */
+  --color-accent: #e5481f;
+  --color-accent-ink: #c43d14;
   /* Habit-Verlauf: eine neutrale Stufenskala, hell → dunkel (Stufe 0 = nichts erledigt) */
   --color-heat-0: #e9e9ee;
   --color-heat-1: #b0b0b5;
@@ -79,6 +83,10 @@
     --color-rating: #fbbf24;
     --color-other: #f472b6;
     --color-danger: #ff6961;
+  --color-accent: #ff6b3d;
+  --color-accent-ink: #ff6b3d;
+    --color-accent: #ff6b3d;
+    --color-accent-ink: #ff6b3d;
     --color-heat-0: #2c2c2e;
     --color-heat-1: #4a4a4e;
     --color-heat-2: #7c7c80;
@@ -110,6 +118,8 @@
   --color-rating: #fbbf24;
   --color-other: #f472b6;
   --color-danger: #ff6961;
+  --color-accent: #ff6b3d;
+  --color-accent-ink: #ff6b3d;
   --color-heat-0: #2c2c2e;
   --color-heat-1: #4a4a4e;
   --color-heat-2: #7c7c80;
@@ -144,6 +154,9 @@ body {
   font-feature-settings: "tnum" 0;
 }
 
+/* Eine Strichstärke für alle Symbole */
+svg.lucide { stroke-width: 1.75; }
+
 /* Sichtbarer Tastatur-Fokus */
 :where(button, a, input, select, [tabindex]):focus-visible {
   outline: 2px solid var(--color-label);
@@ -151,8 +164,19 @@ body {
 }
 
 /* Reduzierte Bewegung */
+/* Weniger Bewegung: nichts gleitet, springt oder skaliert mehr – Farben und Überblendungen bleiben, damit Zustandswechsel sichtbar sind */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  *, *::before, *::after {
+    animation-name: fade-only !important;
+    animation-duration: 150ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: color, background-color, border-color, opacity, fill, stroke !important;
+    transition-duration: 150ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@keyframes fade-only {
+  from { opacity: 0.4; }
 }
 
 /* Drehrad: Scrollbalken ausblenden, scrollen bleibt möglich */
@@ -164,13 +188,17 @@ body {
 }
 
 /* ---------- Bewegung (bei „Bewegung reduzieren“ oben abgeschaltet) ---------- */
+/* Eine Kurve für alles, was erscheint oder reagiert, eine für Bewegung auf dem Bildschirm (Emil Kowalski) */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
 @layer base {
-  /* Button-Druck: kurz kleiner, federt zurück. Gilt für alle Buttons außer Schaltern (die haben „Squash“).
-     Übergänge sind Transitions, keine festen Abläufe: ändert man mitten drin die Meinung, reagiert alles sofort. */
+  /* Button-Druck: kurz auf 97 %, ohne Nachfedern. Transitions statt fester Abläufe: unterbrechbar. */
   button {
     transition:
-      scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      translate 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      scale 160ms var(--ease-out),
       color 150ms ease,
       background-color 150ms ease,
       border-color 150ms ease,
@@ -178,30 +206,7 @@ body {
       opacity 150ms ease !important;
   }
   button:not(:disabled):not([role='switch']):active {
-    scale: 0.96;
-    transition-duration: 90ms, 220ms, 150ms, 150ms, 150ms, 150ms, 150ms !important;
-  }
-}
-
-/* Spotlight: Licht genau unter der Maus (Position setzt lib/motion.js) */
-[data-spotlight] {
-  position: relative;
-  isolation: isolate;
-}
-[data-spotlight]::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 300ms ease;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--color-label) 6%, transparent), transparent 70%);
-}
-@media (hover: hover) {
-  [data-spotlight]:hover::before {
-    opacity: 1;
+    scale: 0.97;
   }
 }
 
@@ -212,7 +217,7 @@ body {
 }
 .expand-in {
   display: grid;
-  animation: expand-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: expand-in 220ms var(--ease-out);
 }
 .expand-in > * {
   min-height: 0;
@@ -221,68 +226,36 @@ body {
 
 /* Richtung: vorwärts von rechts, zurück von links */
 @keyframes slide-from-right {
-  from { opacity: 0; translate: 28px 0; }
+  from { opacity: 0; translate: 12px 0; }
   to { opacity: 1; translate: 0 0; }
 }
 @keyframes slide-from-left {
-  from { opacity: 0; translate: -28px 0; }
+  from { opacity: 0; translate: -12px 0; }
   to { opacity: 1; translate: 0 0; }
 }
-.slide-forward { animation: slide-from-right 300ms cubic-bezier(0.22, 1, 0.36, 1); }
-.slide-back { animation: slide-from-left 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+.slide-forward { animation: slide-from-right 220ms var(--ease-out); }
+.slide-back { animation: slide-from-left 220ms var(--ease-out); }
 
 /* Kommen und Gehen (z. B. Einheit löschen und per „Widerrufen“ zurückholen) */
 @keyframes pop-in {
-  from { opacity: 0; scale: 0.8; }
-  60% { opacity: 1; scale: 1.04; }
-  to { opacity: 1; scale: 1; }
+  from { opacity: 0; scale: 0.95; }
 }
-.pop-in { animation: pop-in 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+.pop-in { animation: pop-in 200ms var(--ease-out); }
 .leaving {
   opacity: 0 !important;
-  scale: 0.8 !important;
-  transition: opacity 200ms ease, scale 200ms ease !important;
+  scale: 0.95 !important;
+  transition: opacity 180ms var(--ease-out), scale 180ms var(--ease-out) !important;
   pointer-events: none;
-}
-
-/* Aufklappender Button: Beschriftung erscheint erst, wenn man sie braucht (Maus darüber oder Tastatur-Fokus).
-   Auf Touch-Geräten ohne Hover bleibt sie immer sichtbar. */
-@media (hover: hover) {
-  .expand-btn .expand-label {
-    display: inline-block;
-    max-width: 0;
-    opacity: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    margin-left: -0.375rem; /* gleicht den Abstand zum Symbol aus, solange die Beschriftung zu ist */
-    /* zuklappen: Text zuerst ausblenden, dann zusammenziehen */
-    transition:
-      max-width 500ms cubic-bezier(0.45, 0, 0.2, 1) 80ms,
-      margin-left 500ms cubic-bezier(0.45, 0, 0.2, 1) 80ms,
-      opacity 200ms ease;
-  }
-  .expand-btn:hover .expand-label,
-  .expand-btn:focus-visible .expand-label {
-    max-width: 9rem;
-    opacity: 1;
-    margin-left: 0;
-    /* aufklappen: erst breiter werden, dann Text sanft einblenden */
-    transition:
-      max-width 650ms cubic-bezier(0.45, 0, 0.2, 1),
-      margin-left 650ms cubic-bezier(0.45, 0, 0.2, 1),
-      opacity 380ms ease 200ms;
-  }
 }
 
 /* Sterne-Bewertung: jeder neue Stern springt kurz auf */
 @keyframes star-pop {
-  0% { scale: 1; fill: transparent; color: var(--color-label-2); }
-  45% { scale: 1.4; fill: var(--color-rating); color: var(--color-rating); }
+  0% { scale: 0.85; fill: transparent; color: var(--color-label-2); }
   100% { scale: 1; fill: var(--color-rating); color: var(--color-rating); }
 }
-/* „both“: bis zu seinem Einsatz bleibt der Stern leer, dann füllt er sich und springt kurz auf */
+/* „both“: bis zu seinem Einsatz bleibt der Stern leer, dann füllt er sich */
 .star-pop {
-  animation: star-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: star-pop 220ms var(--ease-out) both;
 }
 
 /* Symbol-Morphing: ein Symbol verwandelt sich ins nächste */
@@ -291,23 +264,22 @@ body {
 }
 .morph > * {
   grid-area: 1 / 1;
-  transition: opacity 220ms ease, scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1), rotate 260ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 220ms ease;
+  transition: opacity 200ms var(--ease-out), scale 200ms var(--ease-out), rotate 200ms var(--ease-out), filter 200ms var(--ease-out);
 }
 .morph > [data-on='false'] {
   opacity: 0;
-  scale: 0.4;
-  rotate: -90deg;
+  scale: 0.6;
+  rotate: -45deg;
   filter: blur(2px);
 }
 
 /* Sterne leeren: von rechts nach links, kurz kleiner */
 @keyframes star-drop {
-  0% { scale: 1; fill: var(--color-rating); color: var(--color-rating); }
-  50% { scale: 0.7; }
-  100% { scale: 1; fill: transparent; color: var(--color-label-2); }
+  0% { fill: var(--color-rating); color: var(--color-rating); }
+  100% { fill: transparent; color: var(--color-label-2); }
 }
 .star-drop {
-  animation: star-drop 320ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: star-drop 180ms var(--ease-out) both;
 }
 
 /* Skeleton: Schimmer während des Ladens … */
@@ -349,16 +321,16 @@ body {
   to { width: 100%; }
 }
 @keyframes search-icon-roll {
-  from { rotate: -120deg; }
+  from { rotate: -60deg; }
   to { rotate: 0deg; }
 }
 @keyframes fade-in-late {
   0%, 45% { opacity: 0; }
   100% { opacity: 1; }
 }
-.search-roll { animation: search-roll 480ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.search-roll .search-icon { animation: search-icon-roll 480ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.search-roll input { animation: fade-in-late 520ms ease both; }
+.search-roll { animation: search-roll 280ms var(--ease-out) both; }
+.search-roll .search-icon { animation: search-icon-roll 280ms var(--ease-out) both; }
+.search-roll input { animation: fade-in-late 300ms ease both; }
 
 /* Moduswechsel (lib/theme.js switchTheme): altes Bild bleibt stehen, das neue wächst als Kreis vom Schalter aus */
 ::view-transition-old(root),

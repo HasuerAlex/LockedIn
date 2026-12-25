@@ -27,7 +27,7 @@ export default function GlideTabs({ label, options, value, onChange }) {
     return () => window.removeEventListener('resize', measure)
   }, [value, keys])
 
-  const fast = 'cubic-bezier(0.22, 1, 0.36, 1)'
+  const fast = 'var(--ease-out)'
   // nach rechts: rechte Kante zuerst, linke folgt – nach links umgekehrt
   const transition =
     box?.dir === 'left' ? `left 260ms ${fast}, right 260ms ${fast} 90ms` : `right 260ms ${fast}, left 260ms ${fast} 90ms`

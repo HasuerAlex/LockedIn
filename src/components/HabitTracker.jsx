@@ -86,13 +86,13 @@ export default function HabitTracker({ weekStart, today, habits, setHabits, log,
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-3xl bg-surface p-4">
           <p className="text-subhead text-label-2">{t('Heute erledigt')}</p>
-          <p className="text-title-2 font-bold tabular-nums">
+          <p className="text-title-2 font-semibold tabular-nums">
             {doneToday} <span className="font-semibold text-label-2">{t('von {n}', { n: habits.length })}</span>
           </p>
         </div>
         <div className="rounded-3xl bg-surface p-4">
           <p className="text-subhead text-label-2">{t('Perfekte Tage')}</p>
-          <p className="text-title-2 font-bold tabular-nums">{days(perfectStreak)}</p>
+          <p className="text-title-2 font-semibold tabular-nums">{days(perfectStreak)}</p>
         </div>
       </div>
 
@@ -102,7 +102,7 @@ export default function HabitTracker({ weekStart, today, habits, setHabits, log,
           {week.map((d, i) => {
             const isToday = toKey(d) === todayKey
             return (
-              <div key={i} className={`text-caption ${isToday ? 'font-bold text-label' : 'text-label-2'}`}>
+              <div key={i} className={`text-caption ${isToday ? 'font-semibold text-label' : 'text-label-2'}`}>
                 <div className="text-footnote font-semibold">{WEEKDAYS[i]}</div>
                 <div>{fmtDate(d, { day: 'numeric' })}</div>
               </div>

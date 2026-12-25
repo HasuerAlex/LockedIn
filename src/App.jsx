@@ -24,7 +24,7 @@ import { getLang, setLang, t } from './lib/i18n'
 import { saveReminderLang } from './lib/push'
 import { flushSync } from 'react-dom'
 import { getTheme, switchTheme } from './lib/theme'
-import { useSlideClass, withTransition } from './lib/motion'
+import { withTransition } from './lib/motion'
 
 function useToday() {
   const [today, setToday] = useState(() => startOfDay(new Date()))
@@ -248,7 +248,6 @@ export default function App() {
   })
 
   const isCurrentWeek = toKey(weekStart) === toKey(currentMonday)
-  const tabSlide = useSlideClass(TABS.findIndex((x) => x.id === tab))
   // Kalender: bis die Daten aus der Cloud da sind ein Skeleton; danach deckt der Schimmer den Kalender auf
   const calReady = !user || (plansReady && recurringReady)
   const sawSkeleton = useRef(false)
@@ -335,9 +334,9 @@ export default function App() {
           onOpenSettings={() => setSettingsOpen(true)}
         />
         <TabBar tab={tab} setTab={setTab} />
-        <div key={tab} className={`space-y-8 ${tabSlide}`}>
+        <div key={tab} className="space-y-8">
 
-        {tab === 'ernaehrung' && <PageHeader eyebrow={t('Ernährung')} title={t('Deine Ernährung')} subtitle={t('Mahlzeiten, Kalorien und Makros für jeden Tag.')} />}
+        {tab === 'ernaehrung' && <PageHeader title={t('Ernährung')} subtitle={t('Mahlzeiten, Kalorien und Makros pro Tag')} />}
         {tab === 'ernaehrung' && (
           <FoodTracker
             today={today}
@@ -352,7 +351,7 @@ export default function App() {
           />
         )}
 
-        {tab === 'fueling' && <PageHeader eyebrow="Fueling" title={t('Deine Verpflegung')} subtitle={t('Was du während dem Training oder Rennen brauchst.')} />}
+        {tab === 'fueling' && <PageHeader title="Fueling" subtitle={t('Was du während Training oder Rennen brauchst')} />}
         {tab === 'fueling' && (
           <FuelingCalculator
             profile={profile}
@@ -371,7 +370,7 @@ export default function App() {
               <div role="status" className="flex items-center gap-3 rounded-2xl bg-surface py-2 pr-2 pl-4 text-subhead">
                 <Bell className="size-4 shrink-0 text-label-2" aria-hidden />
                 <p className="min-w-0 flex-1">
-                  {openToday === 1 ? t('1 Einheit wartet heute noch auf dich.') : t('{n} Einheiten warten heute noch auf dich.', { n: openToday })}
+                  {openToday === 1 ? t('1 Einheit wartet heute noch auf dich') : t('{n} Einheiten warten heute noch auf dich', { n: openToday })}
                 </p>
                 <button onClick={closeBanner} aria-label={t('Hinweis schließen')} className="grid size-9 shrink-0 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label">
                   <X className="size-4" />
@@ -379,18 +378,15 @@ export default function App() {
               </div>
             )}
             <PageHeader
-              eyebrow={t('Training')}
-              title={t('Deine Woche')}
-              subtitle={t('Jeden Tag dasselbe. Nach einem Jahr der Unterschied.')}
+              title={t('Training')}
+              subtitle={t('Woche planen, Einheiten abhaken, Tage bewerten')}
               action={
                 <button
-                  data-magnetic
                   onClick={() => setAddSignal((n) => n + 1)}
-                  aria-label={t('Einheit hinzufügen')}
-                  className="expand-btn inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-label px-3.5 text-subhead font-semibold text-on-label hover:opacity-85"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-label px-4 text-subhead font-medium text-on-label hover:opacity-85"
                 >
                   <Plus className="size-4 shrink-0" aria-hidden />
-                  <span className="expand-label">{t('Einheit hinzufügen')}</span>
+                  {t('Einheit hinzufügen')}
                 </button>
               }
             />
@@ -445,7 +441,7 @@ export default function App() {
         )}
 
         {tab === 'plan' && (
-          <PageHeader eyebrow={t('Saison')} title={t('Dein Weg zum Ziel')} subtitle={t('Phasen, Steigerung, leichte Wochen, Tests und deine Trainingszonen.')} />
+          <PageHeader title={t('Saison')} subtitle={t('Phasen, Belastung, Tests und Zonen bis zum Rennen')} />
         )}
         {tab === 'plan' && (
           <PlanTab
@@ -465,7 +461,7 @@ export default function App() {
 
         {tab === 'habits' && (
           <>
-            <PageHeader eyebrow="Habits" title={t('Deine Gewohnheiten')} subtitle={t('Kleine Dinge, jeden Tag. Daraus wird der Unterschied.')} />
+            <PageHeader title="Habits" subtitle={t('Was du jeden Tag tust, und wie lange schon')} />
             {weekNav}
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[400px_minmax(0,1fr)]">
               <HabitTracker
@@ -479,7 +475,7 @@ export default function App() {
               />
               {habits.length > 0 && (
                 <section aria-labelledby="history-title" className="space-y-4">
-                  <h2 id="history-title" className="px-1 text-title-2 font-bold">
+                  <h2 id="history-title" className="px-1 text-title-2 font-semibold">
                     {t('Verlauf')}
                   </h2>
                   <HabitHistory today={today} habits={habits} log={habitLog} />

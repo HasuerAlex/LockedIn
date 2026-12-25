@@ -34,7 +34,7 @@ export default function Landing({ lang, setLang, theme, setTheme, onGuest }) {
   return (
     <div className="flex min-h-dvh flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:pt-6">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
-        <p className="text-title-3 font-bold tracking-tight">LockedIn</p>
+        <p className="text-title-3 font-semibold tracking-tight">LockedIn</p>
         <div className="flex items-center gap-2">
         <SlideSwitch
           label={t('Modus')}
@@ -59,7 +59,7 @@ export default function Landing({ lang, setLang, theme, setTheme, onGuest }) {
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center py-12 sm:py-16">
         {/* Der Slogan bleibt in jeder Sprache englisch */}
-        <h1 lang="en" className="text-[clamp(2.75rem,9vw,6rem)] leading-[1.02] font-bold tracking-tight text-balance">
+        <h1 lang="en" className="text-[clamp(2.75rem,9vw,6rem)] leading-[1.02] font-semibold tracking-tight text-balance">
           Same Days.
           <br />
           <span className="text-label-2">Different Years.</span>
@@ -70,7 +70,6 @@ export default function Landing({ lang, setLang, theme, setTheme, onGuest }) {
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
           <ProgressButton
-            data-magnetic
             onClick={login}
             busy={busy}
             className="inline-flex h-12 items-center justify-center rounded-full px-6 text-headline font-semibold text-on-label hover:opacity-85"
