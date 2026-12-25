@@ -168,9 +168,6 @@ function Overview({ onEnter, weeks, allWeeks, settings, startKey, isTri, auto, s
             </div>
           ))}
         </div>
-        <p className="mt-3 text-footnote text-label-2">
-          {t('Balken = Belastung der Woche im Vergleich zur stärksten. Hell = leichte Woche, Punkt = Testwoche, umrandet = diese Woche, letzter Balken = Rennwoche.')}
-        </p>
         <ul className="sr-only">
           {weeks.map((w) => (
             <li key={w.weekKey}>
