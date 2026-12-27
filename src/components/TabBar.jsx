@@ -34,6 +34,17 @@ function useKeyboardOpen() {
   return open
 }
 
+/**
+ * Welches Tab-Symbol gerade seine Animation spielt: { id, n }; n zählt jeden Klick hoch,
+ * damit die Animation auch beim erneuten Antippen desselben Tabs wieder abläuft.
+ */
+export function useTabIconAnim() {
+  const [anim, setAnim] = useState({ id: null, n: 0 })
+  const play = (id) => setAnim((a) => ({ id, n: a.n + 1 }))
+  const iconProps = (id) => (anim.id === id ? { key: `${id}-${anim.n}`, className: `tab-icon tab-anim-${id}` } : { key: id, className: 'tab-icon' })
+  return { play, iconProps }
+}
+
 export const TABS = [
   { id: 'training', label: 'Training', icon: CalendarRange },
   { id: 'plan', get label() { return t('Saison') }, icon: Mountain },
@@ -48,6 +59,7 @@ export const TABS = [
  */
 export default function TabBar({ tab, setTab }) {
   const keyboardOpen = useKeyboardOpen()
+  const { play, iconProps } = useTabIconAnim()
   return (
     <>
       {/* unten, bis lg */}
@@ -76,10 +88,18 @@ export default function TabBar({ tab, setTab }) {
                 key={t.id}
                 role="tab"
                 aria-selected={active}
-                onClick={() => setTab(t.id)}
+                onClick={() => {
+                  setTab(t.id)
+                  play(t.id)
+                }}
                 className={`relative flex h-14 flex-col items-center justify-center gap-0.5 text-caption font-semibold ${active ? 'text-label' : 'text-label-2'}`}
               >
-                <Icon className="size-6" strokeWidth={active ? 2.4 : 1.8} aria-hidden />
+                <span className="grid">
+                  {(() => {
+                    const { key, className } = iconProps(t.id)
+                    return <Icon key={key} className={`size-6 ${className}`} strokeWidth={active ? 2.4 : 1.8} aria-hidden />
+                  })()}
+                </span>
                 {t.label}
               </button>
             )

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { LogOut, Settings } from 'lucide-react'
-import { TABS } from './TabBar'
+import { TABS, useTabIconAnim } from './TabBar'
 import { GoogleMark } from './AccountBar'
 import { t } from '../lib/i18n'
 import { signIn, signOutUser, syncAvailable } from '../lib/sync'
 
 /** Seitenleiste ab großen Bildschirmen: Marke, Bereiche, unten Einstellungen und Konto */
 export default function Sidebar({ tab, setTab, user, onOpenSettings }) {
+  const { play, iconProps } = useTabIconAnim()
   const [busy, setBusy] = useState(false)
   const login = async () => {
     setBusy(true)
@@ -44,12 +45,18 @@ export default function Sidebar({ tab, setTab, user, onOpenSettings }) {
                 <button
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setTab(item.id)}
+                  onClick={() => {
+                    setTab(item.id)
+                    play(item.id)
+                  }}
                   className={`relative flex h-11 w-full items-center gap-3 rounded-xl px-3 text-subhead font-semibold ${
                     active ? 'text-label' : 'text-label-2 hover:bg-fill/60 hover:text-label'
                   }`}
                 >
-                  <Icon className="size-[18px] shrink-0" aria-hidden />
+                  {(() => {
+                    const { key, className } = iconProps(item.id)
+                    return <Icon key={key} className={`size-[18px] shrink-0 ${className}`} aria-hidden />
+                  })()}
                   <span className="flex-1 text-left">{item.label}</span>
                 </button>
               </li>
