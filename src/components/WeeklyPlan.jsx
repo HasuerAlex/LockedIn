@@ -472,7 +472,7 @@ function InlineRating({ rating, day, onRate }) {
         const popping = changed && filled && n > from // neu dazugekommener Stern
         const dropping = changed && !filled && n <= from // gerade geleerter Stern
         // Reihenfolge: neu gefüllte Sterne von links nach rechts, geleerte von rechts nach links
-        const delay = changed ? (rating > from ? Math.max(0, n - from - 1) * 90 : Math.max(0, from - n) * 60) : 0
+        const delay = changed ? (rating > from ? Math.max(0, n - from - 1) * 60 : Math.max(0, from - n) * 50) : 0
         return (
           <button
             key={n}
