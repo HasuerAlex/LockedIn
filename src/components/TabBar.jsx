@@ -45,6 +45,9 @@ export function useTabIconAnim() {
   return { play, iconProps }
 }
 
+/** Füllstand in der Zapfsäule (Fueling-Symbol): steigt beim Anklicken von unten hoch und läuft wieder ab */
+export const FuelLevel = () => <rect className="fuel-level" x="3" y="3" width="11" height="18" rx="2" />
+
 export const TABS = [
   { id: 'training', label: 'Training', icon: CalendarRange },
   { id: 'plan', get label() { return t('Saison') }, icon: Mountain },
@@ -97,7 +100,11 @@ export default function TabBar({ tab, setTab }) {
                 <span className="grid">
                   {(() => {
                     const { key, className } = iconProps(t.id)
-                    return <Icon key={key} className={`size-6 ${className}`} strokeWidth={active ? 2.4 : 1.8} aria-hidden />
+                    return (
+                      <Icon key={key} className={`size-6 ${className}`} strokeWidth={active ? 2.4 : 1.8} aria-hidden>
+                        {t.id === 'fueling' && <FuelLevel />}
+                      </Icon>
+                    )
                   })()}
                 </span>
                 {t.label}

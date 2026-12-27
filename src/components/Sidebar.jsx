@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LogOut, Settings } from 'lucide-react'
-import { TABS, useTabIconAnim } from './TabBar'
+import { FuelLevel, TABS, useTabIconAnim } from './TabBar'
 import { GoogleMark } from './AccountBar'
 import { t } from '../lib/i18n'
 import { signIn, signOutUser, syncAvailable } from '../lib/sync'
@@ -55,7 +55,11 @@ export default function Sidebar({ tab, setTab, user, onOpenSettings }) {
                 >
                   {(() => {
                     const { key, className } = iconProps(item.id)
-                    return <Icon key={key} className={`size-[18px] shrink-0 ${className}`} aria-hidden />
+                    return (
+                      <Icon key={key} className={`size-[18px] shrink-0 ${className}`} aria-hidden>
+                        {item.id === 'fueling' && <FuelLevel />}
+                      </Icon>
+                    )
                   })()}
                   <span className="flex-1 text-left">{item.label}</span>
                 </button>
