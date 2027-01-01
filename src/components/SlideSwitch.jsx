@@ -22,7 +22,7 @@ export default function SlideSwitch({ label, value, options, onChange }) {
     timer.current = setTimeout(() => {
       onChange(next, el)
       setPending(null)
-    }, KNOB_MS + 30)
+    }, KNOB_MS - 20) // der Übergang braucht ca. 30 ms zum Start – so beginnt er genau, wenn der Knopf ankommt
   }
   return (
     <button
