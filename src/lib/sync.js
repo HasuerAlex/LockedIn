@@ -191,4 +191,9 @@ export function useSyncedState(key, emptyValue, user, onError) {
   return [value, setValue, ready]
 }
 
+/** Firebase-ID-Token der angemeldeten Person (für Aufrufe der eigenen Cloud Functions) */
+export async function idToken() {
+  return auth?.currentUser ? auth.currentUser.getIdToken() : null
+}
+
 export { app, db }

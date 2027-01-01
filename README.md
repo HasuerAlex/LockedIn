@@ -67,3 +67,24 @@ Der Tab „Fueling“ (`src/components/FuelingCalculator.jsx`, Rechenlogik in `s
 ## Veröffentlichen
 
 Jeder Push auf `main` baut die App und stellt sie auf Firebase Hosting und GitHub Pages. Firebase Hosting veröffentlicht auf die Website `lockedin-official` (siehe `firebase.json`). Dafür braucht das Repo das Secret `FIREBASE_SERVICE_ACCOUNT`, den privaten Schlüssel eines Dienstkontos aus den Firebase-Projekteinstellungen. Der Stand vom 28.11.2026 liegt zusätzlich im Branch `backup/2026-11-28`.
+
+## WHOOP (Tab „Heute“)
+
+Der erste Tab „Heute“ zeigt Tageswerte von WHOOP (Recovery, HRV, Ruhepuls, Schlaf mit Phasen, Strain, Kalorien, Schritte, Blutsauerstoff, Hauttemperatur, Atemfrequenz) für einen gewählten Tag und den Verlauf der letzten 7 Tage. Es kann immer nur ein Anbieter verbunden sein (Garmin folgt).
+
+Technik (`functions/`, Cloud Functions in `europe-west3`, Basis-URL `https://europe-west3-lockedin-49486.cloudfunctions.net/whoop`):
+
+| Adresse | Zweck |
+|---|---|
+| `POST /start` | App holt den Link zur WHOOP-Anmeldung (mit Firebase-ID-Token) |
+| `GET /callback` | Redirect-URL bei WHOOP: Tokens holen, letzte 30 Tage laden, zurück zur App (`?whoop=connected#heute`) |
+| `POST /webhook` | Webhook-URL bei WHOOP (Model Version v2): Signatur prüfen (`X-WHOOP-Signature`), letzte 3 Tage neu holen |
+| `POST /sync` · `POST /disconnect` | Aktualisieren bzw. Trennen (widerruft den Zugriff bei WHOOP und löscht Tokens und WHOOP-Daten) |
+| `whoopSync` | alle 3 Stunden: Strain und Schritte (ohne Webhook) und Tokens frisch halten |
+
+Die Tageswerte landen in `users/{uid}/data/health` (die App liest nur). Tokens liegen in `whoopTokens/{uid}`, die Zuordnung in `whoopUsers/{whoopUserId}`; beides ist per Firestore-Regeln für die App gesperrt. Die Umrechnung steckt in `functions/whoop-data.js` und ist mit `cd functions && npm test` getestet.
+
+Einrichtung:
+1. App im WHOOP Developer Dashboard anlegen: Scopes `offline`, `read:recovery`, `read:cycles`, `read:sleep`, `read:profile`; Redirect-URL `…/whoop/callback`; Webhook-URL `…/whoop/webhook` (v2); Privacy Policy `https://lockedin-official.web.app/privacy/`. Neue Apps erlauben bis zu 10 WHOOP-Nutzer (Sandbox), mehr über die Tier-Anfrage im Dashboard.
+2. Client ID und Client Secret als GitHub-Secrets `WHOOP_CLIENT_ID` und `WHOOP_CLIENT_SECRET` hinterlegen. Der Job `deploy-functions` schreibt sie in den Secret Manager und veröffentlicht die Functions; ohne die Secrets wird er übersprungen.
+3. Das Dienstkonto aus `FIREBASE_SERVICE_ACCOUNT` braucht für Functions zusätzlich die Rollen Cloud Functions Admin, Cloud Run Admin, Service Account User, Cloud Build Editor, Artifact Registry Administrator, Secret Manager Admin, Cloud Scheduler Admin und Service Usage Admin.

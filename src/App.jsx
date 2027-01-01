@@ -14,6 +14,7 @@ import TabBar, { TABS } from './components/TabBar'
 import FoodTracker from './components/FoodTracker'
 import FuelingCalculator from './components/FuelingCalculator'
 import PlanTab from './components/PlanTab'
+import TodayTab from './components/TodayTab'
 import { anchorOf, placeTests, planWeeks } from './lib/trainingPlan'
 import { raceOf } from './lib/races'
 import SettingsSheet from './components/SettingsSheet'
@@ -149,6 +150,8 @@ export default function App() {
   const [foodFavorites, setFoodFavorites] = useSyncedState('foodFavorites', [], user, onSyncError)
   const [fuelSettings, setFuelSettings] = useSyncedState('fuelSettings', {}, user, onSyncError)
   const [trainingPlan, setTrainingPlan, trainingPlanReady] = useSyncedState('trainingPlan', null, user, onSyncError)
+  // Tageswerte von WHOOP (schreibt nur der Server; die App liest nur)
+  const [health] = useSyncedState('health', null, user, onSyncError)
 
   // Alle 6 Wochen FTP- und 5-km-Test automatisch eintragen – erst wenn alles aus der Cloud geladen ist,
   // und pro Woche nur einmal (was du danach änderst oder löschst, bleibt so)
@@ -443,6 +446,9 @@ export default function App() {
             )}
           </>
         )}
+
+        {tab === 'heute' && <PageHeader eyebrow={t('Heute')} title={t('Dein Tag')} subtitle={t('Recovery, Schlaf, Strain und mehr von deiner Uhr')} />}
+        {tab === 'heute' && <TodayTab user={user} health={health} today={today} />}
 
         {tab === 'plan' && (
           <PageHeader eyebrow={t('Saison')} title={t('Dein Weg zum Ziel')} subtitle={t('Phasen, Steigerung, leichte Wochen, Tests und deine Trainingszonen.')} />

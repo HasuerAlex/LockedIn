@@ -69,3 +69,44 @@ jobs:
         run: node scripts/deploy-rules.mjs
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+  # Cloud Functions (WHOOP-Anbindung). Läuft erst, wenn die Secrets WHOOP_CLIENT_ID und WHOOP_CLIENT_SECRET
+  # im Repository hinterlegt sind; das Dienstkonto braucht dafür zusätzliche Rollen (siehe README, Abschnitt WHOOP).
+  deploy-functions:
+    runs-on: ubuntu-latest
+    env:
+      HAS_WHOOP: ${{ secrets.WHOOP_CLIENT_ID != '' && secrets.WHOOP_CLIENT_SECRET != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.HAS_WHOOP == 'true'
+      - uses: actions/setup-node@v4
+        if: env.HAS_WHOOP == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - name: Abhängigkeiten der Functions
+        if: env.HAS_WHOOP == 'true'
+        run: npm ci
+        working-directory: functions
+      - name: Zugang (Dienstkonto)
+        if: env.HAS_WHOOP == 'true'
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: WHOOP-Schlüssel in den Secret Manager
+        if: env.HAS_WHOOP == 'true'
+        run: |
+          printf '%s' "$WHOOP_CLIENT_ID" | npx --yes firebase-tools@16 functions:secrets:set WHOOP_CLIENT_ID --data-file=- --project lockedin-49486 --force --non-interactive
+          printf '%s' "$WHOOP_CLIENT_SECRET" | npx --yes firebase-tools@16 functions:secrets:set WHOOP_CLIENT_SECRET --data-file=- --project lockedin-49486 --force --non-interactive
+        env:
+          WHOOP_CLIENT_ID: ${{ secrets.WHOOP_CLIENT_ID }}
+          WHOOP_CLIENT_SECRET: ${{ secrets.WHOOP_CLIENT_SECRET }}
+      - name: Functions veröffentlichen
+        if: env.HAS_WHOOP == 'true'
+        run: npx --yes firebase-tools@16 deploy --only functions --project lockedin-49486 --force --non-interactive
+      - name: Übersprungen
+        if: env.HAS_WHOOP != 'true'
+        run: echo "WHOOP_CLIENT_ID / WHOOP_CLIENT_SECRET fehlen noch – Functions werden nicht veröffentlicht."

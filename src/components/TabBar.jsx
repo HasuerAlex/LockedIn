@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CalendarRange, Apple, ListChecks, Fuel, Mountain } from 'lucide-react'
+import { CalendarRange, Apple, ListChecks, Fuel, Mountain, HeartPulse } from 'lucide-react'
 import { t } from '../lib/i18n'
 
 /**
@@ -49,6 +49,7 @@ export function useTabIconAnim() {
 export const FuelLevel = () => <rect className="fuel-level" x="3" y="3" width="11" height="18" rx="2" />
 
 export const TABS = [
+  { id: 'heute', get label() { return t('Heute') }, icon: HeartPulse },
   { id: 'training', label: 'Training', icon: CalendarRange },
   { id: 'plan', get label() { return t('Saison') }, icon: Mountain },
   { id: 'habits', label: 'Habits', icon: ListChecks },
@@ -74,11 +75,11 @@ export default function TabBar({ tab, setTab }) {
         // oder die Seite unten nachfedert, blitzt darunter kein Seiteninhalt durch.
         className="fixed inset-x-0 bottom-0 z-30 !m-0 border-t border-separator bg-surface pb-[env(safe-area-inset-bottom)] after:absolute after:inset-x-0 after:top-full after:h-[50vh] after:bg-surface lg:hidden"
       >
-        <div role="tablist" className="relative mx-auto grid max-w-lg grid-cols-5">
+        <div role="tablist" className="relative mx-auto grid max-w-lg grid-cols-6">
           {/* Markierung gleitet unter den aktiven Tab */}
           <span
             aria-hidden
-            className="pointer-events-none absolute top-1.5 bottom-1.5 left-0 w-1/5 px-2 transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="pointer-events-none absolute top-1.5 bottom-1.5 left-0 w-1/6 px-1.5 transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{ translate: `${Math.max(0, TABS.findIndex((x) => x.id === tab)) * 100}% 0` }}
           >
             <span className="block h-full rounded-xl bg-fill" />
