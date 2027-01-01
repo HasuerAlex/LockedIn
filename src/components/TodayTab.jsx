@@ -89,7 +89,7 @@ function Connect({ user }) {
       </span>
       <h2 className="mt-4 text-title-2 font-bold">{t('Tagesdaten')}</h2>
       <p className="mt-1 max-w-xl text-subhead text-label-2">
-        {t('Verbinde WHOOP, Garmin oder einen anderen Anbieter, dann siehst du hier jeden Tag Recovery, Schlaf, Strain, Kalorien, Schritte, HRV und Ruhepuls mit dem Verlauf der letzten 7 Tage.')}
+        {t('Verbinde WHOOP, Garmin usw.')}
       </p>
       {user ? (
         <ProgressButton
