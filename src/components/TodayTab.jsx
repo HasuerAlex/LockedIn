@@ -89,7 +89,7 @@ function Connect({ user }) {
       </span>
       <h2 className="mt-4 text-title-2 font-bold">{t('Tagesdaten')}</h2>
       <p className="mt-1 max-w-xl text-subhead text-label-2">
-        {t('Verbinde WHOOP, Garmin usw.')}
+        {t('Verbinde WHOOP oder Garmin.')}
       </p>
       {user ? (
         <ProgressButton

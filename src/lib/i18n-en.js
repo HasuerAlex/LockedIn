@@ -11,7 +11,7 @@ export const EN = {
   "Melde dich zuerst an.": "Please sign in first.",
   "WHOOP ist gerade nicht erreichbar. Die Verbindung ist eventuell noch nicht fertig eingerichtet.": "WHOOP can’t be reached right now. The connection may not be fully set up yet.",
   "Tagesdaten": "Daily data",
-  "Verbinde WHOOP, Garmin usw.": "Connect WHOOP, Garmin and more.",
+  "Verbinde WHOOP oder Garmin.": "Connect WHOOP or Garmin.",
   "Mit WHOOP verbinden": "Connect WHOOP",
   "Melde dich an, um WHOOP zu verbinden.": "Sign in to connect WHOOP.",
   "Es kann immer nur ein Anbieter verbunden sein. Im Moment ist WHOOP verfügbar, Garmin folgt.": "Only one provider can be connected at a time. WHOOP is available now, Garmin is coming.",
