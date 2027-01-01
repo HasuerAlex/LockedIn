@@ -71,7 +71,7 @@ function Connect({ user }) {
       <span className="grid size-12 place-items-center rounded-2xl bg-fill" aria-hidden>
         <HeartPulse className="size-6" />
       </span>
-      <h2 className="mt-4 text-title-2 font-bold">{t('Tagesdaten von deiner Uhr')}</h2>
+      <h2 className="mt-4 text-title-2 font-bold">{t('Tagesdaten')}</h2>
       <p className="mt-1 max-w-xl text-subhead text-label-2">
         {t('Verbinde WHOOP, dann siehst du hier jeden Tag Recovery, Schlaf, Strain, Kalorien, Schritte, HRV und Ruhepuls mit dem Verlauf der letzten 7 Tage.')}
       </p>
@@ -84,7 +84,7 @@ function Connect({ user }) {
           <HeartPulse className="size-4" aria-hidden /> {t('Mit WHOOP verbinden')}
         </ProgressButton>
       ) : (
-        <p className="mt-5 text-subhead font-semibold">{t('Melde dich an, um deine Uhr zu verbinden.')}</p>
+        <p className="mt-5 text-subhead font-semibold">{t('Melde dich an, um WHOOP zu verbinden.')}</p>
       )}
       {error && (
         <p role="alert" className="mt-3 text-subhead text-danger">

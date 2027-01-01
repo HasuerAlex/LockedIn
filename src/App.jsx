@@ -447,7 +447,7 @@ export default function App() {
           </>
         )}
 
-        {tab === 'heute' && <PageHeader eyebrow={t('Heute')} title={t('Dein Tag')} subtitle={t('Recovery, Schlaf, Strain und mehr von deiner Uhr')} />}
+        {tab === 'heute' && <PageHeader eyebrow={t('Heute')} title={t('Dein Tag')} subtitle={t('Recovery, Schlaf, Strain und mehr')} />}
         {tab === 'heute' && <TodayTab user={user} health={health} today={today} />}
 
         {tab === 'plan' && (
