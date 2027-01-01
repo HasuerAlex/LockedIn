@@ -76,22 +76,60 @@ const saveTokens = (uid, t, extra = {}) =>
   db.doc(`whoopTokens/${uid}`).set({ access: t.access_token, refresh: t.refresh_token, expiresAt: Date.now() + (t.expires_in || 3600) * 1000, ...extra }, { merge: true })
 
 /** Gültiges Zugriffstoken (erneuert es eine Minute vor Ablauf; WHOOP macht dabei das alte Refresh-Token ungültig) */
-async function accessToken(uid) {
+class ReconnectNeeded extends Error {}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/**
+ * Gültiges Zugriffstoken. Erneuern darf immer nur einer gleichzeitig: WHOOP macht das alte Refresh-Token
+ * beim Erneuern ungültig, und wird ein Refresh-Token doppelt benutzt, sperrt WHOOP die ganze Verbindung.
+ * Deshalb eine Sperre in Firestore (refreshUntil); wer sie nicht bekommt, wartet auf das neue Token.
+ */
+async function accessToken(uid, force = false) {
   const ref = db.doc(`whoopTokens/${uid}`)
-  const snap = await ref.get()
-  if (!snap.exists) throw new Error('nicht verbunden')
-  const tok = snap.data()
-  if (tok.expiresAt - 60000 > Date.now()) return tok.access
-  const t = await tokenRequest({ grant_type: 'refresh_token', refresh_token: tok.refresh, scope: 'offline' })
-  await saveTokens(uid, t)
-  return t.access_token
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const claim = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref)
+      if (!snap.exists) throw new ReconnectNeeded('nicht verbunden')
+      const tok = snap.data()
+      if (!force && tok.expiresAt - 60000 > Date.now()) return { access: tok.access }
+      if ((tok.refreshUntil || 0) > Date.now()) return { wait: true }
+      tx.update(ref, { refreshUntil: Date.now() + 20000 })
+      return { refresh: tok.refresh }
+    })
+    if (claim.access) return claim.access
+    if (claim.wait) {
+      force = false // jemand anderes erneuert gerade – danach ist das Token frisch
+      await sleep(1000)
+      continue
+    }
+    try {
+      const t = await tokenRequest({ grant_type: 'refresh_token', refresh_token: claim.refresh, scope: 'offline' })
+      await saveTokens(uid, t, { refreshUntil: 0 })
+      return t.access_token
+    } catch (e) {
+      await ref.update({ refreshUntil: 0 }).catch(() => {})
+      // Refresh-Token ungültig (z. B. Zugriff bei WHOOP entzogen): neu verbinden nötig
+      if (/invalid_grant|invalid_request|401|400/.test(e.message)) throw new ReconnectNeeded(e.message)
+      throw e
+    }
+  }
+  throw new Error('Token-Erneuerung dauert zu lange')
 }
 
-async function api(uid, path) {
+async function api(uid, path, retried = false) {
   const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${await accessToken(uid)}` } })
+  // abgelaufen oder von einer anderen Instanz schon ersetzt: einmal mit frischem Token wiederholen
+  if (res.status === 401 && !retried) {
+    await accessToken(uid, true)
+    return api(uid, path, true)
+  }
+  if (res.status === 401) throw new ReconnectNeeded(`WHOOP ${path}: 401`)
   if (!res.ok) throw new Error(`WHOOP ${path}: ${res.status}`)
   return res.status === 204 ? null : res.json()
 }
+
+/** Verbindung als „neu verbinden nötig“ markieren, damit die App das anzeigt */
+const markReconnect = (uid) => healthRef(uid).set({ value: { needsReconnect: true } }, { merge: true }).catch(() => {})
 
 /** Alle Einträge einer Sammlung seit `start` (25 pro Seite, höchstens 8 Seiten) */
 async function collection(uid, path, start) {
@@ -111,6 +149,7 @@ async function collection(uid, path, start) {
 /** Letzte `days` Tage von WHOOP holen und in users/{uid}/data/health einmischen */
 async function sync(uid, days = 3) {
   const start = new Date(Date.now() - (days + 1) * 86400000).toISOString()
+  await accessToken(uid) // einmal vorab erneuern, nicht dreimal gleichzeitig
   const [cycles, recoveries, sleeps] = await Promise.all([
     collection(uid, '/v2/cycle', start),
     collection(uid, '/v2/recovery', start),
@@ -121,7 +160,7 @@ async function sync(uid, days = 3) {
     const snap = await tx.get(healthRef(uid))
     const old = snap.exists ? snap.data().value || {} : {}
     tx.set(healthRef(uid), {
-      value: { ...old, provider: 'whoop', days: mergeDays(old.days, fresh), lastSync: new Date().toISOString() },
+      value: { ...old, provider: 'whoop', days: mergeDays(old.days, fresh), lastSync: new Date().toISOString(), needsReconnect: false },
       updatedAt: new Date(),
     })
   })
@@ -174,7 +213,10 @@ export const whoop = onRequest({ secrets: [CLIENT_ID, CLIENT_SECRET], memory: '2
       const whoopUserId = String(profile.user_id)
       await db.doc(`whoopTokens/${uid}`).set({ whoopUserId }, { merge: true })
       await db.doc(`whoopUsers/${whoopUserId}`).set({ uid })
-      await healthRef(uid).set({ value: { provider: 'whoop', connectedAt: new Date().toISOString(), days: {} }, updatedAt: new Date() })
+      // Neu verbinden behält die bisherigen Tageswerte
+      const before = await healthRef(uid).get()
+      const oldDays = before.exists ? before.data().value?.days || {} : {}
+      await healthRef(uid).set({ value: { provider: 'whoop', connectedAt: new Date().toISOString(), days: oldDays, needsReconnect: false }, updatedAt: new Date() })
       await sync(uid, 30)
       return res.redirect(back(origin, 'connected'))
     }
@@ -185,7 +227,14 @@ export const whoop = onRequest({ secrets: [CLIENT_ID, CLIENT_SECRET], memory: '2
       if (!ok) return res.status(401).send('invalid signature')
       const userId = req.body?.user_id
       const link = userId != null ? await db.doc(`whoopUsers/${userId}`).get() : null
-      if (link?.exists) await sync(link.data().uid, 3)
+      if (link?.exists) {
+        try {
+          await sync(link.data().uid, 3)
+        } catch (e) {
+          if (e instanceof ReconnectNeeded) await markReconnect(link.data().uid)
+          else throw e
+        }
+      }
       return res.status(204).send('')
     }
 
@@ -193,8 +242,16 @@ export const whoop = onRequest({ secrets: [CLIENT_ID, CLIENT_SECRET], memory: '2
     if (route === '/sync' && req.method === 'POST') {
       const uid = await uidFromRequest(req)
       if (!uid) return res.status(401).json({ error: 'Nicht angemeldet' })
-      const n = await sync(uid, 7)
-      return res.json({ ok: true, days: n })
+      try {
+        const n = await sync(uid, 7)
+        return res.json({ ok: true, days: n })
+      } catch (e) {
+        if (e instanceof ReconnectNeeded) {
+          await markReconnect(uid)
+          return res.status(409).json({ error: 'reconnect' })
+        }
+        throw e
+      }
     }
 
     // App: trennen – Zugriff bei WHOOP widerrufen, Tokens und WHOOP-Daten löschen
@@ -231,6 +288,7 @@ export const whoopSync = onSchedule({ schedule: 'every 3 hours', secrets: [CLIEN
     try {
       await sync(doc.id, 2)
     } catch (e) {
+      if (e instanceof ReconnectNeeded) await markReconnect(doc.id)
       logger.warn('Abgleich fehlgeschlagen', { uid: doc.id, message: e.message })
     }
   }

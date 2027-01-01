@@ -3,6 +3,9 @@
  * Fehlt ein Eintrag, zeigt die App den deutschen Text.
  */
 export const EN = {
+  "Die Verbindung zu WHOOP muss erneuert werden. Deine bisherigen Werte bleiben erhalten.": "Your WHOOP connection needs to be renewed. Your existing data is kept.",
+  "Neu verbinden": "Reconnect",
+  "Bitte WHOOP neu verbinden.": "Please reconnect WHOOP.",
   "Dein Tag": "Your day",
   "Recovery, Schlaf, Strain und mehr": "Recovery, sleep, strain and more",
   "WHOOP ist verbunden. Die letzten 30 Tage wurden geladen.": "WHOOP is connected. The last 30 days have been loaded.",

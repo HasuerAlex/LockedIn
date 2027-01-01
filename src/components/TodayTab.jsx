@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, RefreshCw, Unplug, HeartPulse, Moon, Flame, Footprints, Activity, Droplets, Thermometer, Wind, Gauge } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RefreshCw, Unplug, X, HeartPulse, Moon, Flame, Footprints, Activity, Droplets, Thermometer, Wind, Gauge } from 'lucide-react'
 import { addDays, fmtDate, fmtDuration, toKey } from '../lib/utils'
 import { connectWhoop, disconnectWhoop, syncWhoop } from '../lib/whoop'
 import { locale, t } from '../lib/i18n'
@@ -37,6 +37,8 @@ export default function TodayTab({ user, health, today }) {
           : t('Die Verbindung mit WHOOP hat nicht geklappt. Versuch es bitte noch einmal.'),
     )
     params.delete('whoop')
+    // Meldung nach ein paar Sekunden wieder ausblenden
+    setTimeout(() => setNotice(null), 6000)
     const q = params.toString()
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${q ? `?${q}` : ''}${window.location.hash}`)
   }, [])
@@ -44,10 +46,14 @@ export default function TodayTab({ user, health, today }) {
   return (
     <div className="space-y-6">
       {notice && (
-        <p role="status" className="rounded-2xl bg-surface px-4 py-3 text-subhead">
-          {notice}
-        </p>
+        <div role="status" className="flex items-center gap-3 rounded-2xl bg-surface py-2 pr-2 pl-4 text-subhead">
+          <p className="min-w-0 flex-1">{notice}</p>
+          <button onClick={() => setNotice(null)} aria-label={t('Hinweis schließen')} className="grid size-9 shrink-0 place-items-center rounded-full text-label-2 hover:bg-fill hover:text-label">
+            <X className="size-4" />
+          </button>
+        </div>
       )}
+      {connected && health.needsReconnect && <Reconnect />}
       {connected ? <Connected health={health} day={day} setDay={setDay} today={today} /> : <Connect user={user} />}
     </div>
   )
@@ -66,6 +72,30 @@ function WhoopMark() {
       <path d="M10.1 22.1L14.2014 9.50004H15.7986L11.6986 22.1H10.1Z" />
       <path d="M29.5 29C29.5 28.4434 29.0566 28 28.5 28C27.9481 28 27.5 28.4434 27.5 29C27.5 29.5519 27.9481 30 28.5 30C29.0566 30 29.5 29.5519 29.5 29ZM29.3491 29C29.3491 29.467 28.9717 29.8491 28.5 29.8491C28.0283 29.8491 27.6509 29.467 27.6509 29C27.6509 28.5236 28.0283 28.1509 28.5 28.1509C28.9717 28.1509 29.3491 28.5236 29.3491 29ZM28.9717 29.5755L28.6651 29.1179C28.7311 29.1179 28.9575 29.033 28.9575 28.7783C28.9575 28.566 28.7783 28.4292 28.5849 28.4292H28.1179V29.5755H28.2783V29.1226H28.4764L28.7736 29.5755H28.9717ZM28.7925 28.7783C28.7925 28.8962 28.684 28.9764 28.5849 28.9764H28.2783V28.5708H28.5849C28.684 28.5708 28.7925 28.6509 28.7925 28.7783Z" />
     </svg>
+  )
+}
+
+/** WHOOP hat den Zugriff beendet (z. B. abgelaufen oder entzogen): einmal neu verbinden, die Tageswerte bleiben */
+function Reconnect() {
+  const [busy, setBusy] = useState(false)
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3 text-subhead">
+      <p className="min-w-0 flex-1">{t('Die Verbindung zu WHOOP muss erneuert werden. Deine bisherigen Werte bleiben erhalten.')}</p>
+      <ProgressButton
+        busy={busy}
+        onClick={async () => {
+          setBusy(true)
+          try {
+            await connectWhoop()
+          } catch {
+            setBusy(false)
+          }
+        }}
+        className="inline-flex h-10 items-center gap-2 rounded-full pr-4 pl-1.5 text-subhead font-semibold text-on-label hover:opacity-85"
+      >
+        <WhoopMark /> {t('Neu verbinden')}
+      </ProgressButton>
+    </div>
   )
 }
 
@@ -301,8 +331,9 @@ function Footer({ health }) {
     setError(null)
     try {
       await syncWhoop()
-    } catch {
-      setError(t('Aktualisieren hat nicht geklappt.'))
+    } catch (e) {
+      // 409: WHOOP verlangt eine neue Verbindung – dann erscheint oben „Neu verbinden“
+      setError(e.message === 'http-409' ? t('Bitte WHOOP neu verbinden.') : t('Aktualisieren hat nicht geklappt.'))
     } finally {
       setBusy(false)
     }
